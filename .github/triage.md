@@ -22,7 +22,7 @@ option shapes and opt-in enhancements itself instead of bouncing routine design 
 maintainer.
 
 - **API shapes go through a council first:** before proposing a new or changed option, value or
-  event on GitHub or starting a build on it, convene the adversarial Fable 5.2 council described in
+  event on GitHub or starting a build on it, convene the adversarial Opus 5.5 (effort medium) council described in
   "API changes go through a council" in `AGENTS.md`.
 - **Report in:** as soon as the triage run starts working, message `Chief of staff` (`t3_thread_send`)
   with this thread's link, the issue and the plan in one line, and again with the outcome. A build
