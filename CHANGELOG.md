@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.0
+
+### Added
+
+- `icon.pinned: true` on a room in `predefined_selections` keeps the room's icon at the `x`/`y` you
+  configured, even for rooms the card places itself from the map camera, the map colours or an
+  area (#136). Before, the card always moved such an icon to the room's centre, where it could
+  cover the dock or the robot. The room's name moves under the pinned icon, and
+  `room_label_offsets` still applies. Without `pinned` nothing changes.
+
 ## 1.16.1
 
 ### Added
