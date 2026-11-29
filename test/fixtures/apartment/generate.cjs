@@ -152,6 +152,19 @@ const ROOMS = [
     },
 ];
 
+/**
+ * Where a user would pin each room's icon (`icon.pinned`, #136), in image pixels: on open floor of the
+ * room, away from the centre the card gives its label, the charger, the furniture and the robot path.
+ * Every other fixture puts a room's icon and label on the same point, so no test could tell which one
+ * the card used. Salon's leg holds the charger, as in the issue's L-shaped room.
+ */
+const ICON_POINTS = {
+    11: [40, 186],
+    13: [130, 128],
+    17: [270, 70],
+    18: [266, 182],
+};
+
 /** Furniture the robot cannot reach: grey blocks inside rooms, as the extractor draws obstacles. */
 const FURNITURE_BLOCKS = [
     [20, 70, 50, 95], // sofa in the salon
@@ -281,6 +294,20 @@ fs.writeFileSync(
     `${JSON.stringify(Object.fromEntries(ROOMS.map(room => [room.id, room.points])))}\n`,
 );
 console.log("wrote test/fixtures/apartment/floor.json");
+
+// The pinned icon points, in image pixels and in vacuum coordinates (what a user writes in `icon.x/y`).
+fs.writeFileSync(
+    path.join(__dirname, "icon-points.json"),
+    `${JSON.stringify(
+        Object.fromEntries(
+            Object.entries(ICON_POINTS).map(([id, point]) => [
+                id,
+                { image: point, vacuum: toVacuum(point).map(round) },
+            ]),
+        ),
+    )}\n`,
+);
+console.log("wrote test/fixtures/apartment/icon-points.json");
 
 const camera = {
     entity_id: "camera.apartment_map",
@@ -435,6 +462,7 @@ require("node:child_process").execFileSync(
         path.join(__dirname, "camera.json"),
         path.join(__dirname, "camera-valetudo.json"),
         path.join(__dirname, "floor.json"),
+        path.join(__dirname, "icon-points.json"),
         path.join(E2E_CONFIG, "map_apartment_rooms.json"),
         path.join(E2E_CONFIG, "map_apartment_valetudo_rooms.json"),
     ],

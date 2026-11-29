@@ -123,6 +123,9 @@
                         },
                         "name": {
                             "missing": "Icon must have name property"
+                        },
+                        "pinned": {
+                            "invalid": "A room's icon.pinned must be true or false: {0}"
                         }
                     }
                 },

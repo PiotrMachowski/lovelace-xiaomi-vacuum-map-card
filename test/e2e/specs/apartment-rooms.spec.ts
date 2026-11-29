@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import type { Page } from "@playwright/test";
 import { PNG } from "pngjs";
 
@@ -169,4 +172,52 @@ test("a real floor plan: every room found and tappable, labels above every borde
     }
     expect((await selectedIds(target)).sort()).toEqual(ROOMS.map(room => room.id).sort());
     await expectLabelsOnTop(page, target, "every room selected");
+});
+
+/**
+ * `icon.pinned` (#136) on a real instance: the corridor's configured icon is drawn and painted at its
+ * own point (the corridor's leg, `test/fixtures/apartment/icon-points.json`), not at the detected
+ * centre the card gives an unpinned icon, with the name 35 px below it, and a tap on it selects the
+ * corridor. Chromium and WebKit; proven by pixels, as WebKit can paint foreignObject HTML away from
+ * its layout box.
+ */
+test("a pinned room icon is painted at its configured point and selects its room", async ({ loggedIn: page }) => {
+    test.setTimeout(90_000);
+    const points = JSON.parse(
+        readFileSync(join(__dirname, "..", "..", "fixtures", "apartment", "icon-points.json"), "utf8"),
+    ) as Record<string, { image: [number, number] }>;
+    await openDashboard(page, "/e2e-apartment/pinned-icon");
+    await waitForCard(page);
+    const target = await card(page);
+    await expect
+        .poll(() => target.locator.locator(".room-wrapper").count(), { timeout: 30_000, message: "rooms detected" })
+        .toBe(ROOMS.length);
+    await nextFrames(page);
+
+    const icon = target.locator.locator(".room-label-layer.room-13-wrapper .room-icon-wrapper");
+    const box = (await icon.boundingBox())!;
+    const [x, y] = points["13"].image;
+    // `screenPoint` adds half a pixel for a pixel's centre; the icon point is the pixel's corner.
+    const expected = await screenPoint(target, [x - 0.5, y - 0.5]);
+    expect(box.x + box.width / 2).toBeCloseTo(expected.x, 0);
+    expect(box.y + box.height / 2).toBeCloseTo(expected.y, 0);
+    const pill = (await target.locator.locator(".room-label-layer.room-13-wrapper .room-pill").boundingBox())!;
+    expect(pill.y + pill.height / 2 - (box.y + box.height / 2)).toBeCloseTo(35, 0);
+
+    // Painted there: hiding the icon changes the pixels in its box.
+    const clip = {
+        x: Math.floor(box.x),
+        y: Math.floor(box.y),
+        width: Math.ceil(box.width),
+        height: Math.ceil(box.height),
+    };
+    const shown = await page.screenshot({ clip, animations: "disabled" });
+    await icon.evaluate((element: HTMLElement) => (element.style.visibility = "hidden"));
+    const hidden = await page.screenshot({ clip, animations: "disabled" });
+    await icon.evaluate((element: HTMLElement) => (element.style.visibility = ""));
+    expect(shown.equals(hidden), "icon painted at its pinned point").toBe(false);
+
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await nextFrames(page);
+    expect(await selectedIds(target)).toEqual(["13"]);
 });

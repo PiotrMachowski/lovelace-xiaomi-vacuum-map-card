@@ -263,6 +263,13 @@ function validateRoomConfig(ps: PredefinedSelectionConfig): TranslatableString[]
     }
     if (config.icon) {
         validateIcon(config.icon).forEach(e => errors.push(e));
+        // Only a room's icon can be pinned (#136); on a point or zone the key stays ignored.
+        const pinned: unknown = isMapping(config.icon) ? config.icon.pinned : undefined;
+        if (pinned !== undefined && pinned !== null && typeof pinned !== "boolean") {
+            // A typo such as `pinned: yes` would otherwise silently leave the icon at the centre.
+            const display = typeof pinned === "string" ? pinned : JSON.stringify(pinned);
+            errors.push(["validation.preset.map_modes.predefined_selections.icon.pinned.invalid", "{0}", display]);
+        }
     }
     if (config.label) {
         validateLabel(config.label).forEach(e => errors.push(e));

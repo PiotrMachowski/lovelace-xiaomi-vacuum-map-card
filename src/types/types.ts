@@ -363,6 +363,7 @@ export interface PredefinedPointConfig extends PredefinedSelectionCommonConfig {
 export interface RoomConfig extends PredefinedSelectionCommonConfig {
     readonly id: number | string;
     readonly outline?: OutlineType;
+    readonly icon?: RoomIconConfig;
 }
 
 export interface LabelConfig {
@@ -377,6 +378,15 @@ export interface IconConfig {
     readonly name: string;
     readonly x: number;
     readonly y: number;
+}
+
+/**
+ * A room's icon. `pinned: true` draws it at its configured `x`/`y` even where the card places the
+ * room itself (camera `rooms` metadata, colour detection, an area drawn from the area mapping), which
+ * otherwise moves the icon to the room's centre (#136).
+ */
+export interface RoomIconConfig extends IconConfig {
+    readonly pinned?: boolean;
 }
 
 export interface ServiceCallSchemaConfig {

@@ -224,23 +224,33 @@ export function setCurrentMode(
                 const center = room.label ? [room.label.x, room.label.y] : undefined;
                 const nudge = newMode.roomLabelOffsets[String(room.id)];
                 const mapNudge = nudge?.unit === "map";
+                // A pinned icon stays at its configured point whatever places the room (#136).
+                const pinnedIcon = configured?.icon?.pinned === true ? configured.icon : undefined;
                 // An area drawn from camera rooms has its icon placed by `buildAreaRooms`.
-                const icon = drawnArea
-                    ? room.icon
-                    : configured?.icon
-                      ? {
-                            ...configured.icon,
-                            x: center?.[0] ?? configured.icon.x,
-                            y: center?.[1] ?? configured.icon.y,
-                        }
-                      : undefined;
+                const icon = pinnedIcon
+                    ? { ...pinnedIcon }
+                    : drawnArea
+                      ? room.icon
+                      : configured?.icon
+                        ? {
+                              ...configured.icon,
+                              x: center?.[0] ?? configured.icon.x,
+                              y: center?.[1] ?? configured.icon.y,
+                          }
+                        : undefined;
                 // An area room's label is placed by `buildAreaRooms` already. A detected room's label
                 // sits on the detected centre: a configured label point and offset belong to the
                 // configured outline, so they are dropped.
-                const label =
+                const placedLabel =
                     region && room.label && !areaRoom
                         ? { ...room.label, offset_x: 0, offset_y: 0 }
                         : (room.label ?? configured?.label);
+                const label = pinnedIcon
+                    ? labelAtPinnedIcon(placedLabel, pinnedIcon, {
+                          placed: room !== configured,
+                          configuredLabel: drawnArea && configured?.label !== undefined,
+                      })
+                    : placedLabel;
                 const config: RoomConfig = {
                     ...configured,
                     ...room,
@@ -627,6 +637,24 @@ function nameLabel(
     if (outline.length === 0) return undefined;
     const sum = outline.reduce((acc, point) => [acc[0] + point[0], acc[1] + point[1]], [0, 0]);
     return { text: name, x: sum[0] / outline.length, y: sum[1] / outline.length };
+}
+
+/**
+ * The label of a room whose icon is pinned (#136). A name the card placed itself (from the camera's
+ * metadata, a colour detection or an area drawn from the area mapping) follows the icon and sits under
+ * it, as under any configured icon. A configured label of an area drawn from the mapping keeps its text
+ * and offsets and moves with the icon, as it moves with the icon the card places. A configured room's
+ * own label point is honoured already and stays.
+ */
+function labelAtPinnedIcon(
+    label: LabelConfig | undefined,
+    icon: { x: number; y: number },
+    source: { placed: boolean; configuredLabel: boolean },
+): LabelConfig | undefined {
+    // A configured room is drawn from its own configuration: nothing was placed.
+    if (!label || !source.placed) return label;
+    if (source.configuredLabel) return { ...label, x: icon.x, y: icon.y };
+    return { text: label.text, x: icon.x, y: icon.y, offset_y: 35 };
 }
 
 /**

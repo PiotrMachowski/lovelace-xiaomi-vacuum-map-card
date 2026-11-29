@@ -18,3 +18,8 @@ down, 5 cm per pixel here), plus `x`/`y` at the hull's bounding-box centre (issu
 the L-shaped and notched rooms reach across walls into their neighbours. `floor.json` is each room's
 floor polygon as drawn, in image pixels: the ground truth the outline tests score against. The
 generator also writes `map_apartment_valetudo_rooms.json` for the end-to-end camera.
+
+`icon-points.json` holds a point on open floor of four rooms (Salon's leg next to the charger, the
+corridor's leg, the bedroom, the unnamed room), away from the centre the card gives each room's label,
+in image pixels and vacuum coordinates: where a user would pin the room's icon (`icon.pinned`, #136).
+Every other fixture gives a room's icon and label the same point, so no test could tell them apart.

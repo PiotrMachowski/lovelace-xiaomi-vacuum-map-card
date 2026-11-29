@@ -333,7 +333,7 @@ its content scrolls inside the cell; the map keeps its aspect ratio instead of b
 | `image`  | string | no<sup>1</sup> | -             | URL of map image                             |
 | `crop`   | object | no             | _no cropping_ | Images [cropping options](#cropping-options) |
 | `transparent_background` | boolean | no | `false` | Makes near-white map pixels transparent so the map blends into the card |
-| `room_labels` | boolean | no | `true` | Set to `false` when the map image already shows room names (some integrations draw them into the map); the card then draws no room names of its own, and a selected room shows its badge alone (or keeps its icon in the selected colours when the room has an icon) |
+| `room_labels` | boolean | no | `true` | Set to `false` when the map image already shows room names (some integrations draw them into the map); the card then draws no room names of its own, and a selected room shows its badge alone (or keeps its icon in the selected colours when the room has an icon, with the badge at the icon's corner, also where the icon is [pinned](#room-icon-position)) |
 | `room_outlines` | boolean or string | no | `true` | Controls when the card draws room outlines: `true` always draws them; `false` hides them when idle and shows them on hover (with a mouse or trackpad), when selected, part of a started run, or stale; `"selected"` hides idle and hover outlines, showing them only when selected, part of a started run, or stale; `"never"` never draws room outlines (even when selected or running), while rooms stay tappable, selected/running rooms keep their fill (`--map-card-room-outline-fill-color-selected`) and badged pill (or selected icon), and stale rooms keep their red warning outline. The outline colours are the `--map-card-room-outline-*` [CSS variables](css_variables.md) |
 
 <sup>1</sup> Exactly one of `camera` or `image` must be provided
@@ -369,7 +369,7 @@ the platforms that number by default.
 Every label on the map is drawn the same way, as a pill, in the style of the Xiaomi Home app: room
 names, and the labels of predefined points and rectangles. Selecting adds a round badge to the
 pill: a room's number in the cleaning order (or a checkmark, see above), and a checkmark for a
-predefined point or rectangle. The pill stays where it is. A room with an icon and a visible name shows its icon next to its pill until it is selected, and the badged pill alone after (a room with no outline keeps its icon so it stays clickable). A room marked only by an icon (no label, or `room_labels: false`) keeps its icon when selected, recoloured with `--map-card-room-icon-color-selected` and `--map-card-room-icon-background-color-selected`, and shows the cleaning-order badge at the icon's corner when `cleaning_order` is on. A room with neither a name nor an icon shows the badge alone once selected. A name made only of spaces or invisible characters counts as no name, and [`room_names`](#room-names) renames or hides single rooms' names. If your map image already shows room names, set
+predefined point or rectangle. The pill stays where it is. A room with an icon and a visible name shows its icon next to its pill until it is selected, and the badged pill alone after (a room with no outline keeps its icon so it stays clickable). A room marked only by an icon (no label, or `room_labels: false`) keeps its icon when selected, recoloured with `--map-card-room-icon-color-selected` and `--map-card-room-icon-background-color-selected`, and shows the cleaning-order badge at the icon's corner when `cleaning_order` is on, also where the icon is [pinned](#room-icon-position). A room with neither a name nor an icon shows the badge alone once selected. A name made only of spaces or invisible characters counts as no name, and [`room_names`](#room-names) renames or hides single rooms' names. If your map image already shows room names, set
 [`room_labels: false`](#map-source-options) on the map source to hide the card's copies, and if it already draws the walls,
 [`room_outlines`](#map-source-options) lets you hide the room outlines: `false` hides them until a room is hovered or selected, `"selected"` shows them only when selected or part of a run, and `"never"` hides them completely while keeping the selected fill and badged pill (or selected icon). The rooms of a started run keep their pills. The pill
 stays upright and the same size at any zoom and rotation, and taps go through it to the room.
@@ -808,7 +808,7 @@ Format of data depends on selected `selection_type`:
  |-----------------|-------------------------|----------|--------------|-------------------------------------------------------------------------------------------------|
  | `id`            | string or number        | yes      | -            | Room's identifier: the vacuum's segment id, or a Home Assistant area id ([cleaning areas](#cleaning-home-assistant-areas)) |
  | `outline`       | list                    | no       | -            | List of points forming an outline of a room (e.g. `[[25500,25500],[26500,25500],[25500,26500]]` |
- | `icon`          | object                  | no       | -            | [Icon definition](#icon-options)                                                                |
+ | `icon`          | object                  | no       | -            | [Icon definition](#icon-options); `pinned: true` keeps it at its own `x`/`y` ([moving a room's icon](#room-icon-position)) |
  | `label`         | object                  | no       | -            | [Label definition](#label-options)                                                              |
  | `variables`     | object                  | no       | -            | Variables that should be passed to `service_call_schema`                                        |
  | `default_state` | `selected`/`unselected` | no       | `unselected` | Default state of selection                                                                      |
@@ -816,7 +816,7 @@ Format of data depends on selected `selection_type`:
 
   > See [this page](templates/setup.md#getting-coordinates) to check how to easily create outline.
 
-  `predefined_selections` may be omitted when the map camera provides a `rooms` attribute. The card will use the names and identifiers from that attribute and, when the image has distinct room fill colors, detect the room shapes and centers from the image.
+  `predefined_selections` may be omitted when the map camera provides a `rooms` attribute. The card will use the names and identifiers from that attribute and, when the image has distinct room fill colors, detect the room shapes and centers from the image. A room you still list there takes its icon `name` from your entry, but the card draws the icon at the room's centre and ignores the icon's `x`/`y`, unless the icon is [pinned](#room-icon-position).
 
   <a id="room-label-offsets"></a>
   **Moving a room's label**
@@ -854,13 +854,49 @@ Format of data depends on selected `selection_type`:
     camera's image at full size: on a card the map is usually drawn smaller, so the same value moves
     the name fewer screen pixels than `px` would.
   - Only the name moves, and its badge once the room is selected. The room's outline, icon, where a
-    tap selects it, and which rooms the mode offers stay as they are; the key configures no room, so
+    tap selects it, and which rooms the mode offers stay as they are (to move the icon, see
+    [moving a room's icon](#room-icon-position)); the key configures no room, so
     an area mode keeps offering every mapped area.
   - An id the mode does not draw is ignored.
 
   A label's own `offset_x`/`offset_y` in `predefined_selections` keeps its meaning for a configured
   room. On a room whose outline the card detects from the map colours it is dropped, together with
   the configured label point it belongs to; use `room_label_offsets` there.
+
+  <a id="room-icon-position"></a>
+  **Moving a room's icon**
+
+  A room the card places itself (read from the camera's `rooms` attribute, detected from the map
+  colours, or an area drawn from the area mapping) gets its configured icon at the room's centre:
+  the icon's `x`/`y` are ignored. In an L-shaped room that centre can land on the charger, and the
+  icon then covers the robot and its dock. `pinned: true` on the room's icon keeps it at its own
+  `x`/`y` (in the vacuum's coordinates, like every icon point):
+
+  ```yaml
+  map_modes:
+    - template: vacuum_clean_segment
+      predefined_selections:
+        - id: 17
+          icon: { name: mdi:fridge, x: 25300, y: 28000, pinned: true }
+  ```
+
+  - It works for rooms from the camera, from the map colours, from the area mapping and from
+    `predefined_selections` alike. A configured room's icon is otherwise drawn at its label point when
+    the room has a `label`; pinned, it stays at its own point.
+  - The name follows the icon and sits under it. A name the card gives the room (from the camera, the
+    area, or [`room_names`](#room-names)) is placed below the pinned icon; a configured `label` of an
+    area drawn from the area mapping keeps its text and offsets and moves with the icon; a configured
+    room's own label point is kept as it is. [`room_label_offsets`](#room-label-offsets) still moves
+    the name from there.
+  - With [`room_labels: false`](#map-source-options) or a hidden name, the cleaning-order badge sits
+    at the pinned icon's corner.
+  - Tapping the icon selects its own room, wherever it is pinned. The room's outline, and where a tap
+    on the map selects it, stay as they are.
+  - Only a room's icon can be pinned; `pinned` on a point's or a zone's icon is ignored. Leaving it
+    out, or `pinned: false`, keeps the icon at the room's centre as before.
+  - A pinned icon does not follow the map: after a re-map it can end up outside its room, so check it
+    when the vacuum's map changes. The editor's "generate rooms config" replaces the whole
+    `predefined_selections` list, pins included.
 
   <a id="room-names"></a>
   **Renaming or hiding a room's name**
@@ -966,7 +1002,8 @@ Format of data depends on selected `selection_type`:
   - An area that covers several rooms is drawn with all of them; a tap on any of them selects the
     whole area, and all of them are drawn selected.
   - A room in no area is not selectable in this mode.
-  - A room's configured `icon` moves into the area's largest room, with the area's name below it
+  - A room's configured `icon` moves into the area's largest room, unless it is
+    [pinned](#room-icon-position), with the area's name below it
     (shown unless `map_source.room_labels` is `false`). A configured `label` keeps its text and
     offsets and moves with the icon. A configured `outline` is kept as it is, and the area is then
     drawn from it instead of the mapping.
@@ -1055,6 +1092,7 @@ selected items and their order, which is the cleaning order.
 | `name` | string | yes      | -       | An icon to be displayed ([mdi](https://materialdesignicons.com/)) |
 | `x`    | number | yes      | -       | X coordinate of an icon (in vacuum's coordinate system)           |
 | `y`    | number | yes      | -       | Y coordinate of an icon (in vacuum's coordinate system)           |
+| `pinned` | boolean | no     | `false` | Rooms only: draw the icon at `x`/`y` even where the card places the room itself ([moving a room's icon](#room-icon-position)) |
 
 ### Label options
 

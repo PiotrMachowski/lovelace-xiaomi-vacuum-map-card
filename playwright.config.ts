@@ -74,6 +74,7 @@ export default defineConfig({
                 "apartment.spec.ts",
                 "room-label-offsets.spec.ts",
                 "room-names.spec.ts",
+                "room-icon-pinned.spec.ts",
                 "valetudo-outlines.spec.ts",
             ],
         },

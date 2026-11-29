@@ -68,6 +68,13 @@ painted at its box; the hidden room has no pill, and hiding its whole label laye
 where its pill was (on the plain card it does), while its outline stays and a tap selects it, its
 order badge painted.
 
+`room-icon-pinned.spec.ts` runs in Chromium and WebKit on the apartment plan, with no baselines.
+The corridor (13) has a configured icon at its leg (`test/fixtures/apartment/icon-points.json`). Unpinned
+it sits on the detected centre; with `icon.pinned` (#136) it must be drawn at the configured point at
+zoom 1 and 2.5 and rotation 0 and 90, painted there (hiding it changes its pixels) and gone from the
+centre, with the name pill 35 screen pixels below it, painted, and a tap on the icon selecting the
+corridor. With `room_labels: false` the selected icon carries the order badge at its corner, painted.
+
 `default-zone.spec.ts` also runs in Chromium and WebKit, with no baselines. For `MANUAL_RECTANGLE` and
 `MANUAL_ROTATABLE_RECTANGLE`, at rotation 0 and 90, the zone mode opens with one zone inside the map
 and painted there (its pixels change when it is hidden); real mouse input then moves and resizes it,

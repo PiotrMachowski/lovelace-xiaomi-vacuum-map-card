@@ -166,7 +166,10 @@ function interlockCard() {
  * Polish names, a room the camera does not name. Rooms come from the camera metadata and the map
  * colours, as on a real Viomi/xiaomi_miot map (apartment-rooms.spec.ts).
  */
-function apartmentCard() {
+/** Where `icon.pinned` (#136) puts the corridor's icon: `test/fixtures/apartment/icon-points.json`. */
+const APARTMENT_ICON_POINTS = require("../fixtures/apartment/icon-points.json");
+
+function apartmentCard(predefinedSelections) {
     return {
         type: "custom:better-xiaomi-vacuum-map-card",
         entity: "vacuum.fake_vacuum",
@@ -186,6 +189,7 @@ function apartmentCard() {
                 selection_type: "ROOM",
                 max_selections: 10,
                 cleaning_order: true,
+                ...(predefinedSelections ? { predefined_selections: predefinedSelections } : {}),
                 service_call_schema: {
                     service: "vacuum.send_command",
                     service_data: { entity_id: "[[entity_id]]", command: "app_segment_clean", params: "[[selection]]" },
@@ -571,6 +575,24 @@ async function main() {
                 views: [
                     { title: "Rooms", path: "rooms", cards: [apartmentCard()] },
                     { title: "Valetudo", path: "valetudo", cards: [apartmentValetudoCard()] },
+                    // icon.pinned (#136): the corridor's icon at its configured point, not its centre.
+                    {
+                        title: "Pinned icon",
+                        path: "pinned-icon",
+                        cards: [
+                            apartmentCard([
+                                {
+                                    id: 13,
+                                    icon: {
+                                        name: "mdi:fridge",
+                                        x: APARTMENT_ICON_POINTS["13"].vacuum[0],
+                                        y: APARTMENT_ICON_POINTS["13"].vacuum[1],
+                                        pinned: true,
+                                    },
+                                },
+                            ]),
+                        ],
+                    },
                 ],
             },
         },
