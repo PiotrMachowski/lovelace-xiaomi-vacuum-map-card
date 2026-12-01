@@ -78,6 +78,7 @@ export default defineConfig({
                 "zone-run.spec.ts",
                 "valetudo-outlines.spec.ts",
                 "map-refresh-button.spec.ts",
+                "stale-marker.spec.ts",
             ],
         },
     ],

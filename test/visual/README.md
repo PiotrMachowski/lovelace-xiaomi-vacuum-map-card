@@ -158,6 +158,13 @@ L-shaped room whose notch sits above the label point cover the rooms a bounding 
 Where the room is shorter than that footprint the test asserts the marker is painted above the pill
 it overlaps instead, and the name box is checked in every one of those cases.
 
+It runs in Chromium and WebKit. WebKit's SVG text box is 1.25 em tall (it adds the font's line gap)
+where Chromium's is 1.16 em, the box the stylesheet reserves, while both paint the same glyph in the
+same place. Containment in the room and the top-edge clip are therefore asserted on the painted glyph
+in both engines - its inset inside the text box read from the pixels of a copy of the marker drawn in
+a corner of the page, so it holds where the map clips the marker - and on the text box as well in
+Chromium. A marker moved 14 px past the room's outline fails it in both engines.
+
 Run the assertions on any machine without the baselines with `npx playwright test --ignore-snapshots`.
 The server listens on `VISUAL_PORT` (default 4173); set it when another checkout's harness server
 already holds the port, or `reuseExistingServer` tests that checkout's bundle instead of yours.

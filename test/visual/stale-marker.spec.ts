@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
 
 import type { RoomConfig, XiaomiVacuumMapCardConfig } from "../../src/types/types";
 
@@ -17,7 +18,9 @@ import type { RoomConfig, XiaomiVacuumMapCardConfig } from "../../src/types/type
  * live, without a render. What the card supplies is the room's free space, computed from the outline
  * polygon; the L-shaped room proves the polygon and not its bounding box.
  *
- * These are geometry assertions, so they run on any machine; baselines live in `__screenshots__/`.
+ * These are geometry assertions, so they run on any machine and need no baselines. The spec runs in
+ * Chromium and WebKit: the marker is held inside its room by the glyph it paints, measured from the
+ * pixels (`glyphInset`), because WebKit's text box is taller than the glyph by the font's line gap.
  */
 
 const CARD = "better-xiaomi-vacuum-map-card";
@@ -191,14 +194,25 @@ async function selectRoom(page: Page, roomId: string): Promise<void> {
 }
 
 interface MarkerGeometry {
+    /** The marker's text box. */
     marker: Box;
+    /** The marker's painted glyph, outline stroke included: what the user sees. */
+    glyph: Box;
+    /**
+     * True where the stylesheet's reserved box is the engine's text box (Chromium), so the box is
+     * held to the room and the map as well as the glyph.
+     */
+    boxIsReserved: boolean;
     /** The pill's name text, not the pill: that is what the marker must never cover. */
     name: Box | null;
     pill: Box | null;
     badge: Box | null;
     /** The map viewport, which clips its content. */
     zoomer: Box;
-    /** True when every sample of the marker's box is inside the stale room's outline. */
+    /**
+     * True when the marker the user sees is inside the stale room's outline: every sample of the
+     * painted glyph is, in every engine, and in Chromium every sample of the text box is too.
+     */
     insidePolygon: boolean;
     /** Screen pixels from the label point straight up to the room's outline. */
     freeUp: number;
@@ -220,7 +234,155 @@ interface MarkerGeometry {
  * grid of the marker's box and tested with the browser's own `isPointInFill` against the rendered
  * outline polygon, so a concave room is covered too.
  */
-function measure(page: Page): Promise<MarkerGeometry> {
+async function measure(page: Page): Promise<MarkerGeometry> {
+    const { boxInside, style, ...geometry } = await measureBox(page);
+    const inset = await glyphInset(page, style);
+    const glyph: Box = {
+        x: geometry.marker.x + inset.left,
+        y: geometry.marker.y + inset.top,
+        width: geometry.marker.width - inset.left - inset.right,
+        height: geometry.marker.height - inset.top - inset.bottom,
+    };
+    const glyphInside = await page.locator(CARD).evaluate(
+        (element, input) => {
+            const polygon = (element as HTMLElement).shadowRoot!.querySelector(
+                `.room-${input.staleId}-wrapper .room-outline`,
+            ) as SVGPolygonElement;
+            const inverse = polygon.getScreenCTM()!.inverse();
+            return [0, 0.5, 1].every(fx =>
+                [0, 0.5, 1].every(fy =>
+                    polygon.isPointInFill(
+                        new DOMPoint(
+                            input.glyph.x + input.glyph.width * fx,
+                            input.glyph.y + input.glyph.height * fy,
+                        ).matrixTransform(inverse),
+                    ),
+                ),
+            );
+        },
+        { staleId: STALE_ROOM, glyph },
+    );
+    // The stylesheet reserves the marker's box as Chromium draws it (1.16 em around the anchor), so
+    // there the box itself is held to the outline, as before. WebKit paints the same glyph in the
+    // same place, but its text box adds the font's line gap (1.25 em): that box can cross the outline
+    // while every painted pixel is inside, so there the glyph is what is held.
+    const boxIsReserved = page.context().browser()?.browserType().name() === "chromium";
+    return { ...geometry, glyph, boxIsReserved, insidePolygon: glyphInside && (!boxIsReserved || boxInside) };
+}
+
+interface MarkerStyle {
+    fontFamily: string;
+    fontWeight: string;
+    /** In screen pixels, like the stroke width. */
+    fontSize: number;
+    strokeWidth: number;
+    stroke: string;
+    fill: string;
+}
+
+interface Inset {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+}
+
+const glyphInsets = new WeakMap<Page, Map<string, Inset>>();
+
+/**
+ * How far the marker's painted glyph, outline stroke included, sits inside its text box, in screen
+ * pixels: read from the pixels of a copy of the marker drawn with the same font and stroke, upright
+ * and at zoom 1, in an SVG of its own in a corner of the page. The marker is upright on screen at
+ * every rotation, so the inset carries over to it wherever it is - also where the map clips it, and
+ * its own pixels cannot be read.
+ */
+async function glyphInset(page: Page, style: MarkerStyle): Promise<Inset> {
+    const cache = glyphInsets.get(page) ?? new Map<string, Inset>();
+    glyphInsets.set(page, cache);
+    const key = JSON.stringify(style);
+    const cached = cache.get(key);
+    if (cached) return cached;
+
+    const SIZE = 240;
+    const clip = { x: 800 - SIZE, y: 700 - SIZE, width: SIZE, height: SIZE };
+    const box = await page.evaluate(
+        input => {
+            const ns = "http://www.w3.org/2000/svg";
+            const svg = document.createElementNS(ns, "svg");
+            svg.id = "stale-marker-glyph-probe";
+            svg.setAttribute("width", String(input.clip.width));
+            svg.setAttribute("height", String(input.clip.height));
+            svg.style.cssText = `position: fixed; left: ${input.clip.x}px; top: ${input.clip.y}px; z-index: 2147483647;`;
+            const background = document.createElementNS(ns, "rect");
+            background.setAttribute("width", "100%");
+            background.setAttribute("height", "100%");
+            background.setAttribute("fill", "#fff");
+            const text = document.createElementNS(ns, "text");
+            text.setAttribute("x", String(input.clip.width / 2));
+            text.setAttribute("y", String(input.clip.height / 2));
+            text.textContent = "!";
+            Object.assign(text.style, {
+                fontFamily: input.style.fontFamily,
+                fontWeight: input.style.fontWeight,
+                fontSize: `${input.style.fontSize}px`,
+                strokeWidth: `${input.style.strokeWidth}px`,
+                stroke: input.style.stroke,
+                fill: input.style.fill,
+                strokeLinejoin: "round",
+                paintOrder: "stroke fill",
+                textAnchor: "middle",
+                dominantBaseline: "middle",
+            });
+            svg.append(background, text);
+            document.body.append(svg);
+            const rect = text.getBoundingClientRect();
+            return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+        },
+        { clip, style },
+    );
+    const shown = PNG.sync.read(await page.screenshot({ clip, animations: "disabled" }));
+    await page.evaluate(() => {
+        (document.querySelector("#stale-marker-glyph-probe text") as SVGTextElement).style.visibility = "hidden";
+    });
+    const hidden = PNG.sync.read(await page.screenshot({ clip, animations: "disabled" }));
+    await page.evaluate(() => document.getElementById("stale-marker-glyph-probe")?.remove());
+
+    // Every pixel the glyph changes, anti-aliased edge included.
+    let left = Infinity;
+    let top = Infinity;
+    let right = -Infinity;
+    let bottom = -Infinity;
+    for (let y = 0; y < shown.height; y++) {
+        for (let x = 0; x < shown.width; x++) {
+            const index = (y * shown.width + x) * 4;
+            const difference =
+                Math.abs(shown.data[index] - hidden.data[index]) +
+                Math.abs(shown.data[index + 1] - hidden.data[index + 1]) +
+                Math.abs(shown.data[index + 2] - hidden.data[index + 2]);
+            if (difference <= 24) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x + 1);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y + 1);
+        }
+    }
+    expect(right, "the glyph probe must paint the marker").toBeGreaterThan(left);
+    const inset: Inset = {
+        top: clip.y + top - box.y,
+        left: clip.x + left - box.x,
+        bottom: box.y + box.height - (clip.y + bottom),
+        right: box.x + box.width - (clip.x + right),
+    };
+    cache.set(key, inset);
+    return inset;
+}
+
+/** The text box and the page-side facts; `measure` adds the painted glyph's containment. */
+function measureBox(
+    page: Page,
+): Promise<
+    Omit<MarkerGeometry, "insidePolygon" | "glyph" | "boxIsReserved"> & { boxInside: boolean; style: MarkerStyle }
+> {
     return page.locator(CARD).evaluate(
         (element, ids) => {
             const root = (element as HTMLElement).shadowRoot!;
@@ -302,7 +464,15 @@ function measure(page: Page): Promise<MarkerGeometry> {
                 pill: box(pill),
                 badge: box(`.room-${ids.liveId}-wrapper .room-pill-badge`),
                 zoomer: box("#map-zoomer")!,
-                insidePolygon: inside,
+                boxInside: inside,
+                style: {
+                    fontFamily: getComputedStyle(marker).fontFamily,
+                    fontWeight: getComputedStyle(marker).fontWeight,
+                    fontSize: parseFloat(getComputedStyle(marker).fontSize) * mapScale,
+                    strokeWidth: parseFloat(getComputedStyle(marker).strokeWidth) * mapScale,
+                    stroke: getComputedStyle(marker).stroke,
+                    fill: getComputedStyle(marker).fill,
+                },
                 freeUp,
                 freeLeft,
                 anchorX: origin.x,
@@ -531,9 +701,15 @@ test.describe("stale-room marker", () => {
             const geometry = await measure(page);
             expectMarkerClear(geometry, `top edge, label font ${font}`);
             expect(
-                geometry.marker.y,
+                geometry.glyph.y,
                 `top edge, label font ${font}: the marker must not be clipped above the map`,
             ).toBeGreaterThanOrEqual(geometry.zoomer.y - 0.5);
+            if (geometry.boxIsReserved) {
+                expect(
+                    geometry.marker.y,
+                    `top edge, label font ${font}: the marker's box must not be clipped above the map`,
+                ).toBeGreaterThanOrEqual(geometry.zoomer.y - 0.5);
+            }
         }
 
         // And at every rotation and zoom, with the room in view.
