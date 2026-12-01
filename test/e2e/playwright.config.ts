@@ -50,6 +50,7 @@ export default defineConfig({
                 "area-outlines.spec.ts",
                 "valetudo-room-outlines.spec.ts",
                 "map-refresh.spec.ts",
+                "harness.spec.ts",
             ],
         },
     ],

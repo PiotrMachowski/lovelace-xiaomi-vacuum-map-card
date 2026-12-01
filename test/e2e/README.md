@@ -34,6 +34,7 @@ suite passes against the release candidate; screenshots are written to the gitig
 | `room-pill.spec.ts` | In Home Assistant's default theme, light and dark (the browser's colour scheme), a selected room's label is a pill with its number and name, the name and the badge glyph reach 4.5:1 against the colours the theme supplies, and an unselected room shows the same pill without a badge. Every pill, selected and unselected, is painted inside its own layout box (hiding it changes those pixels). This spec also runs in the `webkit` project, the engine of Safari and the Home Assistant apps, where 1.5.0's pills were laid out correctly but painted off the map. Screenshots `17-room-pill-light.png` and `17-room-pill-dark.png`. |
 | `rename-registry.spec.ts` | Renaming an entity, its device and its area through Home Assistant's websocket API updates a tile's label while the card stays on screen, and changing a sensor's registry icon updates a generated tile's icon, without a reload. |
 | `map-refresh.spec.ts` | The map refresh control (`map_source.refresh_button`) on `e2e-map-refresh`, against a fake Xiaomi Cloud Map Extractor (`custom_components/xiaomi_cloud_map_extractor`, the real domain): a map camera and its "Force map update" button (`translation_key: force_update`, diagnostic, disabled by default) on one device. With the button disabled, Home Assistant's display registry leaves it out and the admin e2e user is shown the dimmed set-up control, found through the real `search/related` and `get_entries`; a tap opens Home Assistant's own more-info settings for the entity, which say it is disabled, and its **Enable** button enables it. Until the entry reloads the control is greyed (`unavailable`), then it presses the real button: the camera reports the forced download and the card loads the new picture, and the spinner ends. The control is proven painted in its box by its pixels. This spec also runs in the `webkit` project. Screenshots `map-refresh-*-<engine>.png`. |
+| `harness.spec.ts` | The harness itself, in Chromium and WebKit: `login()` runs the frontend without its service worker (the API is hidden, as on a plain-http address), on the spec's page and on a second page of the context, with no page error. The worker used to take control about 10 s into a fresh context, and the frontend then reloaded the page under the spec (in WebKit, "Execution context was destroyed" in `apartment-rooms.spec.ts`). |
 
 ## What it does not cover
 
@@ -42,6 +43,9 @@ suite passes against the release candidate; screenshots are written to the gitig
   HACS UI install can only be exercised on an older Home Assistant release.
 - Hardware-specific behaviour: the Roborock status/battery templates need the integration's
   runtime registry, and vendor service semantics need the device. Those stay postponed.
+- Home Assistant's service worker: `login()` hides the API, so the frontend runs as it does on a
+  plain-http address and the card is never loaded from the worker's cache. Each test starts from an empty context, where the worker would only have taken over at a
+  random moment of the spec and reloaded the page.
 - Real phone scrolling and a real drag-resize: the resize uses the grid options the handle writes,
   and the hidden-tab check overrides `document.hidden` rather than moving the page to a background
   window. Both are documented limitations of a headless run.

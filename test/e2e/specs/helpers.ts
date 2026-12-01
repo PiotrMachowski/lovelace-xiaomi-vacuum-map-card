@@ -72,12 +72,33 @@ function hassTokens(): Record<string, unknown> {
 }
 
 /**
+ * Runs the frontend without its service worker, the way Home Assistant runs on a plain-http address.
+ *
+ * The frontend registers its worker a second after it boots; the worker precaches about 1,200 files
+ * and, in a fresh test context, takes control about 10 s later, in the middle of a spec. The frontend
+ * reloads the page when a worker takes control of a page that had already seen it active, and WebKit
+ * settles a later page's `register()` only once the install has finished, so a dashboard opened during
+ * the install was reloaded under the spec: "Execution context was destroyed" in apartment-rooms on
+ * WebKit. Hiding the API takes the frontend's own no-worker path (`"serviceWorker" in navigator`), as
+ * it does for every user on `http://homeassistant.local:8123`. Playwright's `serviceWorkers: "block"`
+ * is not used: its `register()` resolves to nothing and the frontend throws on it.
+ *
+ * On the context, so a second page a spec opens is covered too.
+ */
+export async function withoutServiceWorker(page: Page): Promise<void> {
+    await page.context().addInitScript(() => {
+        delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker;
+    });
+}
+
+/**
  * Restores the session the setup script created by seeding the frontend's own token store, then
  * waits for the real frontend to boot. This keeps the login out of the timing-sensitive auth form
  * while still exercising the real session, router and component bootstrap.
  */
 export async function login(page: Page): Promise<void> {
     await assertSession();
+    await withoutServiceWorker(page);
     const tokens = hassTokens();
     await page.addInitScript(value => {
         window.localStorage.setItem("hassTokens", JSON.stringify(value));
