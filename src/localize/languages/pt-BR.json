@@ -191,5 +191,11 @@
             "persist_map_lock": "Lembrar estado do bloqueio (opcional)",
             "map_view_storage_key": "Chave de armazenamento da visualização do mapa (opcional)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Atualizar mapa",
+        "refreshing": "Atualizando o mapa…",
+        "unavailable": "Atualização do mapa indisponível",
+        "setup": "Configurar a atualização: ative a entidade “Force map update” do map extractor"
     }
 }

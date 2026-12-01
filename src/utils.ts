@@ -66,6 +66,10 @@ export function getWatchedEntitiesForPreset(config: CardPresetConfig, language: 
     if (config.calibration_source?.entity) {
         watchedEntities.add(config.calibration_source.entity);
     }
+    const refreshButton = config.map_source.refresh_button;
+    if (refreshButton && typeof refreshButton === "object" && typeof refreshButton.entity === "string") {
+        watchedEntities.add(refreshButton.entity);
+    }
     if (config.live_path && typeof config.live_path === "object" && config.live_path.entity) {
         watchedEntities.add(config.live_path.entity);
     }

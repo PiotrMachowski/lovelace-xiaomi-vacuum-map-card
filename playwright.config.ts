@@ -77,6 +77,7 @@ export default defineConfig({
                 "room-icon-pinned.spec.ts",
                 "zone-run.spec.ts",
                 "valetudo-outlines.spec.ts",
+                "map-refresh-button.spec.ts",
             ],
         },
     ],

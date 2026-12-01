@@ -148,7 +148,11 @@ function toRegistryEntries(entities: MockEntityRegistryInput | undefined): MockE
 
 function toDisplayRegistry(entries: MockEntityRegistryEntry[]): Record<string, EntityRegistryDisplayEntry> {
     const display: Record<string, EntityRegistryDisplayEntry> = {};
+    // Home Assistant's display registry (`config/entity_registry/list_for_display`) leaves disabled
+    // entities out, so a card can never see one through `hass.entities`. The mock does the same:
+    // a disabled entity is reachable only through the registry commands, as in a real instance.
     entries.forEach(entry => {
+        if (entry.disabled_by) return;
         display[entry.entity_id] = {
             entity_id: entry.entity_id,
             name: entry.name ?? undefined,
@@ -222,6 +226,16 @@ function makeRouter(
             entries[entityId] = registryEntries.find(candidate => candidate.entity_id === entityId) ?? null;
         }
         return entries;
+    });
+    // Home Assistant core's `search/related` (not admin-only): for a device, the ids of its entities
+    // under `entity`, and its disabled ones only with `include_disabled_entities` (2026.11).
+    handlers.set("search/related", message => {
+        if (message.item_type !== "device") return {};
+        const entities = registryEntries
+            .filter(entry => entry.device_id === message.item_id)
+            .filter(entry => message.include_disabled_entities === true || !entry.disabled_by)
+            .map(entry => entry.entity_id);
+        return entities.length > 0 ? { entity: entities } : {};
     });
     handlers.set("frontend/get_translations", () => ({ resources: {} }));
     Object.entries(customHandlers).forEach(([type, handler]) => handlers.set(type, handler));

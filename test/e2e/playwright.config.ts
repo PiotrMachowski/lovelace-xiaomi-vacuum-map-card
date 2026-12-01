@@ -49,6 +49,7 @@ export default defineConfig({
                 "apartment-rooms.spec.ts",
                 "area-outlines.spec.ts",
                 "valetudo-room-outlines.spec.ts",
+                "map-refresh.spec.ts",
             ],
         },
     ],

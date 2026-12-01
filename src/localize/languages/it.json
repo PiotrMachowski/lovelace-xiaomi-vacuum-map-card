@@ -265,5 +265,11 @@
         "alerts": {
             "set_static_config": "Dovresti utilizzare questa funzionalità solo se desideri regolare manualmente la configurazione generata automaticamente.\nContinuare?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Aggiorna mappa",
+        "refreshing": "Aggiornamento mappa…",
+        "unavailable": "Aggiornamento mappa non disponibile",
+        "setup": "Configura l'aggiornamento: abilita l'entità «Force map update» del map extractor"
     }
 }

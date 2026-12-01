@@ -1,3 +1,4 @@
+import { MAP_REFRESH_BUTTON_DOMAINS } from "./model/map-refresh-button";
 import {
     CalibrationPoint,
     CalibrationSourceConfig,
@@ -95,7 +96,26 @@ function validateMapSource(mapSource: MapSourceConfig): TranslatableString[] {
         const display = typeof roomOutlines === "string" ? roomOutlines : JSON.stringify(roomOutlines);
         errors.push(["validation.preset.map_source.room_outlines.invalid", "{0}", display]);
     }
+    errors.push(...validateRefreshButton(mapSource));
     return errors;
+}
+
+/** `map_source.refresh_button`: a boolean, or `{entity}` naming a `button` or `input_button`. */
+function validateRefreshButton(mapSource: MapSourceConfig): TranslatableString[] {
+    const value: unknown = mapSource.refresh_button;
+    if (value === undefined || value === null || typeof value === "boolean") return [];
+    const entity = isMapping(value) ? (value as Record<string, unknown>).entity : undefined;
+    const valid =
+        isMapping(value) &&
+        typeof entity === "string" &&
+        MAP_REFRESH_BUTTON_DOMAINS.some(domain => entity.startsWith(`${domain}.`) && entity.length > domain.length + 1);
+    if (!valid) {
+        return [["validation.preset.map_source.refresh_button.invalid", "{0}", JSON.stringify(value)]];
+    }
+    if (!mapSource.camera) {
+        return ["validation.preset.map_source.refresh_button.needs_camera"];
+    }
+    return [];
 }
 
 function validateCalibrationPoint(calibrationPoint: CalibrationPoint): TranslatableString[] {

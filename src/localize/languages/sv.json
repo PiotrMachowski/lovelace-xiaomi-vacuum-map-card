@@ -227,5 +227,11 @@
             "persist_map_lock": "Kom ihåg låsningsläget (valfritt)",
             "map_view_storage_key": "Lagringsnyckel för kartvy (valfritt)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Uppdatera karta",
+        "refreshing": "Uppdaterar karta…",
+        "unavailable": "Kartuppdatering inte tillgänglig",
+        "setup": "Konfigurera kartuppdatering: aktivera map extractorns entitet ”Force map update”"
     }
 }

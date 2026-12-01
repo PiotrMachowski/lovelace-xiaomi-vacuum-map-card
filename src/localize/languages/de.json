@@ -288,5 +288,11 @@
         "alerts": {
             "set_static_config": "Die Funktion nur nutzen, um manuell die automatische erstellte Konfiguration zu ändern.\nWeiter?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Karte aktualisieren",
+        "refreshing": "Karte wird aktualisiert…",
+        "unavailable": "Kartenaktualisierung nicht verfügbar",
+        "setup": "Kartenaktualisierung einrichten: die Entität „Force map update“ des Map Extractors aktivieren"
     }
 }

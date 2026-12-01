@@ -812,6 +812,31 @@ async function main() {
                 ],
             },
         },
+        {
+            // map-refresh.spec.ts: the fake Xiaomi Cloud Map Extractor's camera, whose "Force map
+            // update" button (disabled by default) the card finds on the camera's device.
+            url_path: "e2e-map-refresh",
+            title: "E2E map refresh",
+            config: {
+                title: "E2E map refresh",
+                views: [
+                    {
+                        title: "Refresh",
+                        path: "refresh",
+                        cards: [
+                            {
+                                ...apartmentCard(),
+                                map_source: { camera: "camera.extractor_vacuum_map" },
+                                map_modes: [{ template: "vacuum_clean_zone" }],
+                                tiles: [],
+                                icons: [],
+                                persist_map_view: false,
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
     ];
 
     await setUpAreas(ws);

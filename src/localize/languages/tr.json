@@ -227,5 +227,11 @@
             "persist_map_lock": "Kilit durumunu hatırla (isteğe bağlı)",
             "map_view_storage_key": "Harita görünümü depolama anahtarı (isteğe bağlı)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Haritayı yenile",
+        "refreshing": "Harita yenileniyor…",
+        "unavailable": "Harita yenileme kullanılamıyor",
+        "setup": "Harita yenilemeyi ayarla: map extractor'ın “Force map update” varlığını etkinleştir"
     }
 }

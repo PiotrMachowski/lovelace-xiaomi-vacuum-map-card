@@ -227,5 +227,11 @@
             "persist_map_lock": "Zapamätať stav uzamknutia (voliteľná položka)",
             "map_view_storage_key": "Kľúč úložiska zobrazenia mapy (voliteľná položka)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Obnoviť mapu",
+        "refreshing": "Obnovujem mapu…",
+        "unavailable": "Obnovenie mapy nie je dostupné",
+        "setup": "Nastaviť obnovenie mapy: povoľte entitu „Force map update“ map extractora"
     }
 }

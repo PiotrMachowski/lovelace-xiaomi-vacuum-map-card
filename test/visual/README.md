@@ -81,6 +81,14 @@ zoom 1 and 2.5 and rotation 0 and 90, painted there (hiding it changes its pixel
 centre, with the name pill 35 screen pixels below it, painted, and a tap on the icon selecting the
 corridor. With `room_labels: false` the selected icon carries the order badge at its corner, painted.
 
+`map-refresh-button.spec.ts` runs in Chromium and WebKit on the apartment plan, with no baselines.
+The camera is made a map extractor's with its "Force map update" button on the camera's device, and
+the map refresh control must be drawn left of the lock, on its row, inside the map and clear of the
+lock and the zoom group, with both of them painted in their boxes (hiding each changes its pixels):
+at zoom 1 and 2.5 and rotation 0 and 90, in the vertical layout at 320 and 800 px and the horizontal
+one at 360 and 800 px, and on a locked map. With the button disabled (an admin viewing), the dimmed
+set-up control is painted in the same place and differs from the ready one.
+
 `default-zone.spec.ts` also runs in Chromium and WebKit, with no baselines. For `MANUAL_RECTANGLE` and
 `MANUAL_ROTATABLE_RECTANGLE`, at rotation 0 and 90, the zone mode opens with one zone inside the map
 and painted there (its pixels change when it is hidden); real mouse input then moves and resizes it,

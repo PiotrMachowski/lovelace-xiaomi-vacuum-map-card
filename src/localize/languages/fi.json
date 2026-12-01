@@ -265,5 +265,11 @@
         "alerts": {
             "set_static_config": "Käytä tätä toimintoa vain, jos haluat säätää automaattisesti luotuja määrityksiä manuaalisesti.\nJatketaanko?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Päivitä kartta",
+        "refreshing": "Päivitetään karttaa…",
+        "unavailable": "Kartan päivitys ei käytettävissä",
+        "setup": "Ota kartan päivitys käyttöön: ota map extractorin entiteetti ”Force map update” käyttöön"
     }
 }

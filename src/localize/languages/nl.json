@@ -265,5 +265,11 @@
         "alerts": {
             "set_static_config": "Gebruik deze functionaliteit alleen als je de gegenereerde configuratie nog handmatig wil aanpassen.\nDoorgaan?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Kaart vernieuwen",
+        "refreshing": "Kaart wordt vernieuwd…",
+        "unavailable": "Kaart vernieuwen niet beschikbaar",
+        "setup": "Kaart vernieuwen instellen: schakel de entiteit “Force map update” van de map extractor in"
     }
 }

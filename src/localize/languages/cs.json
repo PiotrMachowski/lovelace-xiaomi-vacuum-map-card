@@ -265,5 +265,11 @@
         "alerts": {
             "set_static_config": "Toto nastavení se používá pouze pokud chcete manuálně upravit automaticky generovanou konfiguraci. \nPokračovat?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Obnovit mapu",
+        "refreshing": "Obnovuji mapu…",
+        "unavailable": "Obnovení mapy není dostupné",
+        "setup": "Nastavit obnovení mapy: povolte entitu „Force map update“ map extractoru"
     }
 }

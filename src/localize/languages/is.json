@@ -227,5 +227,11 @@
             "persist_map_lock": "Muna læsingarstöðu (valkvætt)",
             "map_view_storage_key": "Geymslulykill kortasýnar (valkvætt)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Uppfæra kort",
+        "refreshing": "Uppfæri kort…",
+        "unavailable": "Kortauppfærsla ekki tiltæk",
+        "setup": "Setja upp kortauppfærslu: virkjaðu einindið „Force map update“ í map extractor"
     }
 }

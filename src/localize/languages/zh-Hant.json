@@ -227,5 +227,11 @@
             "persist_map_lock": "記住鎖定狀態（選填）",
             "map_view_storage_key": "地圖檢視儲存鍵（選填）"
         }
+    },
+    "map_refresh": {
+        "refresh": "重新整理地圖",
+        "refreshing": "正在重新整理地圖…",
+        "unavailable": "無法重新整理地圖",
+        "setup": "設定地圖重新整理：啟用 map extractor 的「Force map update」實體"
     }
 }

@@ -222,5 +222,11 @@
             "persist_map_lock": "Husk låsetilstand (valgfrit)",
             "map_view_storage_key": "Lagringsnøgle til kortvisning (valgfrit)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Opdater kort",
+        "refreshing": "Opdaterer kort…",
+        "unavailable": "Kortopdatering ikke tilgængelig",
+        "setup": "Opsæt kortopdatering: aktivér map extractorens entitet “Force map update”"
     }
 }

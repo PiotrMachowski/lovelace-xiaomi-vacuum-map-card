@@ -47,3 +47,8 @@ map_fixture:
 # with the map flag (`0_13`) and a `selected_map` select, as core Roborock reports them, for the
 # area outlines drawn from Home Assistant's area mapping (area-outlines.spec.ts).
 roborock:
+
+# A fake Xiaomi Cloud Map Extractor (custom_components/xiaomi_cloud_map_extractor takes the real
+# integration's domain): a map camera and its "Force map update" button on one device, the button
+# diagnostic and disabled by default as the real one is (map-refresh.spec.ts).
+xiaomi_cloud_map_extractor:

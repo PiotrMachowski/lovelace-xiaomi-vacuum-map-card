@@ -334,6 +334,7 @@ its content scrolls inside the cell; the map keeps its aspect ratio instead of b
 | `crop`   | object | no             | _no cropping_ | Images [cropping options](#cropping-options) |
 | `transparent_background` | boolean | no | `false` | Makes near-white map pixels transparent so the map blends into the card |
 | `room_labels` | boolean | no | `true` | Set to `false` when the map image already shows room names (some integrations draw them into the map); the card then draws no room names of its own, and a selected room shows its badge alone (or keeps its icon in the selected colours when the room has an icon, with the badge at the icon's corner, also where the icon is [pinned](#room-icon-position)) |
+| `refresh_button` | boolean or object | no | `true` | A [refresh control](#refreshing-the-map) on the map, next to the lock, that makes the map extractor download the map now. `true` shows it when the camera comes from Xiaomi Cloud Map Extractor; `false` never shows it; `{entity: button.… }` (or an `input_button`) shows it for any camera and presses that entity |
 | `room_outlines` | boolean or string | no | `true` | Controls when the card draws room outlines: `true` always draws them; `false` hides them when idle and shows them on hover (with a mouse or trackpad), when selected, part of a started run, or stale; `"selected"` hides idle and hover outlines, showing them only when selected, part of a started run, or stale; `"never"` never draws room outlines (even when selected or running), while rooms stay tappable, selected/running rooms keep their fill (`--map-card-room-outline-fill-color-selected`) and badged pill (or selected icon), and stale rooms keep their red warning outline. The outline colours are the `--map-card-room-outline-*` [CSS variables](css_variables.md) |
 
 <sup>1</sup> Exactly one of `camera` or `image` must be provided
@@ -348,6 +349,44 @@ supported way to get a live map with paths.
 For `ROOM` selections, the card can use room IDs and names from the camera's `rooms` attribute, then trace each room's colored region from the map image. Rooms may share a color (Valetudo and Dreame use a four-color palette), and their bounding boxes may interlock: two L-shaped rooms around a hallway each cover the other's floor in their bounds. When that happens the card follows the wall the map draws between the two fills: each room keeps its own floor, a cleaning path or a piece of furniture drawn over a room stays that room's, and the card falls back to the plain per-room trace wherever the pixels cannot tell the rooms apart. A tap on the robot, the charger, a room icon or a path drawn over a room selects that room. Manual room definitions remain available as a fallback when the camera does not provide room metadata or the map has no distinct room colors. If the rooms you selected are no longer on the camera map, the card marks them stale and refuses to run a selection that would send no room ids.
 
 Cameras differ in what they publish: Xiaomi Cloud Map Extractor and Dreame report each room's `x0`/`y0`/`x1`/`y1` bounds, while the Valetudo camera integration (MQTT Vacuum Camera) and Roomba+ report the room's own `outline`. The card traces both kinds of room from the map colours. A published outline is often only approximate: MQTT Vacuum Camera publishes each room's convex hull, which reaches across the wall into the neighbours of an L-shaped or notched room. The card draws the traced shape when its convex hull agrees with the published outline, and keeps the published outline when the colours show only part of the room, run on into an open-plan neighbour, or show no room colour at all. On a traced room the label sits on the traced room's centre rather than the integration's own label point, which belongs to the published outline. Bounds are enough as long as the map draws a wall or a gap between two rooms of the same color; two same-coloured rooms whose fills touch with no drawn wall or gap cannot be told apart from the image alone.
+
+#### Refreshing the map
+
+Map extractors skip downloading the map while the vacuum is docked, so a change you made in the
+vendor app (renamed, split or merged rooms, new no-go zones) only showed up after the next cleaning.
+The refresh control on the map, to the left of the lock, downloads the map at once. It spins until
+the camera reports the new map, for at most 30 seconds; a map that did not change simply stops the
+spinner. It stays available while the map is locked.
+
+With [Xiaomi Cloud Map Extractor](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor)
+or [Better Xiaomi Cloud Map Extractor](https://github.com/Igloczek/better-xiaomi-cloud-map-extractor),
+the card finds the extractor's **Force map update** button on the map camera's device and presses it;
+no configuration is needed. That button is **disabled by default**. Until it is enabled, an
+administrator sees the control dimmed: tapping it opens the button's settings in Home Assistant,
+where **Enable** turns it on (the extractor reloads for about 30 seconds, during which the control is
+greyed). Users who are not administrators see no control until it is enabled. You can also enable
+it yourself under *Settings → Devices & services → (the extractor) → your vacuum → Force map update*.
+The card never changes your Home Assistant configuration itself.
+
+Other map sources get no control by default: Valetudo (MQTT Vacuum Camera) and the Dreame
+integration push map changes on their own, and Home Assistant's Roborock integration and a static
+image have nothing the card could ask to download. If another integration or a script of yours can
+refresh the map, point the control at a `button` or `input_button` that does it:
+
+```yaml
+map_source:
+  camera: camera.vacuum_map
+  refresh_button:
+    entity: input_button.refresh_vacuum_map
+```
+
+To hide the control, for example while you keep the extractor's button disabled on purpose:
+
+```yaml
+map_source:
+  camera: camera.xiaomi_cloud_map_extractor
+  refresh_button: false
+```
 
 #### Cleaning order
 

@@ -1,0 +1,11 @@
+{
+    "domain": "xiaomi_cloud_map_extractor",
+    "name": "Fake Xiaomi Cloud Map Extractor (e2e)",
+    "version": "1.0.0",
+    "documentation": "https://github.com/Igloczek/lovelace-better-xiaomi-vacuum-map-card",
+    "dependencies": ["map_fixture"],
+    "config_flow": true,
+    "codeowners": ["@Igloczek"],
+    "requirements": [],
+    "iot_class": "cloud_polling"
+}

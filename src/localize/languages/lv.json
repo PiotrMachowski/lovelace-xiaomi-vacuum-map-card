@@ -265,5 +265,11 @@
         "alerts": {
             "set_static_config": "Šo funkcionalitāti vajadzētu izmantot tikai tad, ja vēlaties manuāli pielāgot automātiski ģenerēto konfigurāciju.\nTurpināt?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Atsvaidzināt karti",
+        "refreshing": "Atsvaidzina karti…",
+        "unavailable": "Kartes atsvaidzināšana nav pieejama",
+        "setup": "Iestatīt kartes atsvaidzināšanu: iespējojiet map extractor vienību “Force map update”"
     }
 }

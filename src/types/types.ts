@@ -153,6 +153,18 @@ export interface MapSourceConfig {
      * their selected fill and badged pill/icon, and stale rooms keep their red stale outline).
      */
     readonly room_outlines?: RoomOutlinesMode;
+    /**
+     * The map refresh control on the map. `true` (default) shows it when the camera is a map
+     * extractor's with a "Force map update" button on its device (or, for an admin, a set-up control
+     * while that button is disabled); `false` never shows it; `{entity}` shows it and presses that
+     * `button` or `input_button` entity.
+     */
+    readonly refresh_button?: boolean | MapRefreshButtonConfig;
+}
+
+export interface MapRefreshButtonConfig {
+    /** A `button` or `input_button` entity whose press makes the camera download a new map. */
+    readonly entity: string;
 }
 
 export interface CalibrationSourceConfig {

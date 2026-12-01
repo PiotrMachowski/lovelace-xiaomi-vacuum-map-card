@@ -280,5 +280,11 @@
             "persist_map_lock": "Mémoriser l'état du verrouillage (optionnel)",
             "map_view_storage_key": "Clé de stockage de la vue de la carte (optionnel)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Actualiser la carte",
+        "refreshing": "Actualisation de la carte…",
+        "unavailable": "Actualisation de la carte indisponible",
+        "setup": "Configurer l'actualisation : activez l'entité « Force map update » du map extractor"
     }
 }

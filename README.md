@@ -73,6 +73,9 @@ Its own card type, upstream-compatible YAML: [switching takes a minute](#coming-
   can also set a starting view and a reset button that returns to it.
 - **Light on your system.** The map image reloads when the camera changes, at most about every five
   seconds, and stops while the tab is in the background.
+- **Refresh the map from the card.** With Xiaomi Cloud Map Extractor, a refresh button on the map
+  downloads the map at once, so changes you made in the vendor app show while the robot is docked.
+  See [refreshing the map](docs/configuration.md#refreshing-the-map).
 - **Fits any theme.** Room labels stay readable on every colour, and a white map background can be
   made transparent for dark dashboards.
 
@@ -273,6 +276,8 @@ A few defaults differ, and each can be switched back:
 - The card remembers zoom, position and rotation (`persist_map_view: false` to turn off).
 - Two-finger rotation is on (`map_rotation_gesture: false`).
 - The lock button's state is remembered (`persist_map_lock: false`).
+- A map from Xiaomi Cloud Map Extractor gets a refresh button next to the lock
+  (`map_source.refresh_button: false` to hide it).
 - Room outlines detected from the map replace configured outlines. Configured rooms are used when
   detection isn't available.
 

@@ -227,5 +227,11 @@
             "persist_map_lock": "Husk låsetilstand (valgfritt)",
             "map_view_storage_key": "Lagringsnøkkel for kartvisning (valgfritt)"
         }
+    },
+    "map_refresh": {
+        "refresh": "Oppdater kart",
+        "refreshing": "Oppdaterer kart…",
+        "unavailable": "Kartoppdatering utilgjengelig",
+        "setup": "Sett opp kartoppdatering: aktiver map extractorens entitet «Force map update»"
     }
 }

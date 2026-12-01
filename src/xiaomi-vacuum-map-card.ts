@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { mapRefreshButtonChanged, MapRefreshBusy, renderMapRefreshButton } from "./card/map-refresh-button";
 import { CSSResultGroup, html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, query, queryAll, state } from "lit/decorators.js";
 import { forwardHaptic, LovelaceCardEditor } from "custom-card-helpers";
@@ -192,6 +193,10 @@ export class XiaomiVacuumMapCard extends LitElement {
     @queryAll(".icon-dropdown-menu") _iconDropdownMenus?: NodeListOf<HTMLElement>;
     currentPreset!: CardPresetConfig;
     watchedEntities: string[] = [];
+    /** A map refresh press waiting for its map (`map_source.refresh_button`). */
+    mapRefreshBusy?: MapRefreshBusy;
+    /** The entity the drawn map refresh control presses or sets up; its state changes render. */
+    mapRefreshButtonEntity?: string;
     selectedManualRectangles: ManualRectangle[] = [];
     /** A fresh zone selection still waits for its default zone (see `placeDefaultRectangle`). */
     defaultRectanglePending = false;
@@ -547,6 +552,11 @@ export class XiaomiVacuumMapCard extends LitElement {
         if (currentMapSelectChanged(this, oldHass)) {
             return true;
         }
+        // The discovered map refresh button is no configured entity: unavailable while the
+        // extractor reloads, back afterwards.
+        if (mapRefreshButtonChanged(this, oldHass)) {
+            return true;
+        }
         return hasConfigOrAnyEntityChanged(this.watchedEntities, changedProps, false, this.hass);
     }
 
@@ -663,7 +673,8 @@ export class XiaomiVacuumMapCard extends LitElement {
                     ${mapZoomerContent}
                 </better-pinch-zoom>
                 <div id="map-zoomer-overlay">
-                    <div style="right: 0; top: 0; position: absolute;">
+                    <div class="map-overlay-top-right" style="right: 0; top: 0; position: absolute;">
+                        ${renderMapRefreshButton(this)}
                         <ha-icon
                             icon="${this.mapLocked ? "mdi:lock" : "mdi:lock-open"}"
                             class="standalone-icon-on-map clickable ripple"

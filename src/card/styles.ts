@@ -624,6 +624,38 @@ export const cardStyles = css`
             align-items: center;
         }
 
+        /* The lock and, to its left, the map refresh control. Left to right in an RTL page too,
+           like the zoom group, so the lock keeps its corner. */
+        .map-overlay-top-right {
+            display: flex;
+            direction: ltr;
+        }
+
+        .map-refresh-button.setup {
+            opacity: 0.55;
+        }
+
+        .map-refresh-button.unavailable {
+            opacity: 0.38;
+            cursor: default;
+        }
+
+        .map-refresh-button:focus-visible {
+            outline: 2px solid var(--map-card-internal-primary-color);
+            outline-offset: 1px;
+        }
+
+        .map-refresh-button.busy .map-refresh-icon {
+            animation: run-spin 1s linear infinite;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .map-refresh-button.busy .map-refresh-icon {
+                animation: none;
+                opacity: 0.6;
+            }
+        }
+
         .map-zoom-icons {
             right: 0;
             bottom: 0;

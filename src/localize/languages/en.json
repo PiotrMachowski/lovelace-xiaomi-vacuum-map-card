@@ -43,6 +43,10 @@
                 "ambiguous": "Only one map source allowed",
                 "room_outlines": {
                     "invalid": "Invalid map_source.room_outlines: {0}. Use true, false, \"selected\", or \"never\""
+                },
+                "refresh_button": {
+                    "invalid": "Invalid map_source.refresh_button: {0}. Use true, false, or {\"entity\": \"button.…\"} naming a button or input_button entity",
+                    "needs_camera": "map_source.refresh_button.entity needs a camera map source: a static image has nothing to download"
                 }
             },
             "calibration_source": {
@@ -339,5 +343,11 @@
         "alerts": {
             "set_static_config": "You should use this functionality only if you want to manually adjust automatically generated configuration.\nContinue?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Refresh map",
+        "refreshing": "Refreshing map…",
+        "unavailable": "Map refresh unavailable",
+        "setup": "Set up map refresh: enable the map extractor's “Force map update” entity"
     }
 }

@@ -113,7 +113,14 @@ describe("registry lookup payload (#864)", () => {
     });
 
     it("drops a disabled entity that get_entries returns", async () => {
-        const hass = withRegistryEntries(fixtureHass(loadSyntheticFixture()), [disabledSensor()]);
+        const registry = withRegistryEntries(fixtureHass(loadSyntheticFixture()), [disabledSensor()]);
+        // Home Assistant's display registry leaves a disabled entity out; this is the moment between
+        // a disable and the frontend's next display-registry update, when `hass.entities` still
+        // lists it and `get_entries` already reports it disabled.
+        const hass = {
+            ...registry,
+            entities: { ...registry.entities, [DISABLED_SENSOR]: { entity_id: DISABLED_SENSOR, device_id: DEVICE } },
+        } as typeof registry;
 
         const entries = await getAllEntitiesFromTheSameDevice(hass, VACUUM);
 

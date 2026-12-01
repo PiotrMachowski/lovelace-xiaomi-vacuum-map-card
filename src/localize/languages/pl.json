@@ -279,5 +279,11 @@
         "alerts": {
             "set_static_config": "Ten przycisk powinien zostać użyty tylko wtedy, jeśli chcesz ręcznie dostosować automatycznie wygenerowaną konfigurację.\nKontynuować?"
         }
+    },
+    "map_refresh": {
+        "refresh": "Odśwież mapę",
+        "refreshing": "Odświeżanie mapy…",
+        "unavailable": "Odświeżanie mapy niedostępne",
+        "setup": "Skonfiguruj odświeżanie mapy: włącz encję „Force map update” ekstraktora mapy"
     }
 }
