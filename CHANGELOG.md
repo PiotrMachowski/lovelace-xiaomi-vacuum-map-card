@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.17.1
+
+### Fixed
+
+- After you start cleaning a zone you drew, the map shows only that zone, as a plain outline with
+  its size, and no longer puts a new editable zone with its controls next to it. The new zone comes
+  back once the vacuum is done. While the vacuum is cleaning or returning, `+` does nothing, the same
+  way room taps are blocked during a room run. Before the vacuum reports the start, or while it is
+  paused, `+` replaces the zone that was sent.
+
 ## 1.17.0
 
 ### Added
