@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.18.0
+
+### Added
+
+- A refresh control on the map, next to the lock, for maps from Xiaomi Cloud Map Extractor or
+  Better Xiaomi Cloud Map Extractor (#139). Map extractors skip downloads while the vacuum is
+  docked, so a map you edited in the vendor app stayed old until the next run. The control presses
+  the extractor's "Force map update" button and spins until the new map arrives. That button entity
+  is disabled in Home Assistant by default: an admin sees a dimmed control that opens its settings
+  so it can be enabled, and other users see no control until it is. `map_source.refresh_button:
+  false` hides it, and `map_source.refresh_button: { entity: button.x }` presses another button or
+  `input_button`. Pairs with Better Xiaomi Cloud Map Extractor v1.0.9.
+
 ## 1.17.1
 
 ### Fixed
