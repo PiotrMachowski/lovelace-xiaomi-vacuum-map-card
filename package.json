@@ -65,6 +65,8 @@
         "e2e:install": "node test/e2e/marketplace-install.cjs",
         "e2e:down": "node test/e2e/down.cjs",
         "e2e:prune": "node test/e2e/prune.cjs",
+        "demo:up": "node scripts/demo-video/instance.cjs up",
+        "demo:down": "node scripts/demo-video/instance.cjs down",
         "bundle": "rolldown -c rolldown.config.mjs",
         "format": "oxfmt",
         "format:check": "oxfmt --check"

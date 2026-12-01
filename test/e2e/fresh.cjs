@@ -23,7 +23,16 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const { ROOT, E2E_DIR, BUNDLE, compose, environment, describeInstance, waitForApi } = require("./support/harness.cjs");
+const {
+    ROOT,
+    E2E_DIR,
+    BUNDLE,
+    compose,
+    containerUser,
+    environment,
+    describeInstance,
+    waitForApi,
+} = require("./support/harness.cjs");
 
 const args = process.argv.slice(2);
 const separator = args.indexOf("--");
@@ -45,7 +54,31 @@ function resetIgnoredState() {
     // `-X` removes ignored files only, so the committed fixture files under ha/config stay. This is
     // the same reset the README used to ask for by hand; it covers .storage, www, logs, .auth and
     // artifacts in one go.
-    run("git", ["clean", "-fdXq", "--", "test/e2e/ha/config", "test/e2e/.auth", "test/e2e/artifacts"]);
+    const clean = ["clean", "-fdXq", "--", "test/e2e/ha/config", "test/e2e/.auth", "test/e2e/artifacts"];
+    try {
+        run("git", clean);
+    } catch (error) {
+        const user = containerUser();
+        if (user === "0:0") throw error;
+        // State a root container wrote before the harness ran Home Assistant as your user (rootful
+        // Docker). Hand it back once through the same mounts, then reset.
+        console.log(`taking back root-owned e2e state for ${user}`);
+        compose([
+            "run",
+            "--rm",
+            "--no-deps",
+            "--user",
+            "0:0",
+            "--entrypoint",
+            "chown",
+            "homeassistant",
+            "-R",
+            user,
+            "/config",
+            "/artifacts",
+        ]);
+        run("git", clean);
+    }
 }
 
 async function main() {

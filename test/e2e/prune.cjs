@@ -5,10 +5,14 @@
  * Every worktree runs its own instance (see "Isolation between worktrees" in the README), and an
  * instance that outlives its worktree keeps running with a bind mount to a deleted directory,
  * logging errors and holding its port. This finds the containers the e2e and demo-video compose
- * files started (label `xvmc.harness`, or a legacy `xvmc-` name) and removes:
+ * files started (label `xvmc.harness`) and removes:
  *
  * - by default, only orphans: containers whose compose working directory no longer exists, so a
  *   suite another worktree is running right now is never touched;
+ *
+ * It matches the label only, never the `xvmc-` name prefix: an ad-hoc `docker run --name xvmc-...`
+ * (a visual-suite or probe container another thread is using) has no harness label and no compose
+ * directory, and matching it by name killed such runs mid-way.
  * - with `--all`, every one of them, live or not.
  *
  * Their compose networks go with them. `--dry-run` lists what would be removed.
@@ -42,16 +46,16 @@ const FORMAT = [
 ].join("\t");
 
 const byId = new Map();
-for (const filter of ["label=xvmc.harness", "name=^xvmc-"]) {
-    for (const row of lines(docker(["ps", "-a", "--filter", filter, "--format", FORMAT]))) {
-        const [id, name, state, project, workingDir] = row.split("\t");
-        byId.set(id, { id, name, state, project, workingDir });
-    }
+for (const row of lines(docker(["ps", "-a", "--filter", "label=xvmc.harness", "--format", FORMAT]))) {
+    const [id, name, state, project, workingDir] = row.split("\t");
+    byId.set(id, { id, name, state, project, workingDir });
 }
 
 const targets = [...byId.values()].filter(container => {
     if (all) return true;
-    return !container.workingDir || !fs.existsSync(container.workingDir);
+    // Only compose starts harness containers, so one without a working directory is not an orphan
+    // this script can judge; `--all` still removes it.
+    return Boolean(container.workingDir) && !fs.existsSync(container.workingDir);
 });
 
 if (targets.length === 0) {

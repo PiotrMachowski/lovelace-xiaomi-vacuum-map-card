@@ -3,6 +3,9 @@ services:
     image: ghcr.io/home-assistant/home-assistant:2026.11.0
     container_name: ${E2E_CONTAINER:-xvmc-e2e-ha}
     restart: "no"
+    # The scripts set this to your uid:gid on rootful Docker, so the files Home Assistant writes
+    # into the checkout stay yours; root on rootless Docker (support/container-user.cjs).
+    user: "${XVMC_CONTAINER_USER:-0:0}"
     labels:
       xvmc.harness: e2e
     ports:

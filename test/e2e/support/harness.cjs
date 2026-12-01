@@ -15,6 +15,8 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const crypto = require("node:crypto");
 
+const { CONTAINER_USER_VARIABLE, containerUser } = require("./container-user.cjs");
+
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const E2E_DIR = path.join(ROOT, "test", "e2e");
 const COMPOSE_FILE = path.join(E2E_DIR, "compose.yaml");
@@ -123,7 +125,19 @@ function composeArgs() {
     return args;
 }
 
+/**
+ * The bind-mount sources must exist before the container starts: a missing one is created by the
+ * Docker daemon, which on rootful Docker makes it root-owned whatever user the container runs as.
+ * `www` is created too, because Home Assistant serves `/local` only when it exists at startup.
+ */
+function prepareMounts() {
+    for (const directory of [ARTIFACTS, CONFIG_DIR, path.join(CONFIG_DIR, "www")]) {
+        fs.mkdirSync(directory, { recursive: true });
+    }
+}
+
 function compose(args, options = {}) {
+    if (args[0] === "up" || args[0] === "start" || args[0] === "restart") prepareMounts();
     return execFileSync("docker", [...composeArgs(), ...args], {
         cwd: ROOT,
         stdio: "inherit",
@@ -139,6 +153,7 @@ function environment(extra = {}) {
         E2E_CONTAINER: containerName(),
         E2E_HA_PORT: haPort(),
         E2E_HA_URL: haUrl(),
+        [CONTAINER_USER_VARIABLE]: containerUser(),
         ...extra,
     };
     const project = composeProject();
@@ -149,7 +164,7 @@ function environment(extra = {}) {
 function describeInstance() {
     const project = composeProject();
     const projectLabel = project.name ? `${project.name} (${project.source})` : "compose default";
-    return `${haUrl()} [container ${containerName()}, compose project ${projectLabel}]`;
+    return `${haUrl()} [container ${containerName()} as ${containerUser()}, compose project ${projectLabel}]`;
 }
 
 async function request(pathname, options = {}, { base = haUrl(), timeoutMs = 15_000 } = {}) {
@@ -466,6 +481,8 @@ module.exports = {
     composeProject,
     composeArgs,
     compose,
+    containerUser,
+    prepareMounts,
     environment,
     describeInstance,
     describeEnvironment: describeInstance,

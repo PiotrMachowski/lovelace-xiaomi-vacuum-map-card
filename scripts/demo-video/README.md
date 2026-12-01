@@ -23,11 +23,17 @@ without a real robot or a real home.
 
 ```sh
 npm run build
-docker compose -f scripts/demo-video/compose.yaml up -d   # Home Assistant 2026.11.0 on :8130
+npm run demo:up                                           # Home Assistant 2026.11.0 on :8130
 node scripts/demo-video/setup.cjs                         # onboarding, card resource, dashboard
 node scripts/demo-video/record.cjs                        # writes docs/media/demo.mp4
-docker compose -f scripts/demo-video/compose.yaml down    # do not leave it running
+npm run demo:down                                         # do not leave it running
 ```
+
+`demo:up` runs the container as your own user on rootful Docker (root on rootless Docker, where
+that already is you), so the files Home Assistant writes into `ha/config` stay yours, and creates
+`ha/config/www` first, because Home Assistant serves `/local` only when it exists at startup. A
+plain `docker compose -f scripts/demo-video/compose.yaml up -d` runs as root unless
+`XVMC_CONTAINER_USER="$(id -u):$(id -g)"` is exported.
 
 GitHub does not play a video committed to the repository inside a README, so the README shows an
 animated WebP made from the mp4 and links to the mp4 for full quality (`img2webp` comes with
