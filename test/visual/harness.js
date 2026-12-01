@@ -207,6 +207,23 @@ async function settle() {
     await nextFrame();
 }
 
+/**
+ * Waits until the card has nothing left to do on its own: no delayed callback and no pending Lit
+ * update. Two timers outlive a step's `settle()`: `_updateElements` schedules a scale and map-view
+ * pass 100 ms after every render, and a render inside the map refresh's 5 s window schedules the
+ * trailing refresh render at the window's end (`scheduleTrailingMapRefresh`). A test that counts
+ * what the card does in reaction to something must start from here, or it counts one of those.
+ */
+async function quiet() {
+    const card = visual.card;
+    if (!card) throw new Error("visual harness: the card is not mounted");
+    const idle = () => card.delayedCallbacks.size === 0 && !card.isUpdatePending;
+    // The trailing refresh can be up to one 5 s window away, and its render schedules the 100 ms pass.
+    await waitFor(idle, "the card to settle", 12_000);
+    await settle();
+    if (!idle()) throw new Error("visual harness: the card scheduled more work while settling");
+}
+
 function shadow() {
     if (!visual.card?.shadowRoot) throw new Error("visual harness: the card is not mounted");
     return visual.card.shadowRoot;
@@ -382,6 +399,7 @@ function describe() {
 
 visual.mount = mount;
 visual.setZoom = setZoom;
+visual.quiet = quiet;
 visual.roomAnchor = roomAnchor;
 visual.roomOutlineBox = roomOutlineBox;
 visual.roomPoint = roomPoint;

@@ -167,12 +167,6 @@
                 "gentle": "Calme"
             }
         },
-        "cleaning_mode": {
-            "label": "Mode de nettoyage"
-        },
-        "mop_wash_level": {
-            "label": "Intensité de nettoyage"
-        },
         "sensor_dirty_left": {
             "label": "Capteurs"
         },

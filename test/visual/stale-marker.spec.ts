@@ -40,6 +40,7 @@ interface VisualWindow {
     visualHarness: {
         mount: (config: XiaomiVacuumMapCardConfig) => Promise<boolean>;
         setZoom: (scale: number, anchor?: { x: number; y: number }) => Promise<{ mapScale: number }>;
+        quiet: () => Promise<void>;
         roomAnchor: (roomId: string) => { x: number; y: number };
         roomPoint: (roomId: string, fractionX?: number, fractionY?: number) => { x: number; y: number };
         selectedRoomIds: () => string[];
@@ -406,6 +407,10 @@ test.describe("stale-room marker", () => {
         await setZoom(page, 2.5);
         await setLabelFont(page, "12px");
         const before = await measure(page);
+        // Count from a card with nothing pending. The zoom above rendered, and a render leaves timers
+        // that request an update later (the 100 ms scale pass, the map refresh's trailing render):
+        // without this the count picks up the tail of the zoom in some runs, not the theme change.
+        await page.evaluate(() => (window as unknown as VisualWindow).visualHarness.quiet());
         const renders = await page.evaluate(async () => {
             const card = document.querySelector("better-xiaomi-vacuum-map-card") as HTMLElement & {
                 requestUpdate: (...args: unknown[]) => unknown;
