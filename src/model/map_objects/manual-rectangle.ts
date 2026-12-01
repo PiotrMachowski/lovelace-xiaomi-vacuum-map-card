@@ -61,6 +61,29 @@ export class ManualRectangle extends MapObject {
         this._vacRectSnapshot = this._vacRect;
     }
 
+    /**
+     * A zone from its vacuum coordinates: the unrotated box (`vacuumZone`) and its angle. Used to
+     * draw the zones of a started run (`renderRun`), which are stored in vacuum coordinates.
+     */
+    public static fromVacuum(
+        zone: ZoneType,
+        angle: number,
+        id: string,
+        context: Context,
+        rotatable: boolean,
+    ): ManualRectangle {
+        const rectangle = new ManualRectangle(0, 0, 0, 0, id, context, rotatable);
+        rectangle._vacRect = orderedZone(zone);
+        rectangle._vacRectSnapshot = rectangle._vacRect;
+        rectangle._angle = rotatable ? angle : 0;
+        return rectangle;
+    }
+
+    /** The unrotated box in vacuum coordinates, `[x1, y1, x2, y2]` ordered; see `angle` for its turn. */
+    public get vacuumZone(): ZoneType {
+        return orderedZone(this._vacRect);
+    }
+
     /** The rotation in radians; 0 for a zone that cannot rotate. */
     public get angle(): number {
         return this._angle;
@@ -157,6 +180,23 @@ export class ManualRectangle extends MapObject {
                       d="M13,21H21V13H19V17.59L6.41,5H11V3H3V11H5V6.41L17.59,19H13V21Z">
                 </path>
                 ${this.rotatable ? this._renderRotateHandle() : ""}
+            </g>
+        `;
+    }
+
+    /**
+     * The zone as a started run shows it: the same outline, halo and label as the editable zone, and
+     * nothing to grab. No handle, no delete, resize or rotate control, and the outline ignores the
+     * pointer, so a drag on it pans the map. The run is cleaned as sent, so nothing about it can change.
+     */
+    public renderRun(): SVGTemplateResult {
+        const mapRect = this._corners()[0];
+        const points = ManualRectangle._toPoints(mapRect);
+        return svg`
+            <g class="active-run-zone-wrapper">
+                <polygon class="manual-rectangle-halo" points="${points}"></polygon>
+                <polygon class="manual-rectangle active-run-zone" points="${points}"></polygon>
+                <g class="manual-rectangle-description">${this._renderLabel(mapRect)}</g>
             </g>
         `;
     }
@@ -448,6 +488,12 @@ export class ManualRectangle extends MapObject {
                     calc(var(--map-card-internal-manual-rectangle-line-segment-gap) / var(--map-scale));
                 fill: var(--map-card-internal-manual-rectangle-fill-color);
                 stroke-width: calc(var(--map-card-internal-manual-rectangle-line-width) / var(--map-scale));
+            }
+
+            /* A started run's zone is shown, not edited: taps and drags on it reach the map. */
+            .active-run-zone-wrapper,
+            .active-run-zone {
+                pointer-events: none;
             }
 
             .manual-rectangle-wrapper.selected > .manual-rectangle {

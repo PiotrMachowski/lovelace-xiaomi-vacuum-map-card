@@ -21,7 +21,7 @@ import { RepeatsType } from "../model/map_mode/repeats-type";
 import { MapObject } from "../model/map_objects/map-object";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import { calculateBasicScale } from "./map-view";
-import { dismissActiveRoomRun } from "./active-run";
+import { dismissActiveRoomRun, getActiveRunZones, isActiveZoneRunShownLocked } from "./active-run";
 import { getActiveRoomOrder, isActiveRoomRunShownLocked } from "./active-run";
 import { isAreaId } from "../model/room-config";
 import { configuredRoomIds, getAreas, getLiveRoomIds, isRoomIdSendable, modeTargetsAreas } from "./rooms";
@@ -534,7 +534,7 @@ export function drawSelection(card: XiaomiVacuumMapCard): SVGTemplateResult | nu
     switch (card._getCurrentMode()?.selectionType) {
         case SelectionType.MANUAL_RECTANGLE:
         case SelectionType.MANUAL_ROTATABLE_RECTANGLE:
-            return svg`${card.selectedManualRectangles.map(r => r.render())}`;
+            return svg`${renderActiveRunZones(card)}${card.selectedManualRectangles.map(r => r.render())}`;
         case SelectionType.PREDEFINED_RECTANGLE:
             return svg`${card.selectablePredefinedRectangles.map(r => r.render())}`;
         case SelectionType.ROOM:
@@ -558,6 +558,20 @@ export function drawSelection(card: XiaomiVacuumMapCard): SVGTemplateResult | nu
 }
 
 /**
+ * The zones of the started run in the zone mode shown, drawn without handles or controls. A run
+ * clears the selection it sent, so these are all the map shows until the vacuum is done or the user
+ * starts a new zone (see `addRectangle`).
+ */
+function renderActiveRunZones(card: XiaomiVacuumMapCard): SVGTemplateResult[] {
+    // Vacuum coordinates need the calibration; a run restored before it arrives is drawn after.
+    if (!card.coordinatesConverter?.calibrated) return [];
+    const rotatable = card._getCurrentMode()?.selectionType === SelectionType.MANUAL_ROTATABLE_RECTANGLE;
+    return getActiveRunZones(card).map(({ zone, angle }, index) =>
+        ManualRectangle.fromVacuum(zone, angle, String(index + 1), createContext(card), rotatable).renderRun(),
+    );
+}
+
+/**
  * Puts one zone on the map when a zone mode starts a fresh selection, so the user sees what to
  * drag instead of an empty map with a `+` they have to find first (upstream starts empty). The `+`
  * adds further zones. The zone is placed once per fresh selection: a mode or preset switch, the
@@ -574,6 +588,8 @@ export function placeDefaultRectangle(card: XiaomiVacuumMapCard): void {
         card.defaultRectanglePending = false;
         return;
     }
+    // A started zone run holds the map: the default zone waits until the run is over or dismissed.
+    if (getActiveRunZones(card).length > 0) return;
     if (!card.coordinatesConverter?.calibrated) return;
     calculateBasicScale(card);
     if (!(card.realImageWidth > 0) || !(card.realImageHeight > 0) || !(card.realScale > 0)) return;
@@ -584,6 +600,13 @@ export function placeDefaultRectangle(card: XiaomiVacuumMapCard): void {
 }
 
 export function addRectangle(card: XiaomiVacuumMapCard): void {
+    // While the vacuum works through the zone run shown, a new zone is refused, as a room tap is
+    // during a room run. Before the start is reported, or while paused, it replaces the run.
+    if (isActiveZoneRunShownLocked(card)) {
+        forwardHaptic("failure");
+        return;
+    }
+    dismissActiveRoomRun(card);
     const currentMode = card._getCurrentMode();
     calculateBasicScale(card);
     if (!currentMode || card.selectedManualRectangles.length >= currentMode.maxSelections) {

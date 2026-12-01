@@ -575,6 +575,22 @@ async function main() {
                 views: [
                     { title: "Rooms", path: "rooms", cards: [apartmentCard()] },
                     { title: "Valetudo", path: "valetudo", cards: [apartmentValetudoCard()] },
+                    // zone-run.spec.ts: a started zone run on the apartment plan, with xiaomi_miot's
+                    // turnable zone on the fake vacuum, which starts, returns and docks for real.
+                    {
+                        title: "Zone run",
+                        path: "zone-run",
+                        cards: [
+                            {
+                                ...apartmentCard(),
+                                vacuum_platform: "al-one/hass-xiaomi-miot",
+                                map_modes: [{ template: "vacuum_clean_zone_rotatable" }],
+                                tiles: [],
+                                icons: [],
+                                persist_map_view: false,
+                            },
+                        ],
+                    },
                     // icon.pinned (#136): the corridor's icon at its configured point, not its centre.
                     {
                         title: "Pinned icon",

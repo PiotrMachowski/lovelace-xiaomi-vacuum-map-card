@@ -2,6 +2,7 @@ import { ACTIVE_ROOM_RUN_STORE_KEY } from "../const";
 import {
     ACTIVE_ROOM_RUN_CHANGED_EVENT,
     ActiveRoomRun,
+    ActiveRunZone,
     advanceActiveRoomRun,
     clearActiveRoomRunIf,
     expectedVacuumState,
@@ -49,15 +50,42 @@ function getShownMap(card: XiaomiVacuumMapCard): { map: string; mapId: string | 
     };
 }
 
-/** The run in progress for the current vacuum, if it belongs to the map and ROOM mode shown. */
-function getShownRoomRun(card: XiaomiVacuumMapCard): ActiveRoomRun | undefined {
+/**
+ * The run in progress for the current vacuum, if it belongs to the map and mode shown: a room run in
+ * its ROOM mode, a zone run (one with `zones`) in its zone mode.
+ */
+function getShownRun(card: XiaomiVacuumMapCard): ActiveRoomRun | undefined {
     const run = card.activeRoomRun;
     const mode = card._getCurrentMode();
-    if (!run || !mode || mode.selectionType !== SelectionType.ROOM) return undefined;
+    if (!run || !mode) return undefined;
+    if (run.zones !== undefined) {
+        // Zone runs always carry their mode: they were never stored without one.
+        if (!mode.isManualRectangleSelection() || run.mode !== getRoomRunModeKey(mode)) return undefined;
+    } else {
+        if (mode.selectionType !== SelectionType.ROOM) return undefined;
+        if (run.mode !== undefined && run.mode !== getRoomRunModeKey(mode)) return undefined;
+    }
     if (run.entity !== card._getCurrentPreset()?.entity) return undefined;
-    if (run.mode !== undefined && run.mode !== getRoomRunModeKey(mode)) return undefined;
     const { map, mapId } = getShownMap(card);
     return isActiveRoomRunOnMap(run, map, mapId) ? run : undefined;
+}
+
+/** The room run in progress for the current vacuum, while its ROOM mode is shown. */
+function getShownRoomRun(card: XiaomiVacuumMapCard): ActiveRoomRun | undefined {
+    const run = getShownRun(card);
+    return run?.zones === undefined ? run : undefined;
+}
+
+/** The zones of the run in progress for the current vacuum, while its zone mode is shown. */
+export function getActiveRunZones(card: XiaomiVacuumMapCard): ActiveRunZone[] {
+    return getShownRun(card)?.zones ?? [];
+}
+
+/** True while a new zone is refused because the vacuum is working through the shown zone run. */
+export function isActiveZoneRunShownLocked(card: XiaomiVacuumMapCard): boolean {
+    const run = getShownRun(card);
+    if (run?.zones === undefined) return false;
+    return isActiveRoomRunLocked(run, card._hass?.states[run.entity]?.state);
 }
 
 /** The order of the run in progress for the current vacuum, while its ROOM mode is shown. */
@@ -71,9 +99,9 @@ export function isActiveRoomRunShownLocked(card: XiaomiVacuumMapCard): boolean {
     return isActiveRoomRunLocked(run, run ? card._hass?.states[run.entity]?.state : undefined);
 }
 
-/** Forgets the run on the map, when the user starts a new selection instead. */
+/** Forgets the run on the map (room or zone), when the user starts a new selection instead. */
 export function dismissActiveRoomRun(card: XiaomiVacuumMapCard): void {
-    const run = getShownRoomRun(card);
+    const run = getShownRun(card);
     if (!run) return;
     card.activeRoomRun = undefined;
     clearActiveRoomRunIf(run.entity, run);
@@ -91,12 +119,14 @@ export function prepareActiveRoomRun(
     entity: string,
     roomIds: string[],
     mode: MapMode,
+    zones?: ActiveRunZone[],
 ): ActiveRoomRun {
     const stateObj = card._hass?.states[entity];
     const { map, mapId } = getShownMap(card);
     return {
         entity,
         roomIds,
+        ...(zones !== undefined ? { zones } : {}),
         startedAt: Date.now(),
         seenActive: false,
         mode: getRoomRunModeKey(mode),

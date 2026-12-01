@@ -655,6 +655,14 @@ zone's `×` deletes it. The zone is placed again on every fresh selection: openi
 the preset, the `selection.clear` action and a run with `clean_selection_on_start` (the default). A
 deleted zone stays deleted until then.
 
+After **Start** (with `clean_selection_on_start`, the default) the map shows the zones that were sent,
+outlined and labelled as they were drawn but without the delete, resize and rotate controls, and no
+new zone. They follow the same run as the rooms above: shown in their own mode on their own map until
+the vacuum is done, after three minutes if it never starts, and after 12 hours at most. While the
+vacuum works through them (`cleaning` or `returning`) the `+` does nothing; before the start is
+reported and while the vacuum is paused, `+` replaces the run with a new zone. When the run ends the
+default zone comes back.
+
 - `MANUAL_RECTANGLE`: Free-drawn rectangular zones on the map
   <details>
   <summary>Example video</summary>

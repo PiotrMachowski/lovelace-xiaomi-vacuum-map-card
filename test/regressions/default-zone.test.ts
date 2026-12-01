@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { addRectangle } from "../../src/card/selection";
 import type { MapModeConfig, XiaomiVacuumMapCardConfig } from "../../src/types/types";
 import type { CardHandle, MockHass } from "../harness";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle, useHarnessClock } from "../harness";
+import {
+    fixtureConfig,
+    fixtureHass,
+    loadSyntheticFixture,
+    mountCard,
+    settle,
+    useHarnessClock,
+    withState,
+} from "../harness";
 
 /**
  * A zone mode opens with one zone on the map.
@@ -11,7 +19,8 @@ import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle, us
  * Upstream starts a zone mode with an empty map: nothing to drag until the user finds the `+`
  * control, and the maintainer, picking "Wybrany obszar" on his own dashboard, took that for a
  * broken mode. The card now places one zone whenever a zone selection starts fresh (opening the
- * mode, the clear action, a run with `clean_selection_on_start`); `+` adds further zones. A rebuild
+ * mode, the clear action, a run with `clean_selection_on_start` once the run is over); `+` adds
+ * further zones. A rebuild
  * keeps the user's zones, and a deleted zone stays deleted until the next fresh selection.
  */
 
@@ -263,6 +272,14 @@ describe("the default zone and the user's own zones", () => {
         addRectangle(card.element);
         await settle(card.element);
         await run(card);
+        // The started run holds the map: its zones are shown without controls, and the default
+        // zone waits until the vacuum is done (zone-run.test.ts).
+        expect(drawnZones(card)).toHaveLength(0);
+        const vacuum = Object.keys(card.hass.states).find(id => id.startsWith("vacuum."))!;
+        for (const state of ["cleaning", "docked"]) {
+            await card.updateHass(withState(card.hass, vacuum, { state }).hass);
+            await settle(card.element);
+        }
         expect(drawnZones(card)).toHaveLength(1);
     });
 

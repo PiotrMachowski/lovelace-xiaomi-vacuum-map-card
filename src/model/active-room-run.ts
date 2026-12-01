@@ -8,8 +8,15 @@ import { ACTIVE_ROOM_RUN_STORE_KEY } from "../const";
 export interface ActiveRoomRun {
     /** The vacuum entity the run was sent to. */
     entity: string;
-    /** Room ids in cleaning order (click order). */
+    /** Room ids in cleaning order (click order). Empty for a zone run. */
     roomIds: string[];
+    /**
+     * The zones a zone mode (`MANUAL_RECTANGLE`, `MANUAL_ROTATABLE_RECTANGLE`) sent, in vacuum
+     * coordinates: each unrotated box `[x1, y1, x2, y2]` and its angle in radians. The selection is
+     * cleared on start like a room selection, and the map shows these instead of a new editable zone
+     * until the run is over. Absent for a room run; a run with zones is shown only in a zone mode.
+     */
+    zones?: ActiveRunZone[];
     /**
      * Epoch milliseconds when the service call was sent. The run is shown from that moment: some
      * integrations answer the call only after the device replied.
@@ -45,6 +52,12 @@ export interface ActiveRoomRun {
      */
     reportedState?: string;
     reportedChangedAt?: string;
+}
+
+/** One zone of a started zone run, in vacuum coordinates. */
+export interface ActiveRunZone {
+    zone: [number, number, number, number];
+    angle: number;
 }
 
 /** Vacuum states that mean a run is still in progress, including the trip back between rooms. */
@@ -208,11 +221,23 @@ function isActiveRoomRun(value: unknown): value is ActiveRoomRun {
         run.roomIds.every(id => typeof id === "string") &&
         typeof run.startedAt === "number" &&
         typeof run.seenActive === "boolean" &&
+        (run.zones === undefined || (Array.isArray(run.zones) && run.zones.every(isActiveRunZone))) &&
         (run.mode === undefined || typeof run.mode === "string") &&
         (run.map === undefined || typeof run.map === "string") &&
         (run.mapId === undefined || typeof run.mapId === "string") &&
         (run.reportedState === undefined || typeof run.reportedState === "string") &&
         (run.reportedChangedAt === undefined || typeof run.reportedChangedAt === "string")
+    );
+}
+
+function isActiveRunZone(value: unknown): value is ActiveRunZone {
+    const zone = value as ActiveRunZone | undefined;
+    return (
+        !!zone &&
+        Array.isArray(zone.zone) &&
+        zone.zone.length === 4 &&
+        zone.zone.every(Number.isFinite) &&
+        Number.isFinite(zone.angle)
     );
 }
 

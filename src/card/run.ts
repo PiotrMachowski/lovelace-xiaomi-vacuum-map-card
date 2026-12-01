@@ -166,6 +166,13 @@ async function sendSelection(
         currentMode.selectionType === SelectionType.ROOM
             ? getUsableSelectedRooms(card, currentMode).map(room => String(room.toVacuum()))
             : [];
+    // A zone run is shown on the map in place of the selection it clears, so the map shows the sent
+    // zones, not a new editable one; taken before the template render awaits, as the room ids are.
+    // A selection that stays (`clean_selection_on_start: false`) is the run's area already.
+    const runZones =
+        currentMode.isManualRectangleSelection() && (card._getCurrentPreset().clean_selection_on_start ?? true)
+            ? card.selectedManualRectangles.map(r => ({ zone: r.vacuumZone, angle: r.angle }))
+            : [];
     let serviceCalls: ServiceCall[];
     try {
         serviceCalls = await currentMode.getServiceCalls(card.hass, entity, selection, card.repeats, {
@@ -185,7 +192,12 @@ async function sendSelection(
         return true;
     }
     // The run's baseline is the state shown when the call goes out, not when it is answered.
-    const run = runRoomIds.length > 0 ? prepareActiveRoomRun(card, entity, runRoomIds, currentMode) : undefined;
+    const run =
+        runRoomIds.length > 0
+            ? prepareActiveRoomRun(card, entity, runRoomIds, currentMode)
+            : runZones.length > 0
+              ? prepareActiveRoomRun(card, entity, [], currentMode, runZones)
+              : undefined;
     // A sequence goes out one call at a time, each after Home Assistant accepted the one before; a
     // failed step stops the rest, so a vacuum never gets a start without the zone it was given.
     for (const serviceCall of serviceCalls) {

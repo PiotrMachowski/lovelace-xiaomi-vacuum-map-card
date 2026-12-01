@@ -52,6 +52,12 @@ before/after comparison was flaky, because text and edge antialiasing can land a
 between two paints). Hiding a label must still change its pixels (it is painted where it is laid
 out). It takes no baselines.
 
+`zone-run.spec.ts` runs in Chromium and WebKit on the apartment plan, with no baselines. For both
+zone selection types, at zoom 1 and 2.5 and rotation 0 and 90: before Start the zone's controls paint
+at its corners; after Start no editable zone, handle or control is left in the DOM, the corners show
+exactly the pixels they show with the whole overlay hidden (only the run's outline is drawn there), and
+the run's zone and its label pill are painted where they are laid out.
+
 `room-label-offsets.spec.ts` runs in Chromium and WebKit on the apartment plan, with no baselines.
 The corridor's (13) and the storage room's (14) detected label points put their pills on top of each
 other on the whole plan; `room_label_offsets` on the corridor must move its pill by exactly the
