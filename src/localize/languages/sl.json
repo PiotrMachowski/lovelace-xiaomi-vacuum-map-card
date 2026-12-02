@@ -1,0 +1,293 @@
+{
+    "common": {
+        "version": "Različica",
+        "invalid_configuration": "Neveljavna konfiguracija {0}",
+        "description": "Kartica za upravljanje sesalnika s pomočjo zemljevida",
+        "old_configuration": "Zaznana je stara konfiguracija. Prilagodite jo najnovejši shemi ali ustvarite novo kartico.",
+        "old_configuration_migration_link": "Navodila za prehod"
+    },
+    "map_mode": {
+        "invalid": "Neveljavna predloga!",
+        "vacuum_goto": "Pojdi na točko",
+        "vacuum_goto_predefined": "Točke",
+        "vacuum_clean_segment": "Prostori",
+        "vacuum_clean_point": "Čiščenje točke",
+        "vacuum_clean_point_predefined": "Točke",
+        "vacuum_clean_zone": "Čiščenje območja",
+        "vacuum_clean_zone_predefined": "Seznam območij",
+        "vacuum_follow_path": "Pot",
+        "setup_zone": "Koordinate območja",
+        "setup_point": "Koordinate točke",
+        "setup_outline": "Koordinate obrisa"
+    },
+    "validation": {
+        "preset": {
+            "entity": {
+                "missing": "Manjka lastnost: entity"
+            },
+            "preset_name": {
+                "missing": "Manjka lastnost: preset_name"
+            },
+            "platform": {
+                "invalid": "Neveljavna platforma sesalnika: {0}"
+            },
+            "map_source": {
+                "missing": "Manjka lastnost: map_source",
+                "none_provided": "Navedena ni ne kamera ne slika",
+                "ambiguous": "Dovoljen je samo en vir zemljevida"
+            },
+            "calibration_source": {
+                "missing": "Manjka lastnost: calibration_source",
+                "ambiguous": "Dovoljen je samo en vir kalibracije",
+                "none_provided": "Vir kalibracije ni naveden",
+                "calibration_points": {
+                    "invalid_number": "Potrebne so natanko 3 ali 4 kalibracijske točke",
+                    "missing_map": "Vsaka kalibracijska točka mora vsebovati koordinate zemljevida",
+                    "missing_vacuum": "Vsaka kalibracijska točka mora vsebovati koordinate sesalnika",
+                    "missing_coordinate": "Kalibracijske točke zemljevida in sesalnika morajo vsebovati koordinati x in y"
+                }
+            },
+            "icons": {
+                "invalid": "Napaka v konfiguraciji: icons",
+                "icon": {
+                    "missing": "Vsak vnos na seznamu ikon mora vsebovati lastnost icon"
+                }
+            },
+            "tiles": {
+                "invalid": "Napaka v konfiguraciji: tiles",
+                "entity": {
+                    "missing": "Vsak vnos na seznamu ploščic mora vsebovati entiteto ali notranjo spremenljivko"
+                },
+                "label": {
+                    "missing": "Vsak vnos na seznamu ploščic mora vsebovati oznako"
+                }
+            },
+            "map_modes": {
+                "invalid": "Napaka v konfiguraciji: map_modes",
+                "icon": {
+                    "missing": "Manjka ikona načina zemljevida"
+                },
+                "name": {
+                    "missing": "Manjka ime načina zemljevida"
+                },
+                "template": {
+                    "invalid": "Neveljavna predloga: {0}"
+                },
+                "predefined_selections": {
+                    "not_applicable": "Način {0} ne podpira vnaprej določenih izbir",
+                    "zones": {
+                        "missing": "Manjka konfiguracija območij",
+                        "invalid_parameters_number": "Vsako območje mora imeti 4 parametre"
+                    },
+                    "points": {
+                        "position": {
+                            "missing": "Manjka konfiguracija točk",
+                            "invalid_parameters_number": "Vsaka točka mora imeti 2 parametra"
+                        }
+                    },
+                    "rooms": {
+                        "id": {
+                            "missing": "Manjka ID prostora",
+                            "invalid_format": "Neveljaven ID prostora: {0}"
+                        },
+                        "outline": {
+                            "invalid_parameters_number": "Vsaka točka obrisa prostora mora imeti 2 parametra"
+                        }
+                    },
+                    "label": {
+                        "x": {
+                            "missing": "Oznaka mora imeti lastnost x"
+                        },
+                        "y": {
+                            "missing": "Oznaka mora imeti lastnost y"
+                        },
+                        "text": {
+                            "missing": "Oznaka mora imeti lastnost text"
+                        }
+                    },
+                    "icon": {
+                        "x": {
+                            "missing": "Ikona mora imeti lastnost x"
+                        },
+                        "y": {
+                            "missing": "Ikona mora imeti lastnost y"
+                        },
+                        "name": {
+                            "missing": "Ikona mora imeti lastnost name"
+                        }
+                    }
+                },
+                "service_call_schema": {
+                    "missing": "Manjka shema klica storitve",
+                    "service": {
+                        "missing": "Shema klica storitve mora vsebovati storitev",
+                        "invalid": "Neveljavna storitev: {0}"
+                    }
+                }
+            }
+        },
+        "invalid_entities": "Neveljavne entitete:",
+        "invalid_calibration": "Neveljavna kalibracija, preverite konfiguracijo"
+    },
+    "tile": {
+        "status": {
+            "label": "Stanje",
+            "value": {
+                "starting": "Zaganjanje",
+                "charger disconnected": "Polnilnik odklopljen",
+                "idle": "V mirovanju",
+                "remote control active": "Daljinsko upravljanje aktivno",
+                "cleaning": "Čiščenje",
+                "returning home": "Vračanje na postajo",
+                "manual mode": "Ročni način",
+                "charging": "Polnjenje",
+                "charging problem": "Težava s polnjenjem",
+                "paused": "Začasno ustavljeno",
+                "spot cleaning": "Točkovno čiščenje",
+                "error": "Napaka",
+                "sleeping": "Spanje",
+                "shutting down": "Izklapljanje",
+                "updating": "Posodabljanje",
+                "docking": "Priklapljanje na postajo",
+                "going to target": "Na poti do cilja",
+                "zoned cleaning": "Čiščenje območja",
+                "segment cleaning": "Čiščenje prostora",
+                "emptying the bin": "Praznjenje posode",
+                "charging complete": "Polnjenje končano",
+                "device offline": "Naprava ni povezana"
+            }
+        },
+        "battery_level": {
+            "label": "Baterija"
+        },
+        "fan_speed": {
+            "label": "Moč sesanja",
+            "value": {
+                "silent": "Tiho",
+                "standard": "Standardno",
+                "medium": "Srednje",
+                "turbo": "Turbo",
+                "auto": "Samodejno",
+                "gentle": "Nežno",
+                "strong": "Močno"
+            }
+        },
+        "sensor_dirty_left": {
+            "label": "Do čiščenja senzorjev"
+        },
+        "filter_left": {
+            "label": "Preostanek filtra"
+        },
+        "main_brush_left": {
+            "label": "Preostanek glavne krtače"
+        },
+        "side_brush_left": {
+            "label": "Preostanek stranske krtače"
+        },
+        "cleaning_count": {
+            "label": "Število čiščenj"
+        },
+        "cleaned_area": {
+            "label": "Očiščena površina"
+        },
+        "total_cleaned_area": {
+            "label": "Skupna očiščena površina"
+        },
+        "cleaning_time": {
+            "label": "Čas čiščenja"
+        },
+        "total_cleaning_time": {
+            "label": "Skupni čas čiščenja"
+        },
+        "mop_left": {
+            "label": "Preostanek mopa"
+        },
+        "bin_full": {
+            "label": "Posoda polna",
+            "value": {
+                "true": "Da",
+                "false": "Ne"
+            }
+        },
+        "bin_present": {
+            "label": "Posoda vstavljena",
+            "value": {
+                "true": "Da",
+                "false": "Ne"
+            }
+        },
+        "water_volume": {
+            "label": "Količina vode"
+        },
+        "mop_pad_humidity": {
+            "label": "Krpa mopa"
+        },
+        "cleaning_mode": {
+            "label": "Način čiščenja"
+        },
+        "tight_mopping": {
+            "label": "Temeljito brisanje"
+        },
+        "wetness_level": {
+            "label": "Vlažnost mopa"
+        },
+        "mop_wash_level": {
+            "label": "Pranje mopa"
+        },
+        "auto_empty_mode": {
+            "label": "Način samodejnega praznjenja"
+        },
+        "cleaning_route": {
+            "label": "Pot čiščenja"
+        },
+        "cleangenius": {
+            "label": "CleanGenius"
+        }
+    },
+    "icon": {
+        "vacuum_start": "Začni",
+        "vacuum_pause": "Začasno ustavi",
+        "vacuum_stop": "Ustavi",
+        "vacuum_return_to_base": "Vrni na postajo",
+        "vacuum_clean_spot": "Očisti točko",
+        "vacuum_locate": "Poišči",
+        "vacuum_set_fan_speed": "Spremeni moč sesanja"
+    },
+    "unit": {
+        "hour_shortcut": "h",
+        "meter_shortcut": "m",
+        "meter_squared_shortcut": "m²",
+        "minute_shortcut": "min"
+    },
+    "popups": {
+        "success": "Uspešno!",
+        "no_selection": "Nič ni izbrano",
+        "failed": "Klic storitve ni uspel"
+    },
+    "editor": {
+        "description": {
+            "text": "Ta vizualni urejevalnik podpira samo osnovno konfiguracijo. Za naprednejše nastavitve uporabite način YAML."
+        },
+        "label": {
+            "name": "Naslov (neobvezno)",
+            "entity": "Entiteta sesalnika (obvezno)",
+            "camera": "Entiteta kamere (obvezno)",
+            "vacuum_platform": "Platforma sesalnika (obvezno)",
+            "map_locked": "Zaklenjen zemljevid (neobvezno)",
+            "two_finger_pan": "Premikanje z dvema prstoma (neobvezno)",
+            "platforms_documentation": "Dokumentacija izbrane platforme ({0})",
+            "selection": "Izbira:",
+            "copy": "Kopiraj",
+            "copied": "Kopirano!",
+            "set_static_config": "Ustvari statično konfiguracijo",
+            "config_set": "Konfiguracija je nastavljena!\nZa prilagoditev odprite urejevalnik konfiguracije.",
+            "config_set_failed": "Posodobitev konfiguracije ni uspela.",
+            "generate_rooms_config": "Ustvari konfiguracijo prostorov",
+            "copy_service_call": "Kopiraj klic storitve",
+            "copy_entity_info": "Kopiraj podatke o entitetah sesalnika"
+        },
+        "alerts": {
+            "set_static_config": "To funkcijo uporabite samo, če želite ročno prilagoditi samodejno ustvarjeno konfiguracijo.\nŽelite nadaljevati?"
+        }
+    }
+}
