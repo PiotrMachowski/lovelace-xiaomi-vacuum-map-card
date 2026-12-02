@@ -1,0 +1,43 @@
+name: Update installs chart
+
+on:
+  schedule:
+    # Once a day at 06:17 UTC
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: installs-chart
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update installs chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Generate installs chart SVGs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/update-installs-chart.mjs
+
+      - name: Commit updated charts if changed
+        run: |
+          if git diff --quiet docs/media/installs-light.svg docs/media/installs-dark.svg; then
+            echo "No chart changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/media/installs-light.svg docs/media/installs-dark.svg
+          git commit -m "Update installs chart [skip ci]"
+          git push

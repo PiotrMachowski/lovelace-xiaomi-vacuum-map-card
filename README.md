@@ -43,6 +43,14 @@ Compared with the original [Xiaomi Vacuum Map Card](https://github.com/PiotrMach
 
 Its own card type, upstream-compatible YAML: [switching takes a minute](#coming-from-xiaomi-vacuum-map-card).
 
+<a href="https://github.com/Igloczek/lovelace-better-xiaomi-vacuum-map-card/releases">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/installs-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/installs-light.svg">
+    <img alt="Installs per release" src="docs/media/installs-light.svg">
+  </picture>
+</a>
+
 ## Features
 
 **Clean from the map**
