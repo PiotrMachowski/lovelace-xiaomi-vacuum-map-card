@@ -21,6 +21,7 @@ import * as ptBr from "./languages/pt-BR.json";
 import * as ro from "./languages/ro.json";
 import * as ru from "./languages/ru.json";
 import * as sk from "./languages/sk.json";
+import * as sl from "./languages/sl.json";
 import * as sv from "./languages/sv.json";
 import * as tr from "./languages/tr.json";
 import * as uk from "./languages/uk.json";
@@ -56,6 +57,7 @@ const languages: Record<string, unknown> = {
     ro: ro,
     ru: ru,
     sk: sk,
+    sl: sl,
     sv: sv,
     tr: tr,
     uk: uk,

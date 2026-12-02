@@ -814,6 +814,7 @@ Currently, this card contains translations for following languages:
 * `ro` - Romanian (Română)
 * `ru` - Russian (Русский)
 * `sk` - Slovak (Slovenčina)
+* `sl` - Slovenian (Slovenščina)
 * `sv` - Swedish (Svenska)
 * `tr` - Turkish (Türkçe)
 * `uk` - Ukrainian (Українська)
