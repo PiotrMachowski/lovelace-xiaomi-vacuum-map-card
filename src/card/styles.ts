@@ -631,10 +631,6 @@ export const cardStyles = css`
             direction: ltr;
         }
 
-        .map-refresh-button.setup {
-            opacity: 0.55;
-        }
-
         .map-refresh-button.unavailable {
             opacity: 0.38;
             cursor: default;

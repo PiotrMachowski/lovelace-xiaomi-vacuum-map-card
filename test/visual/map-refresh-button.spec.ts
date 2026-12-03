@@ -8,8 +8,9 @@ import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
  * device. The control is HTML in the map overlay beside the lock, so the proof is its pixels:
  * hiding it changes the pixels inside its own box, it never covers the lock or the zoom group, and
  * it stays inside the map at phone and desktop widths, in both layouts, zoomed and rotated, and
- * while the map is locked. The dimmed set-up state (the button disabled, an admin viewing) paints
- * differently from the ready one. No baselines are taken.
+ * while the map is locked. A disabled button (absent from `hass.entities` and `hass.states`, an
+ * admin viewing) paints nothing beside the lock, exactly as `refresh_button: false`. No baselines
+ * are taken.
  */
 
 const CARD = "better-xiaomi-vacuum-map-card";
@@ -54,7 +55,8 @@ function config(options: Partial<XiaomiVacuumMapCardConfig> = {}): XiaomiVacuumM
 
 /**
  * Makes the apartment camera an extractor's, with its force_update button enabled, or disabled
- * (absent from `hass.entities`, found through `search/related` by an admin).
+ * (absent from `hass.entities` and `hass.states`; `search/related` would still report it, as the
+ * real Home Assistant does with `include_disabled_entities`).
  */
 async function mount(
     page: Page,
@@ -110,7 +112,9 @@ async function mount(
     );
     await page.evaluate(input => (window as unknown as HarnessWindow).visualHarness.mount(input), cardConfig);
     await expect(page.locator(CARD)).toBeVisible();
-    await expect.poll(() => controlBox(page), { message: "the refresh control is drawn" }).not.toBeNull();
+    if (!options.disabled && cardConfig.map_source?.refresh_button !== false) {
+        await expect.poll(() => controlBox(page), { message: "the refresh control is drawn" }).not.toBeNull();
+    }
     await page.waitForTimeout(200);
 }
 
@@ -216,15 +220,20 @@ test("the refresh control stays painted on a locked map, where the zoom group is
     await expectPaintedInPlace(page, ".map-refresh-button", "locked map");
 });
 
-test("the set-up control of a disabled button is painted dimmed, beside the lock", async ({ page }) => {
-    await mount(page, config(), { disabled: true });
-    expect(
-        await page.locator(CARD).evaluate(card => card.shadowRoot!.querySelector(".map-refresh-button.setup") !== null),
-    ).toBe(true);
-    await expectPlacedBesideTheLock(page, "set-up");
-    const setup = await page.screenshot({ clip: clipOf((await controlBox(page))!), animations: "disabled" });
-
+test("a disabled button paints nothing beside the lock: no set-up control or hint", async ({ page }) => {
+    // The region left of the lock, where the control is drawn when the button is enabled.
     await mount(page, config());
-    const ready = await page.screenshot({ clip: clipOf((await controlBox(page))!), animations: "disabled" });
-    expect(setup.equals(ready), "the set-up control is drawn differently from the ready one").toBe(false);
+    const region = clipOf((await controlBox(page))!);
+    const ready = await page.screenshot({ clip: region, animations: "disabled" });
+
+    await mount(page, config(), { disabled: true });
+    await page.waitForTimeout(300);
+    expect(await controlBox(page), "no control element is rendered").toBeNull();
+    const disabled = await page.screenshot({ clip: region, animations: "disabled" });
+
+    await mount(page, config({ map_source: { camera: CAMERA, refresh_button: false } }));
+    const hidden = await page.screenshot({ clip: region, animations: "disabled" });
+
+    expect(disabled.equals(hidden), "a disabled button paints exactly what refresh_button: false paints").toBe(true);
+    expect(disabled.equals(ready), "the region would show the control if one were drawn").toBe(false);
 });

@@ -231,7 +231,6 @@
     "map_refresh": {
         "refresh": "Uppdatera karta",
         "refreshing": "Uppdaterar karta…",
-        "unavailable": "Kartuppdatering inte tillgänglig",
-        "setup": "Konfigurera kartuppdatering: aktivera map extractorns entitet ”Force map update”"
+        "unavailable": "Kartuppdatering inte tillgänglig"
     }
 }

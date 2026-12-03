@@ -334,7 +334,7 @@ its content scrolls inside the cell; the map keeps its aspect ratio instead of b
 | `crop`   | object | no             | _no cropping_ | Images [cropping options](#cropping-options) |
 | `transparent_background` | boolean | no | `false` | Makes near-white map pixels transparent so the map blends into the card |
 | `room_labels` | boolean | no | `true` | Set to `false` when the map image already shows room names (some integrations draw them into the map); the card then draws no room names of its own, and a selected room shows its badge alone (or keeps its icon in the selected colours when the room has an icon, with the badge at the icon's corner, also where the icon is [pinned](#room-icon-position)) |
-| `refresh_button` | boolean or object | no | `true` | A [refresh control](#refreshing-the-map) on the map, next to the lock, that makes the map extractor download the map now. `true` shows it when the camera comes from Xiaomi Cloud Map Extractor; `false` never shows it; `{entity: button.… }` (or an `input_button`) shows it for any camera and presses that entity |
+| `refresh_button` | boolean or object | no | `true` | A [refresh control](#refreshing-the-map) on the map, next to the lock, that makes the map extractor download the map now. `true` shows it when the camera comes from Xiaomi Cloud Map Extractor and its Force map update button is enabled; `false` never shows it; `{entity: button.… }` (or an `input_button`) shows it for any camera and presses that entity |
 | `room_outlines` | boolean or string | no | `true` | Controls when the card draws room outlines: `true` always draws them; `false` hides them when idle and shows them on hover (with a mouse or trackpad), when selected, part of a started run, or stale; `"selected"` hides idle and hover outlines, showing them only when selected, part of a started run, or stale; `"never"` never draws room outlines (even when selected or running), while rooms stay tappable, selected/running rooms keep their fill (`--map-card-room-outline-fill-color-selected`) and badged pill (or selected icon), and stale rooms keep their red warning outline. The outline colours are the `--map-card-room-outline-*` [CSS variables](css_variables.md) |
 
 <sup>1</sup> Exactly one of `camera` or `image` must be provided
@@ -361,12 +361,10 @@ spinner. It stays available while the map is locked.
 With [Xiaomi Cloud Map Extractor](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor)
 or [Better Xiaomi Cloud Map Extractor](https://github.com/Igloczek/better-xiaomi-cloud-map-extractor),
 the card finds the extractor's **Force map update** button on the map camera's device and presses it;
-no configuration is needed. That button is **disabled by default**. Until it is enabled, an
-administrator sees the control dimmed: tapping it opens the button's settings in Home Assistant,
-where **Enable** turns it on (the extractor reloads for about 30 seconds, during which the control is
-greyed). Users who are not administrators see no control until it is enabled. You can also enable
-it yourself under *Settings → Devices & services → (the extractor) → your vacuum → Force map update*.
-The card never changes your Home Assistant configuration itself.
+no configuration is needed. This requires Better Xiaomi Cloud Map Extractor with its **Force map
+update** button, enabled by default from version `v1.0.11`. When that button entity is
+not there (an older extractor, or you disabled the entity on purpose), the card shows no control.
+While the extractor reloads, the control is greyed.
 
 Other map sources get no control by default: Valetudo (MQTT Vacuum Camera) and the Dreame
 integration push map changes on their own, and Home Assistant's Roborock integration and a static
@@ -380,7 +378,7 @@ map_source:
     entity: input_button.refresh_vacuum_map
 ```
 
-To hide the control, for example while you keep the extractor's button disabled on purpose:
+To hide the control even though the extractor's button is enabled:
 
 ```yaml
 map_source:

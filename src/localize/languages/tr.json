@@ -231,7 +231,6 @@
     "map_refresh": {
         "refresh": "Haritayı yenile",
         "refreshing": "Harita yenileniyor…",
-        "unavailable": "Harita yenileme kullanılamıyor",
-        "setup": "Harita yenilemeyi ayarla: map extractor'ın “Force map update” varlığını etkinleştir"
+        "unavailable": "Harita yenileme kullanılamıyor"
     }
 }

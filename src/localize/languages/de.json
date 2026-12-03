@@ -292,7 +292,6 @@
     "map_refresh": {
         "refresh": "Karte aktualisieren",
         "refreshing": "Karte wird aktualisiert…",
-        "unavailable": "Kartenaktualisierung nicht verfügbar",
-        "setup": "Kartenaktualisierung einrichten: die Entität „Force map update“ des Map Extractors aktivieren"
+        "unavailable": "Kartenaktualisierung nicht verfügbar"
     }
 }

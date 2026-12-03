@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Оновити мапу",
         "refreshing": "Оновлення мапи…",
-        "unavailable": "Оновлення мапи недоступне",
-        "setup": "Налаштувати оновлення мапи: увімкніть сутність «Force map update» у map extractor"
+        "unavailable": "Оновлення мапи недоступне"
     }
 }

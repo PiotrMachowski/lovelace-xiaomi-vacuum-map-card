@@ -283,7 +283,6 @@
     "map_refresh": {
         "refresh": "Odśwież mapę",
         "refreshing": "Odświeżanie mapy…",
-        "unavailable": "Odświeżanie mapy niedostępne",
-        "setup": "Skonfiguruj odświeżanie mapy: włącz encję „Force map update” ekstraktora mapy"
+        "unavailable": "Odświeżanie mapy niedostępne"
     }
 }

@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Atualizar mapa",
         "refreshing": "A atualizar o mapa…",
-        "unavailable": "Atualização do mapa indisponível",
-        "setup": "Configurar a atualização: ative a entidade «Force map update» do map extractor"
+        "unavailable": "Atualização do mapa indisponível"
     }
 }

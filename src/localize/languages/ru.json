@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Обновить карту",
         "refreshing": "Обновление карты…",
-        "unavailable": "Обновление карты недоступно",
-        "setup": "Настроить обновление карты: включите объект «Force map update» в map extractor"
+        "unavailable": "Обновление карты недоступно"
     }
 }

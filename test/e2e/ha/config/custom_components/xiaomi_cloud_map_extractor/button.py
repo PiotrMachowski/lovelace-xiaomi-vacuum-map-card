@@ -1,4 +1,5 @@
-"""The extractor's "Force map update" button: diagnostic and disabled by default, as the real one."""
+"""The extractor's "Force map update" button: diagnostic and enabled by default, as the real one is
+since the extractor stopped shipping it disabled."""
 
 from __future__ import annotations
 
@@ -25,7 +26,6 @@ class ForceMapUpdate(ButtonEntity):
     _attr_name = "Force map update"
     _attr_unique_id = f"{DID}_button_force_update"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    _attr_entity_registry_enabled_default = False
     _attr_device_info = device_info()
 
     def __init__(self, hass: HomeAssistant) -> None:

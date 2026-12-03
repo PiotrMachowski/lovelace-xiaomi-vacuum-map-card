@@ -231,7 +231,6 @@
     "map_refresh": {
         "refresh": "重新整理地圖",
         "refreshing": "正在重新整理地圖…",
-        "unavailable": "無法重新整理地圖",
-        "setup": "設定地圖重新整理：啟用 map extractor 的「Force map update」實體"
+        "unavailable": "無法重新整理地圖"
     }
 }

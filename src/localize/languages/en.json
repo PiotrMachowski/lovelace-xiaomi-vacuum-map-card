@@ -347,7 +347,6 @@
     "map_refresh": {
         "refresh": "Refresh map",
         "refreshing": "Refreshing map…",
-        "unavailable": "Map refresh unavailable",
-        "setup": "Set up map refresh: enable the map extractor's “Force map update” entity"
+        "unavailable": "Map refresh unavailable"
     }
 }

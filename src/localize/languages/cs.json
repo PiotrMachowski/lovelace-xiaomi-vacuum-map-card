@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Obnovit mapu",
         "refreshing": "Obnovuji mapu…",
-        "unavailable": "Obnovení mapy není dostupné",
-        "setup": "Nastavit obnovení mapy: povolte entitu „Force map update“ map extractoru"
+        "unavailable": "Obnovení mapy není dostupné"
     }
 }

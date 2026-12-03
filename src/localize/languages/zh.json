@@ -233,7 +233,6 @@
     "map_refresh": {
         "refresh": "刷新地图",
         "refreshing": "正在刷新地图…",
-        "unavailable": "地图刷新不可用",
-        "setup": "设置地图刷新：启用 map extractor 的“Force map update”实体"
+        "unavailable": "地图刷新不可用"
     }
 }

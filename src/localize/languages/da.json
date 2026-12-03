@@ -226,7 +226,6 @@
     "map_refresh": {
         "refresh": "Opdater kort",
         "refreshing": "Opdaterer kort…",
-        "unavailable": "Kortopdatering ikke tilgængelig",
-        "setup": "Opsæt kortopdatering: aktivér map extractorens entitet “Force map update”"
+        "unavailable": "Kortopdatering ikke tilgængelig"
     }
 }

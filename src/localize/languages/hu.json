@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Térkép frissítése",
         "refreshing": "Térkép frissítése…",
-        "unavailable": "A térkép frissítése nem érhető el",
-        "setup": "Térképfrissítés beállítása: engedélyezd a map extractor „Force map update” entitását"
+        "unavailable": "A térkép frissítése nem érhető el"
     }
 }

@@ -10,7 +10,6 @@ import {
     mountCard,
     settle,
     useHarnessClock,
-    waitFor,
     withRegistryEntries,
     withState,
 } from "../harness";
@@ -19,8 +18,8 @@ import {
  * The map refresh control (maintainer decision 2026-12-01). Map extractors skip cloud downloads
  * while the vacuum is docked, so a map edited in the vendor app stays stale until the next run.
  * The extractor's "Force map update" button (`translation_key: force_update`) downloads at once;
- * the card finds it on the map camera's device and offers it on the map. It is disabled by default,
- * so an admin is shown a dimmed set-up control that opens Home Assistant's own entity settings.
+ * the card finds it on the map camera's device and offers it on the map while the button is in
+ * `hass.states` (enabled by default since the extractor stopped shipping it disabled).
  */
 
 const CAMERA = "camera.vacuum_map";
@@ -66,7 +65,6 @@ function buttonState(entityId = BUTTON, state = "unknown") {
 interface Setup {
     registry?: MockEntityRegistryEntry[];
     buttonStates?: Record<string, string>;
-    admin?: boolean;
     config?: Partial<XiaomiVacuumMapCardConfig>;
     mapSource?: XiaomiVacuumMapCardConfig["map_source"];
 }
@@ -77,7 +75,8 @@ function makeHass(setup: Setup): MockHass {
     for (const [entityId, state] of Object.entries(setup.buttonStates ?? {})) {
         hass = withState(hass, entityId, buttonState(entityId, state)).hass;
     }
-    (hass as unknown as { user: { is_admin: boolean } }).user = { is_admin: setup.admin ?? true };
+    // An admin: the card once offered admins a set-up control, and must not any more.
+    (hass as unknown as { user: { is_admin: boolean } }).user = { is_admin: true };
     return hass;
 }
 
@@ -301,89 +300,37 @@ describe("map refresh control: nothing to press", () => {
         const card = await mount({ registry: [extractorCamera()] });
         await settle(card.element);
         expect(refreshControl(card)).toBeNull();
-        // The lookup ran once and found nothing; it is not repeated on the next render.
-        expect(searchCalls(card.hass)).toHaveLength(1);
         await card.updateHass(withState(card.hass, CAMERA, { state: "streaming" }).hass);
-        expect(searchCalls(card.hass)).toHaveLength(1);
-    });
-});
-
-describe("map refresh control: the button is disabled (the extractor's default)", () => {
-    it("shows an admin a dimmed set-up control that opens the entity's settings in Home Assistant", async () => {
-        const card = await mount({ registry: [extractorCamera(), forceUpdateButton({ disabled: true })] });
-        const control = await waitFor(() => refreshControl(card), { label: "set-up control" });
-        expect(control.classList.contains("setup")).toBe(true);
-        expect(control.getAttribute("aria-label")).toBe(
-            "Set up map refresh: enable the map extractor's “Force map update” entity",
-        );
-        expect(searchCalls(card.hass)).toEqual([
-            {
-                type: "search/related",
-                item_type: "device",
-                item_id: EXTRACTOR_DEVICE,
-                include_disabled_entities: true,
-            },
-        ]);
-
-        const moreInfo: unknown[] = [];
-        card.element.addEventListener("hass-more-info", event => moreInfo.push((event as CustomEvent).detail));
-        await tap(card);
-        expect(moreInfo).toEqual([{ entityId: BUTTON, view: "settings" }]);
-        // The card never presses, enables or otherwise changes the entity itself.
-        expect(card.hass.callService).not.toHaveBeenCalled();
-        expect(card.hass.wsCalls.some(call => call.type === "config/entity_registry/update")).toBe(false);
-    });
-
-    it("turns into the refresh control once the entity is enabled", async () => {
-        const card = await mount({ registry: [extractorCamera(), forceUpdateButton({ disabled: true })] });
-        await waitFor(() => refreshControl(card)?.classList.contains("setup"), { label: "set-up control" });
-        // Enabling replaces `hass.entities` with the button in it, and the button gets a state.
-        let enabled = withRegistryEntries(card.hass, [forceUpdateButton()]);
-        enabled = withState(enabled, BUTTON, buttonState()).hass;
-        (enabled as unknown as { user: unknown }).user = { is_admin: true };
-        await card.updateHass(enabled);
-        const control = refreshControl(card)!;
-        expect(control.classList.contains("setup")).toBe(false);
-        await tap(card);
-        expect(enabled.callService).toHaveBeenCalledWith("button", "press", { entity_id: BUTTON }, undefined, false);
-    });
-
-    it("shows nothing to a user who is not an admin, and does not search the registry", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton({ disabled: true })],
-            admin: false,
-        });
-        await settle(card.element);
         expect(refreshControl(card)).toBeNull();
         expect(searchCalls(card.hass)).toHaveLength(0);
     });
+});
 
-    it("shows nothing when the registry search fails (an older Home Assistant)", async () => {
-        const hassSetup: Setup = { registry: [extractorCamera(), forceUpdateButton({ disabled: true })] };
-        useHarnessClock();
-        const hass = makeHass(hassSetup);
-        hass.setWSHandler("search/related", () => {
-            throw { code: "invalid_format", message: "extra keys not allowed" };
-        });
-        const base = fixtureConfig(loadSyntheticFixture());
-        const card = await mountCard({ ...base, tiles: [], icons: [], persist_map_view: false }, hass);
-        await card.fireMapLoad();
+describe("map refresh control: no force_update button in hass.states", () => {
+    // Maintainer decision 2026-12-03: the extractor enables its button by default, so the card no
+    // longer offers to set it up. Without the button's state there is simply no control.
+    it("shows an admin no set-up control or hint for a disabled button, and does not search the registry", async () => {
+        const card = await mount({ registry: [extractorCamera(), forceUpdateButton({ disabled: true })] });
+        await settle(card.element);
+        await settle(card.element);
+        expect(refreshControl(card)).toBeNull();
+        expect(card.shadowRoot.querySelector(".map-refresh-button.setup")).toBeNull();
+        expect(searchCalls(card.hass)).toHaveLength(0);
+    });
+
+    it("draws nothing for a registered button that has no state yet", async () => {
+        const card = await mount({ registry: [extractorCamera(), forceUpdateButton()] });
         await settle(card.element);
         expect(refreshControl(card)).toBeNull();
     });
 
-    it("shares one registry search between two cards on the same device", async () => {
-        useHarnessClock();
-        const hass = makeHass({ registry: [extractorCamera(), forceUpdateButton({ disabled: true })] });
-        const base = fixtureConfig(loadSyntheticFixture());
-        const config = { ...base, tiles: [], icons: [], persist_map_view: false };
-        const first = await mountCard(config, hass);
-        const second = await mountCard(config, hass);
-        await settle(first.element);
-        await settle(second.element);
-        expect(refreshControl(first)?.classList.contains("setup")).toBe(true);
-        expect(refreshControl(second)?.classList.contains("setup")).toBe(true);
-        expect(searchCalls(hass)).toHaveLength(1);
+    it("appears once the button's state arrives", async () => {
+        const card = await mount({ registry: [extractorCamera(), forceUpdateButton()] });
+        expect(refreshControl(card)).toBeNull();
+        await card.updateHass(withState(card.hass, BUTTON, buttonState()).hass);
+        expect(refreshControl(card)).not.toBeNull();
+        await tap(card);
+        expect(card.hass.callService).toHaveBeenCalledWith("button", "press", { entity_id: BUTTON }, undefined, false);
     });
 });
 

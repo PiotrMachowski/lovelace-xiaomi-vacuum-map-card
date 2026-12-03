@@ -5,7 +5,7 @@ only shows after its "Force map update" button is pressed. The card finds that b
 camera's device by its registry `platform` and `translation_key` (`force_update`) and presses it.
 This custom component takes the original integration's domain, so the registry entries say
 `platform: xiaomi_cloud_map_extractor` exactly as real ones do, and its button is diagnostic and
-disabled by default like the real one. A press bumps the camera's picture, which is what a fresh
+enabled by default like the real one. A press bumps the camera's picture, which is what a fresh
 download looks like to the card. It serves the apartment fixture map through map_fixture's counting
 image view.
 

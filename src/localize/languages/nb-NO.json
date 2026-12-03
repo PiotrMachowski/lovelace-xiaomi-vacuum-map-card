@@ -231,7 +231,6 @@
     "map_refresh": {
         "refresh": "Oppdater kart",
         "refreshing": "Oppdaterer kart…",
-        "unavailable": "Kartoppdatering utilgjengelig",
-        "setup": "Sett opp kartoppdatering: aktiver map extractorens entitet «Force map update»"
+        "unavailable": "Kartoppdatering utilgjengelig"
     }
 }

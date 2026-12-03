@@ -86,8 +86,9 @@ The camera is made a map extractor's with its "Force map update" button on the c
 the map refresh control must be drawn left of the lock, on its row, inside the map and clear of the
 lock and the zoom group, with both of them painted in their boxes (hiding each changes its pixels):
 at zoom 1 and 2.5 and rotation 0 and 90, in the vertical layout at 320 and 800 px and the horizontal
-one at 360 and 800 px, and on a locked map. With the button disabled (an admin viewing), the dimmed
-set-up control is painted in the same place and differs from the ready one.
+one at 360 and 800 px, and on a locked map. With the button disabled (an admin viewing), nothing is
+painted left of the lock: the pixels there match `refresh_button: false` and differ from the ready
+control.
 
 `default-zone.spec.ts` also runs in Chromium and WebKit, with no baselines. For `MANUAL_RECTANGLE` and
 `MANUAL_ROTATABLE_RECTANGLE`, at rotation 0 and 90, the zone mode opens with one zone inside the map

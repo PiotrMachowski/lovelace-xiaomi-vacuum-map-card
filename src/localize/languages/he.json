@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "רענון מפה",
         "refreshing": "מרענן מפה…",
-        "unavailable": "רענון המפה אינו זמין",
-        "setup": "הגדרת רענון מפה: הפעל את הישות \"Force map update\" של ה-map extractor"
+        "unavailable": "רענון המפה אינו זמין"
     }
 }

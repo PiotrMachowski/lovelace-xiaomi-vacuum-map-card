@@ -269,7 +269,6 @@
     "map_refresh": {
         "refresh": "Päivitä kartta",
         "refreshing": "Päivitetään karttaa…",
-        "unavailable": "Kartan päivitys ei käytettävissä",
-        "setup": "Ota kartan päivitys käyttöön: ota map extractorin entiteetti ”Force map update” käyttöön"
+        "unavailable": "Kartan päivitys ei käytettävissä"
     }
 }
