@@ -67,6 +67,12 @@ Agents post on GitHub through the maintainer's account, so readers must be able 
 - Map models and geometry live in `src/model/`; configuration types are in `src/types/` and validation is in `src/config-validators.ts`. Empty YAML keys are normalised away in `src/config-normalization.ts` before anything reads the configuration; keep that pass in front of validation and rendering when adding a config field.
 - Read `CONTRIBUTING.md` for platform-template and translation workflows. Update `docs/configuration.md` and `docs/platforms.md` when user-facing configuration or behavior changes; the README describes the card's current capabilities, install and usage.
 
+## Feedback on the card
+
+- Feedback about a card action is shown on the card, at the control that started it, never only in a Home Assistant toast. The window's snackbar is easy to miss on a tall dashboard or a phone.
+- Every control changes state while it works and when it finishes, with the same care as the run button. A busy state says what is happening. The result says how it went: done, nothing changed, or the failure and its reason. It stays long enough to read, then the control returns to rest. Keep it accessible (labels, a live region, the keyboard) and respect reduced motion. Spinning an icon is not enough.
+- Show the result as soon as the data allows, with no fixed waits. Decide from the service call's answer and the state already present. Measure where the time goes before adding a delay. A remaining timeout is a safety bound for a call that never answers, not a pause on the normal path.
+
 ## Map geometry
 
 - Keep vacuum coordinates, calibrated map coordinates, source-image pixels, and CSS layout pixels distinct. Use `CoordinatesConverter` and the `MapObject` conversion helpers instead of mixing spaces.
