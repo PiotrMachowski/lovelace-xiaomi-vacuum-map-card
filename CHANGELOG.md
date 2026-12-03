@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.18.2
 
 ### Fixed
 
