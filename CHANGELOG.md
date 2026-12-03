@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The map refresh control no longer spins for 30 seconds and stops without a word. It stops as
+  soon as the map extractor has downloaded the map, and a short notification says how it went:
+  the map was updated, it was already up to date, or it could not be refreshed. If the extractor
+  does not answer within 20 seconds, the notification says the refresh is taking too long. The
+  clearest feedback needs Better Xiaomi Cloud Map Extractor `v1.0.12` or later: it downloads on
+  every press, and when a download fails the notification shows the extractor's reason.
+
 ## 1.18.1
 
 ### Fixed

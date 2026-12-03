@@ -347,6 +347,11 @@
     "map_refresh": {
         "refresh": "Refresh map",
         "refreshing": "Refreshing map…",
-        "unavailable": "Map refresh unavailable"
+        "unavailable": "Map refresh unavailable",
+        "updated": "Map updated",
+        "up_to_date": "The map is already up to date",
+        "no_new_map": "No new map arrived",
+        "failed": "Could not refresh the map",
+        "timed_out": "The map refresh is taking too long"
     }
 }

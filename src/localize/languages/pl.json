@@ -283,6 +283,11 @@
     "map_refresh": {
         "refresh": "Odśwież mapę",
         "refreshing": "Odświeżanie mapy…",
-        "unavailable": "Odświeżanie mapy niedostępne"
+        "unavailable": "Odświeżanie mapy niedostępne",
+        "updated": "Mapa zaktualizowana",
+        "up_to_date": "Mapa jest już aktualna",
+        "no_new_map": "Nie przyszła nowa mapa",
+        "failed": "Nie udało się odświeżyć mapy",
+        "timed_out": "Odświeżanie mapy trwa zbyt długo"
     }
 }

@@ -1,4 +1,4 @@
-"""The extractor's map camera: the apartment fixture map, with a version a button press bumps."""
+"""The extractor's map camera: the apartment fixture map, in the version the last download brought."""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from homeassistant.components.camera import Camera
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import DATA_CAMERA, DID, device_info
+from . import DATA_COORDINATOR, DID, FakeExtractorCoordinator, device_info
 
 
 async def async_setup_entry(
@@ -17,34 +18,31 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    camera = ExtractorCamera()
-    hass.data[DATA_CAMERA] = camera
-    async_add_entities([camera])
+    async_add_entities([ExtractorCamera(hass.data[DATA_COORDINATOR])])
 
 
-class ExtractorCamera(Camera):
-    _attr_should_poll = False
+class ExtractorCamera(CoordinatorEntity[FakeExtractorCoordinator], Camera):
     _attr_has_entity_name = True
     _attr_name = "Map"
     _attr_unique_id = f"{DID}_camera"
     _attr_device_info = device_info()
 
-    def __init__(self) -> None:
-        super().__init__()
-        self._version = 1
-
-    def bump(self) -> None:
-        """A forced download: a new picture and a new state object."""
-        self._version += 1
-        self.async_write_ha_state()
+    def __init__(self, coordinator: FakeExtractorCoordinator) -> None:
+        CoordinatorEntity.__init__(self, coordinator)
+        Camera.__init__(self)
 
     @property
     def entity_picture(self) -> str:
-        return f"/api/map_fixture/image?v=extractor-{self._version}&map=apartment"
+        return f"/api/map_fixture/image?v=extractor-{self.coordinator.data.map_version}&map=apartment"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"last_update_timestamp": self._version}
+        # The real extractor's attributes (entity.py), datetimes as Home Assistant sends them.
+        data = self.coordinator.data
+        return {
+            "last_update_timestamp": data.last_update_timestamp,
+            "last_successful_update_timestamp": data.last_successful_update_timestamp,
+        }
 
     async def async_camera_image(
         self, width: int | None = None, height: int | None = None

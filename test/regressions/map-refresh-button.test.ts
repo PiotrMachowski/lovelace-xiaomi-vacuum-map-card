@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { MAP_REFRESH_BUTTON_TIMEOUT_MS } from "../../src/card/map-refresh-button";
+import { MAP_REFRESH_BUTTON_TIMEOUT_MS, MAP_REFRESH_SETTLE_MS } from "../../src/card/map-refresh-button";
 import type { CardHandle, MockEntityRegistryEntry, MockHass } from "../harness";
 import {
     fixtureConfig,
@@ -97,6 +97,28 @@ async function mount(setup: Setup = {}): Promise<CardHandle> {
     return card;
 }
 
+/** A press that answers when the test says: the extractor's press answers once its download is done. */
+function deferredPress(hass: MockHass): { resolve: () => void } {
+    let resolve: () => void = () => undefined;
+    (hass.callService as ReturnType<typeof vi.fn>).mockImplementationOnce(
+        () => new Promise<void>(done => (resolve = done)),
+    );
+    return { resolve: () => resolve() };
+}
+
+/** The camera as the extractor writes it after a download: when it tried, and when it last succeeded. */
+function withExtractorTimestamps(hass: MockHass, attempt: string, success: string): MockHass {
+    const camera = hass.states[CAMERA];
+    return withState(hass, CAMERA, {
+        attributes: {
+            ...camera.attributes,
+            last_update_timestamp: attempt,
+            last_successful_update_timestamp: success,
+        },
+        last_updated: `${attempt}.000Z`,
+    }).hass;
+}
+
 const refreshControl = (card: CardHandle): HTMLElement | null =>
     card.shadowRoot.querySelector<HTMLElement>(".map-refresh-button");
 
@@ -166,17 +188,50 @@ describe("map refresh control: the extractor's force_update button", () => {
         expect(control.closest(".map-zoom-icons")).toBeNull();
     });
 
-    it("spins until the camera reports a new map, ignoring a repeated tap and an access-token rotation", async () => {
+    // Maintainer report 2026-12-03 (v1.18.1 + extractor v1.0.11): a press of an unchanged map spun
+    // for 30 s and ended with nothing. The extractor's press returns once its download is done, and
+    // an unchanged map writes no camera state at all (`always_update=False`), so the card waited
+    // for a change that never came. The press's own answer is the end of the download.
+
+    it("ends when a slow press returns with the map unchanged, and says it is up to date", async () => {
         const card = await mount({
             registry: [extractorCamera(), forceUpdateButton()],
             buttonStates: { [BUTTON]: "unknown" },
         });
+        const press = deferredPress(card.hass);
+        const showToast = vi.spyOn(card.element, "_showToast");
         await tap(card);
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
         expect(refreshControl(card)!.classList.contains("busy")).toBe(true);
 
+        // A repeated tap while it downloads presses nothing.
         await tap(card);
         expect(card.hass.callService).toHaveBeenCalledTimes(1);
+
+        // The extractor downloads (a few seconds) and finds the same map: no state is written.
+        await settle(card.element, 2_500);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        press.resolve();
+        // The frontend gets a moment for a state written just before the answer.
+        await settle(card.element, MAP_REFRESH_SETTLE_MS - 100);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        await settle(card.element, 200);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.up_to_date", "mdi:check", true);
+
+        await tap(card);
+        expect(card.hass.callService).toHaveBeenCalledTimes(2);
+    });
+
+    it("ends with 'map updated' when the camera reports the new map, ignoring an access-token rotation", async () => {
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        const press = deferredPress(card.hass);
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
 
         // Home Assistant rotates the camera's access token every few minutes: a new picture URL and
         // last_updated, but no new map. That must not end the spinner.
@@ -192,20 +247,106 @@ describe("map refresh control: the extractor's force_update button", () => {
         await card.updateHass(rotated);
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
 
-        // The download: the extractor publishes the new map's metadata.
-        const downloaded = withState(rotated, CAMERA, {
-            attributes: { ...rotated.states[CAMERA].attributes, last_update_timestamp: 2 },
-            last_updated: "2026-11-01T10:00:04.000Z",
-        }).hass;
-        await card.updateHass(downloaded);
+        // The download: the extractor writes the new map with both timestamps, then answers.
+        // Both are `datetime.now()` a few ms apart, without a zone: the attempt is set last.
+        await card.updateHass(
+            withExtractorTimestamps(rotated, "2026-11-01T10:00:04.106481", "2026-11-01T10:00:04.101207"),
+        );
+        press.resolve();
+        await settle(card.element, 0);
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(refreshControl(card)!.classList.contains("busy")).toBe(false);
-
-        await tap(card);
-        expect(card.hass.callService).toHaveBeenCalledTimes(2);
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
     });
 
-    it("stops spinning quietly when the map does not change within the timeout", async () => {
+    it("says it failed when the download did not succeed", async () => {
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        const before = withExtractorTimestamps(card.hass, "2026-11-01T09:00:00.000400", "2026-11-01T09:00:00.000100");
+        await card.updateHass(before);
+        const press = deferredPress(card.hass);
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, 1_500);
+        // A download error the extractor keeps the old map for: the attempt moves, the success does
+        // not. The success it reports is newer than the one the card saw: an hourly check in between
+        // found the same map and wrote no state, so only its success time travelled with this state.
+        await card.updateHass(
+            withExtractorTimestamps(before, "2026-11-01T10:00:02.512000", "2026-11-01T09:45:00.104000"),
+        );
+        press.resolve();
+        await settle(card.element, 0);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.failed", "mdi:alert", false);
+    });
+
+    it("says it failed when the camera became unavailable", async () => {
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        const press = deferredPress(card.hass);
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, 1_500);
+        await card.updateHass(withState(card.hass, CAMERA, { state: "unavailable" }).hass);
+        press.resolve();
+        await settle(card.element, MAP_REFRESH_SETTLE_MS);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.failed", "mdi:alert", false);
+    });
+
+    it("shows only the extractor's reason when the press fails after the camera did (v1.0.12)", async () => {
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        let reject: (error: unknown) => void = () => undefined;
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockImplementationOnce(
+            () => new Promise<void>((_, fail) => (reject = fail)),
+        );
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, 1_500);
+        // The failed update reaches the card before the press's answer.
+        await card.updateHass(withState(card.hass, CAMERA, { state: "unavailable" }).hass);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        reject({ code: "home_assistant_error", message: "The map could not be downloaded from the cloud" });
+        await settle(card.element, MAP_REFRESH_SETTLE_MS);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith(
+            "popups.failed",
+            "mdi:close",
+            false,
+            "The map could not be downloaded from the cloud",
+        );
+    });
+
+    it("waits for the deferred download when the press answers at once, and claims nothing it did not see", async () => {
+        // A press within 10 s of another refresh: Home Assistant's debouncer defers the download and
+        // the press answers before it ran. Answering this fast is no proof of an unchanged map.
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, MAP_REFRESH_SETTLE_MS + 500);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        expect(showToast).not.toHaveBeenCalled();
+
+        // The deferred download brings a new map.
+        await card.updateHass(withExtractorTimestamps(card.hass, "2026-11-01T10:00:08", "2026-11-01T10:00:08"));
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
+    });
+
+    it("says no new map came when a quick press brings no change before the timeout", async () => {
         const card = await mount({
             registry: [extractorCamera(), forceUpdateButton()],
             buttonStates: { [BUTTON]: "unknown" },
@@ -216,7 +357,26 @@ describe("map refresh control: the extractor's force_update button", () => {
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
         await settle(card.element, 200);
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).not.toHaveBeenCalled();
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.no_new_map", "mdi:information-outline", true);
+    });
+
+    it("says the refresh is taking too long when the press does not answer in time", async () => {
+        const card = await mount({
+            registry: [extractorCamera(), forceUpdateButton()],
+            buttonStates: { [BUTTON]: "unknown" },
+        });
+        const press = deferredPress(card.hass);
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS + 100);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledTimes(1);
+        expect(showToast).toHaveBeenCalledWith("map_refresh.timed_out", "mdi:timer-sand", false);
+        // A late answer says nothing more.
+        press.resolve();
+        await settle(card.element, MAP_REFRESH_SETTLE_MS * 2);
+        expect(showToast).toHaveBeenCalledTimes(1);
     });
 
     it("stops spinning and reports a press Home Assistant rejected", async () => {
@@ -229,6 +389,7 @@ describe("map refresh control: the extractor's force_update button", () => {
         await tap(card);
         await settle(card.element);
         expect(showToast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "boom");
+        expect(showToast).toHaveBeenCalledTimes(1);
         expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
     });
 
@@ -347,6 +508,27 @@ describe("map refresh control: refresh_button.entity", () => {
             { entity_id: "input_button.refresh_map" },
         ]);
         expect(searchCalls(card.hass)).toHaveLength(0);
+    });
+
+    it("waits for the camera after pressing an input_button, whose press answers before anything ran", async () => {
+        const card = await mount({
+            buttonStates: { "input_button.refresh_map": "unknown" },
+            mapSource: { camera: CAMERA, refresh_button: { entity: "input_button.refresh_map" } },
+        });
+        const showToast = vi.spyOn(card.element, "_showToast");
+        await tap(card);
+        await settle(card.element, 5_000);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        await card.updateHass(
+            withState(card.hass, CAMERA, { attributes: { ...card.hass.states[CAMERA].attributes, version: 2 } }).hass,
+        );
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
+
+        await tap(card);
+        await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS + 100);
+        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(showToast).toHaveBeenLastCalledWith("map_refresh.no_new_map", "mdi:information-outline", true);
     });
 
     it("takes precedence over the discovered extractor button", async () => {

@@ -50,5 +50,6 @@ roborock:
 
 # A fake Xiaomi Cloud Map Extractor (custom_components/xiaomi_cloud_map_extractor takes the real
 # integration's domain): a map camera and its "Force map update" button on one device, the button
-# diagnostic and disabled by default as the real one is (map-refresh.spec.ts).
+# diagnostic and enabled by default as the real one is; a press downloads the way Better Xiaomi Cloud
+# Map Extractor v1.0.11 does (map-refresh.spec.ts).
 xiaomi_cloud_map_extractor:

@@ -354,9 +354,18 @@ Cameras differ in what they publish: Xiaomi Cloud Map Extractor and Dreame repor
 
 Map extractors skip downloading the map while the vacuum is docked, so a change you made in the
 vendor app (renamed, split or merged rooms, new no-go zones) only showed up after the next cleaning.
-The refresh control on the map, to the left of the lock, downloads the map at once. It spins until
-the camera reports the new map, for at most 30 seconds; a map that did not change simply stops the
-spinner. It stays available while the map is locked.
+The refresh control on the map, to the left of the lock, downloads the map at once. It spins while
+the extractor downloads (usually a few seconds), then a short notification says how it went: **Map
+updated**, **The map is already up to date**, or **Could not refresh the map**. Pressed again
+within 10 seconds of a download, the extractor runs it a few seconds later; the control keeps
+spinning until that download and says **No new map arrived** when it brought none. After 20 seconds
+without an answer it stops and says **The map refresh is taking too long**. It stays available
+while the map is locked.
+
+The clearest feedback needs Better Xiaomi Cloud Map Extractor `v1.0.12` or later: it downloads on
+every press, even one right after another, and a failed download fails the press with the
+extractor's reason, which the notification shows. Older versions still end the spinner and say how
+the press went, but without the reason.
 
 With [Xiaomi Cloud Map Extractor](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor)
 or [Better Xiaomi Cloud Map Extractor](https://github.com/Igloczek/better-xiaomi-cloud-map-extractor),
