@@ -224,7 +224,20 @@
             "camera": "摄像机实体（必填）",
             "vacuum_platform": "扫地机平台（必填）",
             "map_locked": "地图锁定（可选）",
-            "two_finger_pan": "双指缩放（可选）"
+            "two_finger_pan": "双指缩放（可选）",
+            "platforms_documentation": "所选平台的文档（{0}）",
+            "selection": "已选择：",
+            "copy": "复制",
+            "copied": "已复制！",
+            "set_static_config": "生成静态配置",
+            "config_set": "已设置配置！\n打开配置编辑器即可调整。",
+            "config_set_failed": "更新配置失败。",
+            "generate_rooms_config": "生成房间配置",
+            "copy_service_call": "复制服务调用",
+            "copy_entity_info": "复制扫地机器人实体信息"
+        },
+        "alerts": {
+            "set_static_config": "仅在需要手动调整自动生成的配置时使用此功能。\n是否继续？"
         }
     }
 }
