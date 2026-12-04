@@ -1,10 +1,11 @@
-import { html, TemplateResult } from "lit";
+import { html, nothing, TemplateResult } from "lit";
 import { forwardHaptic } from "custom-card-helpers";
 import { actionHandler } from "../action-handler-directive";
 import { CARD_VERSION } from "../const";
 import { SelectionType } from "../model/map_mode/selection-type";
 import { RepeatsType } from "../model/map_mode/repeats-type";
-import { ToastRenderer } from "../renderers/toast-renderer";
+import { feedbackAt, RUN_PLACE } from "./action-feedback";
+import { ControlFeedback } from "./control-feedback";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import { addRectangle } from "./selection";
 import { handleRunAction } from "./run";
@@ -61,19 +62,19 @@ export function createMapControls(card: XiaomiVacuumMapCard): TemplateResult[] {
         `);
     }
     if (!currentMode.runImmediately) {
-        const feedback = card.runFeedback;
-        const runIcon =
-            feedback === "busy"
-                ? "mdi:loading"
-                : feedback === "success"
-                  ? "mdi:check"
-                  : feedback === "failure"
-                    ? "mdi:close"
-                    : "mdi:play";
+        // The run button answers on itself: a spinner while the call is out, then an icon-only
+        // check, or the pill with the words of a refusal or failure (`action-feedback.ts`), whose
+        // icon the button shows under it.
+        const busy = card.serviceCallInFlight;
+        const message = busy ? undefined : feedbackAt(card, RUN_PLACE);
+        const feedback = busy ? "busy" : message?.tone;
+        const runIcon = busy ? "mdi:loading" : (message?.icon ?? "mdi:play");
+        const label = busy ? card._localize("feedback.sending") : ControlFeedback.spoken(message);
         controls.push(html`
             <paper-button
                 class="map-actions-item main clickable ripple ${feedback ? `run-${feedback}` : ""}"
-                aria-busy="${feedback === "busy" ? "true" : "false"}"
+                aria-busy="${busy ? "true" : "false"}"
+                aria-label="${label || nothing}"
                 @action="${handleRunAction(card)}"
                 .actionHandler="${actionHandler({
                     hasHold: true,
@@ -167,6 +168,19 @@ export function showUnmappedAreasWarning(card: XiaomiVacuumMapCard, areaIds: str
 }
 
 /**
+ * The preset's generated icons and tiles (and with them its generated run controls) could not be
+ * loaded. Not caused by a tap, so it belongs with the card's other warnings rather than on a
+ * control; it stays until a later generation succeeds (a registry update or a preset switch).
+ */
+export function showGenerationFailedWarning(card: XiaomiVacuumMapCard): TemplateResult {
+    return html`
+        <hui-warning class="room-config-warning generation-warning">
+            <span class="room-config-warning-text">${card._localize("popups.generation_failed")}</span>
+        </hui-warning>
+    `;
+}
+
+/**
  * A ROOM selection that would send an empty room list: the selected rooms are no longer on the
  * camera map, so the run button would call the service with nothing to clean. The rooms are drawn
  * stale (see `Room`), and this warning says why the run is refused. The stale configured-id warning
@@ -205,14 +219,4 @@ export function showStaleRoomsWarning(
             <span class="room-config-warning-text">${message}</span>
         </hui-warning>
     `;
-}
-
-export function showToast(
-    card: XiaomiVacuumMapCard,
-    text: string,
-    icon: string,
-    successful: boolean,
-    additionalText = "",
-): void {
-    ToastRenderer.showToast(card, v => card._localize(v), "map-card", text, icon, successful, additionalText);
 }

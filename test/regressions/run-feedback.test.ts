@@ -18,9 +18,10 @@ import {
  * Where the card tells the user what happened to a run.
  *
  * The card's own toast sat at the bottom of the card, out of sight on a tall card or a scrolled
- * dashboard. Now the run button answers on itself (a spinner while the call is out, then a check or
- * a cross for a moment), and the words go to Home Assistant's own notification (`hass-notification`,
- * shown on the screen), with the card's toast kept only for a page that is not Home Assistant.
+ * dashboard, and Home Assistant's notification after it was at the bottom of the window, as easy to
+ * miss. Now the run button answers on itself, inside Home Assistant or not: a spinner while the call
+ * is out, then a check for a moment, or a pill with the words of a refusal or failure
+ * (`card-feedback.test.ts` covers each message). No notification is sent.
  */
 
 const ROOM_MODE = {
@@ -100,8 +101,8 @@ async function tapRun(card: CardHandle): Promise<void> {
     await settle(card.element, 400);
 }
 
-const inCardToast = (card: CardHandle): string =>
-    card.shadowRoot.getElementById("map-card-toast-text")?.innerText ?? "";
+const pillTitle = (card: CardHandle): string =>
+    (card.shadowRoot.querySelector(".run-feedback .feedback-title")?.textContent ?? "").trim();
 
 describe("isInsideHomeAssistant", () => {
     it("finds the <home-assistant> root across shadow roots, and nothing in a plain page", () => {
@@ -146,7 +147,7 @@ describe("the run button shows the outcome where the user tapped", () => {
         expect(runButton(card).className).not.toMatch(/run-(busy|success|failure)/);
     });
 
-    it("shows a cross when Home Assistant rejects the call, and the reason in its notification", async () => {
+    it("shows a cross when Home Assistant rejects the call, and the reason in its pill", async () => {
         const { card, notifications } = await mount(true, h => {
             h.callService = vi.fn(async () => {
                 throw { code: "invalid_format", message: "required key not provided" };
@@ -158,19 +159,19 @@ describe("the run button shows the outcome where the user tapped", () => {
         await settle(card.element);
         expect(runIcon(card)).toBe("mdi:close");
         expect(runButton(card).classList.contains("run-failure")).toBe(true);
-        expect(notifications).toHaveLength(1);
-        expect(notifications[0].message).toMatch(/required key not provided/);
-        expect(notifications[0].dismissable).toBe(true);
-        expect(notifications[0].duration).toBeGreaterThanOrEqual(5000);
+        expect(pillTitle(card)).toBe("Couldn't send");
+        expect(runButton(card).getAttribute("aria-label")).toMatch(/required key not provided/);
+        expect(notifications).toEqual([]);
     });
 
-    it("shows a cross and says why when nothing is selected", async () => {
+    it("says what to do when nothing is selected, on the button's own colour", async () => {
         const { card, hass, notifications } = await mount();
         await tapRun(card);
         expect(vi.mocked(hass.callService)).not.toHaveBeenCalled();
-        expect(runIcon(card)).toBe("mdi:close");
-        expect(notifications.map(n => n.message)).toHaveLength(1);
-        expect(notifications[0].message.length).toBeGreaterThan(0);
+        expect(runIcon(card)).toBe("mdi:information-outline");
+        expect(runButton(card).classList.contains("run-neutral")).toBe(true);
+        expect(pillTitle(card)).toBe("Select something on the map first");
+        expect(notifications).toEqual([]);
     });
 
     it("shows a cross when the vacuum is unavailable", async () => {
@@ -182,79 +183,49 @@ describe("the run button shows the outcome where the user tapped", () => {
         await tapRun(card);
         expect(vi.mocked(hass.callService)).not.toHaveBeenCalled();
         expect(runIcon(card)).toBe("mdi:close");
-        expect(notifications).toHaveLength(1);
+        expect(pillTitle(card)).toBe("Vacuum unavailable, nothing sent");
+        expect(notifications).toEqual([]);
     });
 });
 
-describe("messages go to Home Assistant's notification", () => {
+describe("messages stay on the card", () => {
     it("an accepted run sends no notification: the button shows it", async () => {
         const { card, notifications } = await mount();
         await clickRoom(card, "1");
         await tapRun(card);
         await settle(card.element);
         expect(runIcon(card)).toBe("mdi:check");
+        expect(pillTitle(card)).toBe("");
         expect(notifications).toEqual([]);
-        expect(card.shadowRoot.getElementById("map-card-toast")?.classList.contains("show")).toBe(false);
     });
 
-    it("a refusal goes to Home Assistant, not to the card's own toast", async () => {
+    it("a refusal is said on the run button, not in Home Assistant's notification", async () => {
         const { card, notifications } = await mount();
         await tapRun(card);
-        expect(notifications).toHaveLength(1);
-        expect(card.shadowRoot.getElementById("map-card-toast")?.classList.contains("show")).toBe(false);
+        expect(pillTitle(card)).toBe("Select something on the map first");
+        expect(notifications).toEqual([]);
     });
 
-    it("outside Home Assistant the card's own toast still says why", async () => {
+    it("outside Home Assistant the run button says why as well", async () => {
         const { card } = await mount(false);
         await tapRun(card);
-        expect(runIcon(card)).toBe("mdi:close");
-        expect(card.shadowRoot.getElementById("map-card-toast")?.classList.contains("show")).toBe(true);
-        expect(inCardToast(card).length).toBeGreaterThan(0);
+        expect(pillTitle(card)).toBe("Select something on the map first");
+        expect(card.shadowRoot.getElementById("map-card-toast")).toBeNull();
     });
 });
 
 describe("a run that goes through takes back the refusal before it", () => {
-    interface Detail {
-        id?: string;
-        message: string;
-        duration?: number;
-    }
-    const details = (n: unknown[]): Detail[] => n as Detail[];
-
-    it("closes the card's own failure message by its id", async () => {
+    it("replaces the refusal's pill with the check", async () => {
         const { card, notifications } = await mount();
         await tapRun(card);
-        const [failure] = details(notifications);
-        expect(failure.id).toMatch(/^better-xiaomi-vacuum-map-card-\d+$/);
-        expect(failure.duration).toBeGreaterThan(0);
+        expect(pillTitle(card)).not.toBe("");
 
+        // The tap on the map that picks a room takes the hint away; the run then goes through.
         await clickRoom(card, "1");
         await tapRun(card);
         await settle(card.element);
         expect(runIcon(card)).toBe("mdi:check");
-        const close = details(notifications)[1];
-        expect(close).toEqual({ id: failure.id, message: "", duration: 0 });
-        expect(notifications).toHaveLength(2);
-    });
-
-    it("sends nothing when the failure message has already gone", async () => {
-        const { card, notifications } = await mount();
-        await tapRun(card);
-        expect(notifications).toHaveLength(1);
-        await vi.advanceTimersByTimeAsync(9000);
-        await clickRoom(card, "1");
-        await tapRun(card);
-        await settle(card.element);
-        expect(runIcon(card)).toBe("mdi:check");
-        // A frontend without ids would close whatever message is on screen: never send blind.
-        expect(notifications).toHaveLength(1);
-    });
-
-    it("sends nothing after a run that went through without a refusal before it", async () => {
-        const { card, notifications } = await mount();
-        await clickRoom(card, "1");
-        await tapRun(card);
-        await settle(card.element);
+        expect(pillTitle(card)).toBe("");
         expect(notifications).toEqual([]);
     });
 
@@ -262,18 +233,7 @@ describe("a run that goes through takes back the refusal before it", () => {
         const first = await mount();
         await tapRun(first.card);
         const second = await mount();
-        await tapRun(second.card);
-        expect(details(first.notifications)[0].id).not.toEqual(details(second.notifications)[0].id);
-    });
-
-    it("outside Home Assistant hides the card's own toast", async () => {
-        const { card } = await mount(false);
-        await tapRun(card);
-        const toast = card.shadowRoot.getElementById("map-card-toast")!;
-        expect(toast.classList.contains("show")).toBe(true);
-        await clickRoom(card, "1");
-        await tapRun(card);
-        await settle(card.element);
-        expect(toast.classList.contains("show")).toBe(false);
+        expect(pillTitle(first.card)).toBe("Select something on the map first");
+        expect(pillTitle(second.card)).toBe("");
     });
 });

@@ -26,6 +26,10 @@ export class IconsWrapper extends RootlessLitElement {
     @property({ attribute: false })
     private onAction!: ActionHandlerFunctionCreator;
 
+    /** The `feedbackKey` of the icon whose action failed, while the card says so. */
+    @property({ attribute: false })
+    private failedKey?: string;
+
     public override render(): TemplateResult | void {
         if ((this.icons?.length ?? 0) === 0) {
             return;
@@ -39,6 +43,7 @@ export class IconsWrapper extends RootlessLitElement {
                                                 .config=${icon}
                                                 .isInEditor=${this.isInEditor}
                                                 .onAction=${this.onAction}
+                                                .failedKey=${this.failedKey}
                                             ></better-xvmc-icon>
                                         `,
                     )}

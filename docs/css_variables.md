@@ -109,10 +109,12 @@ label is the same pill as the room names: the zone's number in the badge, its si
 `--map-card-manual-rectangle-line-segment-gap` above `0px` for a dashed outline.
 
 The run button turns `--map-card-run-success-color` (default: the theme's `--success-color`) with a
-check when Home Assistant accepts a run, and `--map-card-run-failure-color` (default: the theme's
-`--error-color`) with a cross when the run is refused or fails; the reason is in Home Assistant's
-notification. The `--map-card-toast-*` colours apply only where the card is shown outside Home
-Assistant, which then uses the card's own toast.
+check when Home Assistant accepts a run. When a run is refused or fails, the button grows into a pill
+that says why, on `--map-card-run-failure-color` (default: the theme's `--error-color`) with a cross,
+and Home Assistant's reason is one tap away. "Select something on the map first" is a hint, so it
+keeps the button's own colour. A failed icon, tile or preset action turns that control the failure
+colour and says why beside it. The `--map-card-toast-*` colours apply only to the card editor's
+messages shown outside Home Assistant.
 
 Every map label is a pill coloured by the `--map-card-room-pill-*` variables; the
 `*-label-font-size` variables set the size of each kind of label. The room label outline variables

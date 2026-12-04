@@ -238,6 +238,17 @@
         "no_selection": "Nav izvēlēts",
         "failed": "Neizdevās izsaukt pakalpojumu"
     },
+    "feedback": {
+        "select_first": "Vispirms kartē kaut ko atlasiet",
+        "vacuum_unavailable": "Putekļsūcējs nav pieejams, nekas netika nosūtīts",
+        "rooms_unavailable": "Atlasītās telpas nav kartē",
+        "send_failed": "Neizdevās nosūtīt",
+        "sending": "Sūta…",
+        "action_failed": "Neizdevās izpildīt {0}",
+        "action_failed_unnamed": "Neizdevās izpildīt",
+        "activation_failed": "Neizdevās aktivizēt {0}",
+        "toggle_failed": "Neizdevās mainīt atlasi"
+    },
     "editor": {
         "description": {
             "text": "Šis vizuālais redaktors atbalsta tikai pamata konfigurāciju. Lai veiktu sarežģītāku iestatīšanu, izmantojiet YAML režīmu."

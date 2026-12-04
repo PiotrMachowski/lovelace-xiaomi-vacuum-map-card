@@ -5,12 +5,14 @@ import { ServiceCallSchema } from "../model/map_mode/service-call-schema";
 import { TemplatableItemValue } from "../model/map_mode/templatable-value";
 import { getFilledTemplate } from "../utils";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
+import { activateFeedbackAt, FailureReport, feedbackKey, FeedbackPlace } from "./action-feedback";
 import { callServiceReported } from "./run";
 
 /**
  * Icon and tile actions (`tap_action`, `hold_action`, `double_tap_action`). Placeholders are filled
  * from the current selection and variables, then `custom-card-helpers` performs the action with
- * every service call routed through `callServiceReported`, so a rejection reaches the user.
+ * every service call routed through `callServiceReported`, so a rejection is shown on the icon or
+ * tile that was tapped.
  */
 export function createActionWithConfigHandler(
     node: XiaomiVacuumMapCard,
@@ -23,12 +25,34 @@ export function createActionWithConfigHandler(
     return (ev?: ActionHandlerEvent): void => handleActionWithConfig(node, config, ev?.detail?.action ?? "tap");
 }
 
+/**
+ * How a failure of an icon's or tile's action is reported: on that control, named by its tooltip
+ * or label ("Couldn't run Start"), or "Couldn't run that" when it has neither.
+ */
+function actionFailureReport(node: XiaomiVacuumMapCard, config: ActionableObjectConfig): FailureReport {
+    const c = config as { tooltip?: unknown; label?: unknown };
+    const name = [c.tooltip, c.label].find(value => typeof value === "string" && value.trim() !== "") as
+        | string
+        | undefined;
+    const place: FeedbackPlace = { kind: "control", key: feedbackKey(config) };
+    return {
+        place,
+        title: name
+            ? node._localize(["feedback.action_failed", "{0}", name] as [string, string, string])
+            : node._localize("feedback.action_failed_unnamed"),
+    };
+}
+
 export function handleActionWithConfig(
     node: XiaomiVacuumMapCard,
     config: ActionableObjectConfig | undefined,
     action: string,
 ): void {
     if (node.hass && config && action) {
+        const report = actionFailureReport(node, config);
+        // A tap, hold or double tap on an icon or tile that says why its action failed opens the
+        // reason, or dismisses it: it never repeats the call that just failed.
+        if (activateFeedbackAt(node, report.place)) return;
         const currentPreset = node._getCurrentPreset();
         const currentMode = node._getCurrentMode();
         let itemVariables: VariablesStorage = {};
@@ -67,7 +91,7 @@ export function handleActionWithConfig(
                 service: string,
                 data?: Record<string, unknown>,
                 target?: Record<string, unknown>,
-            ) => callServiceReported(node, domain, service, data, target),
+            ) => callServiceReported(node, report, domain, service, data, target),
         };
         handleAction(
             node,

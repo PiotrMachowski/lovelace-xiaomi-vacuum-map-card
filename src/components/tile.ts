@@ -32,11 +32,17 @@ export class Tile extends RootlessLitElement {
     @property({ attribute: false })
     private internalVariables!: VariablesStorage;
 
+    /** Its action failed: it takes a failure-coloured ring, and the card's bubble below it says why. */
+    @property({ attribute: false })
+    private failed = false;
+
     protected override render(): TemplateResult | void {
         if (!this.config || !this.hass || !this.onAction || !this.internalVariables) {
             return;
         }
-        this.className = `tile-wrapper clickable ripple ${this.config.tile_id ? `tile-${this.config.tile_id}-wrapper` : ""}`;
+        this.className = `tile-wrapper clickable ripple ${this.config.tile_id ? `tile-${this.config.tile_id}-wrapper` : ""}${
+            this.failed ? " feedback-failure feedback-anchor" : ""
+        }`;
         const stateObj = this.config.entity ? this.hass.states[this.config.entity] : undefined;
         const title = this.getTileLabel(stateObj);
         const value = this.getTileValue(stateObj);

@@ -26,6 +26,7 @@ import {
     syntheticCalibrationPoints,
     useHarnessClock,
     withState,
+    cardMessage,
 } from "../harness";
 
 /**
@@ -36,7 +37,7 @@ import {
  * A room selected from the camera's `rooms` metadata has no configured id to audit, so after a
  * re-map the selection silently left `_getSelection` and the card looked ready while the run button
  * sent nothing. The card now keeps that selection on the map as an unavailable room (drawn stale,
- * named in a warning) and refuses the run with a toast instead of sending an empty room list.
+ * named in a warning) and refuses the run on the run button instead of sending an empty room list.
  *
  * The matrix runs every platform template with a ROOM selection, because the guard lives in the
  * card, not in a template.
@@ -161,7 +162,6 @@ describe("a ROOM selection that would send no room ids", () => {
     it.each(ROOM_TEMPLATES)("is reported and refused for $platform · $template", async ({ platform, template }) => {
         const hass = fixtureHass(BEFORE);
         const card = await mountCardWith(configFor(platform, template), hass);
-        const toast = vi.spyOn(card.element as unknown as { _showToast: (...a: unknown[]) => void }, "_showToast");
 
         await clickRoom(card, "0");
         expect(selectedIds(card)).toEqual(["0"]);
@@ -183,7 +183,7 @@ describe("a ROOM selection that would send no room ids", () => {
         await runSelection(card);
 
         expect(vi.mocked(shifted.callService)).not.toHaveBeenCalled();
-        expect(toast).toHaveBeenCalledWith("popups.rooms_unavailable", "mdi:close", false);
+        expect(cardMessage(card)).toEqual({ place: "run", tone: "failure", title: "Selected rooms aren't on the map" });
     });
 
     it("sends nothing when every configured id went stale, and shows only the stale warning", async () => {
@@ -193,7 +193,6 @@ describe("a ROOM selection that would send no room ids", () => {
             configFor("Xiaomi Miio", "vacuum_clean_segment", [configuredRoom("0", "Kitchen", true)]),
             hass,
         );
-        const toast = vi.spyOn(card.element as unknown as { _showToast: (...a: unknown[]) => void }, "_showToast");
         expect(selectedIds(card)).toEqual(["0"]);
 
         const shifted = await shiftRoomIds(card, hass);
@@ -207,7 +206,11 @@ describe("a ROOM selection that would send no room ids", () => {
         await runSelection(card);
 
         expect(vi.mocked(shifted.callService)).not.toHaveBeenCalled();
-        expect(toast).toHaveBeenCalledWith("popups.no_selection", "mdi:close", false);
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "neutral",
+            title: "Select something on the map first",
+        });
     });
 
     it("still cleans the rooms that are available when only part of the selection went stale", async () => {
@@ -234,7 +237,7 @@ describe("a ROOM selection that would send no room ids", () => {
         expect(calls).toHaveLength(1);
         expect(calls[0].slice(0, 2)).toEqual(["xiaomi_miio", "vacuum_clean_segment"]);
         expect((calls[0][2] as unknown as { segments: unknown[] }).segments).toEqual([1]);
-        expect((card.element as unknown as { runFeedback?: string }).runFeedback).toBe("success");
+        expect(cardMessage(card)?.tone).toBe("success");
     });
 
     it("keeps the configured-room fallback when the camera reports no rooms at all", async () => {
@@ -297,8 +300,11 @@ describe("a ROOM selection that would send no room ids", () => {
             },
             hass,
         );
-        const toast = vi.spyOn(card.element as unknown as { _showToast: (...a: unknown[]) => void }, "_showToast");
-        // The zone mode opens with a zone on the map; the user deletes it, leaving nothing selected.
+        // The zone mode opens with a zone on the map once the map has loaded; the user deletes it,
+        // leaving nothing selected.
+        await card.fireMapLoad();
+        await settle(card.element);
+        expect(card.shadowRoot.querySelectorAll(".manual-rectangle-wrapper")).toHaveLength(1);
         card.shadowRoot
             .querySelector(".manual-rectangle-delete-circle")
             ?.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true }));
@@ -309,7 +315,11 @@ describe("a ROOM selection that would send no room ids", () => {
 
         expect(emptySelectionWarning(card)).toBeUndefined();
         expect(vi.mocked(hass.callService)).not.toHaveBeenCalled();
-        expect(toast).toHaveBeenCalledWith("popups.no_selection", "mdi:close", false);
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "neutral",
+            title: "Select something on the map first",
+        });
         // Keep VACUUM referenced: the fixture's vacuum is the card's entity in every case above.
         expect(VACUUM).toMatch(/^vacuum\./);
     });
@@ -480,7 +490,6 @@ describe("a preset switch and the rooms of the preset it leaves", () => {
         );
         await card.fireMapLoad();
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-        const toast = vi.spyOn(card.element, "_showToast");
         vi.spyOn(card.element, "_getIconsAndTiles").mockRejectedValue(new Error("generator failed"));
 
         setPresetIndex(card.element, 1, true);
@@ -491,8 +500,10 @@ describe("a preset switch and the rooms of the preset it leaves", () => {
         expect(card.element._getCurrentMode()?.selectionType).toBe(SelectionType.PREDEFINED_RECTANGLE);
         expect(card.shadowRoot.querySelectorAll(".predefined-rectangle-wrapper")).toHaveLength(1);
         expect(card.shadowRoot.querySelectorAll(".room-wrapper")).toHaveLength(0);
-        // The missing generated controls are explained, not silently absent.
-        expect(toast).toHaveBeenCalledWith("popups.generation_failed", "mdi:alert", false);
+        // The missing generated controls are explained on the card, not silently absent.
+        expect(card.shadowRoot.querySelector(".generation-warning")?.textContent?.trim()).toBe(
+            "Could not load the generated tiles and icons; they will return on the next update",
+        );
         consoleError.mockRestore();
     });
 

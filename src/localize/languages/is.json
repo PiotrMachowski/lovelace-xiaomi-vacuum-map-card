@@ -212,6 +212,17 @@
         "no_selection": "Ekkert val",
         "failed": "Villa við þjónustukall"
     },
+    "feedback": {
+        "select_first": "Veldu fyrst eitthvað á kortinu",
+        "vacuum_unavailable": "Ryksugan er ekki tiltæk, ekkert sent",
+        "rooms_unavailable": "Valin herbergi eru ekki á kortinu",
+        "send_failed": "Ekki tókst að senda",
+        "sending": "Sendi…",
+        "action_failed": "Ekki tókst að keyra {0}",
+        "action_failed_unnamed": "Ekki tókst að keyra",
+        "activation_failed": "Ekki tókst að virkja {0}",
+        "toggle_failed": "Ekki tókst að breyta valinu"
+    },
     "editor": {
         "description": {
             "text": "Sjónrænn ritill styður aðeins grunn stillingar. Fyrir ítarstillingar, notaðu YAML ham."

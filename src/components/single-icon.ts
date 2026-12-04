@@ -17,10 +17,14 @@ export class SingleIcon extends RootlessLitElement {
     @property({ attribute: false })
     private onAction!: ActionHandlerFunctionCreator;
 
+    /** Its action failed: it takes the failure colour, and the card's bubble below it says why. */
+    @property({ attribute: false })
+    private failed = false;
+
     public override render(): TemplateResult {
         return html`
             <paper-button
-                class="single-icon clickable ripple"
+                class="single-icon clickable ripple ${this.failed ? "feedback-failure feedback-anchor" : ""}"
                 .title=${this.isInEditor ? `icon_id: ${this.config.icon_id}` : (this.config.tooltip ?? "")}
                 @action=${this.onAction(this.config)}
                 .actionHandler=${actionHandler({

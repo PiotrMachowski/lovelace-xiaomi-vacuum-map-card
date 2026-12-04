@@ -238,6 +238,17 @@
         "no_selection": "No se ha proporcionado ninguna selección",
         "failed": "No se pudo llamar al servicio"
     },
+    "feedback": {
+        "select_first": "Primero selecciona algo en el mapa",
+        "vacuum_unavailable": "Aspiradora no disponible, no se envió nada",
+        "rooms_unavailable": "Las habitaciones seleccionadas no están en el mapa",
+        "send_failed": "No se pudo enviar",
+        "sending": "Enviando…",
+        "action_failed": "No se pudo ejecutar {0}",
+        "action_failed_unnamed": "No se pudo ejecutar",
+        "activation_failed": "No se pudo activar {0}",
+        "toggle_failed": "No se pudo cambiar la selección"
+    },
     "editor": {
         "description": {
             "text": "Este editor visual sólo admite una configuración básica. Para una configuración más avanzada, utiliza el modo YAML."

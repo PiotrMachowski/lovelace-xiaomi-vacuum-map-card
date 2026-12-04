@@ -33,6 +33,10 @@ export class PresetSelector extends RootlessLitElement {
     @property({ attribute: false })
     private nextPresetIndex!: number;
 
+    /** The preset's activation failed: the card's bubble below the name says why. */
+    @property({ attribute: false })
+    private activationFailed = false;
+
     public override render(): TemplateResult | void {
         if (this.availablePresets.length < 2) {
             return;
@@ -47,7 +51,9 @@ export class PresetSelector extends RootlessLitElement {
                     </ha-icon>
                 </div>
                 <div
-                    class="preset-label-wrapper ${this.presetActivable ? "clickable" : ""}"
+                    class="preset-label-wrapper ${this.presetActivable ? "clickable" : ""} ${
+                        this.activationFailed ? "feedback-failure feedback-anchor" : ""
+                    }"
                     @click="${(): void => this.executePresetsActivation()}">
                     <div class="preset-label">${this.presetName}</div>
                     <div class="preset-indicator">

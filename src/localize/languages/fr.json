@@ -259,6 +259,17 @@
         "no_selection": "Sélection non fournie",
         "failed": "L'appel au service a échoué"
     },
+    "feedback": {
+        "select_first": "Sélectionnez d'abord quelque chose sur la carte",
+        "vacuum_unavailable": "Aspirateur indisponible, rien n'a été envoyé",
+        "rooms_unavailable": "Les pièces sélectionnées ne sont pas sur la carte",
+        "send_failed": "Échec de l'envoi",
+        "sending": "Envoi…",
+        "action_failed": "Impossible d'exécuter {0}",
+        "action_failed_unnamed": "Impossible d'exécuter",
+        "activation_failed": "Impossible d'activer {0}",
+        "toggle_failed": "Impossible de modifier la sélection"
+    },
     "editor": {
         "description": {
             "text": "Cet éditeur visuel ne permet qu'une configuration de base. Pour un paramétrage plus avancé, utilisez le mode YAML."

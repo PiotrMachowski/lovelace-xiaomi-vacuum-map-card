@@ -212,6 +212,17 @@
         "no_selection": "Inget urval tillhandahålls",
         "failed": "Mysslyckades kalla på tjänsten"
     },
+    "feedback": {
+        "select_first": "Välj något på kartan först",
+        "vacuum_unavailable": "Dammsugaren är otillgänglig, inget skickades",
+        "rooms_unavailable": "De valda rummen finns inte på kartan",
+        "send_failed": "Kunde inte skicka",
+        "sending": "Skickar…",
+        "action_failed": "Kunde inte köra {0}",
+        "action_failed_unnamed": "Kunde inte köra",
+        "activation_failed": "Kunde inte aktivera {0}",
+        "toggle_failed": "Kunde inte ändra valet"
+    },
     "editor": {
         "description": {
             "text": "Denna visuella redigerare stöder endast en grundläggande konfiguration. Använd YAML-läget för avancerade inställningar."

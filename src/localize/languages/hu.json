@@ -238,6 +238,17 @@
         "no_selection": "Nincs kiválasztva",
         "failed": "Nem sikerült meghívni a szolgáltatást"
     },
+    "feedback": {
+        "select_first": "Először válasszon ki valamit a térképen",
+        "vacuum_unavailable": "A porszívó nem érhető el, semmi sem lett elküldve",
+        "rooms_unavailable": "A kiválasztott szobák nincsenek a térképen",
+        "send_failed": "A küldés sikertelen",
+        "sending": "Küldés…",
+        "action_failed": "Nem sikerült futtatni: {0}",
+        "action_failed_unnamed": "Nem sikerült futtatni",
+        "activation_failed": "Nem sikerült aktiválni: {0}",
+        "toggle_failed": "Nem sikerült módosítani a kijelölést"
+    },
     "editor": {
         "description": {
             "text": "Ez a vizuális szerkesztő csak egy alap konfigurációt támogat. Továbbfejlesztett beállításhoz használja a YAML módot."

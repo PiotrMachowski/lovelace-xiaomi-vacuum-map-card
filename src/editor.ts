@@ -541,7 +541,13 @@ export class XiaomiVacuumMapCardEditor extends LitElement implements Omit<Lovela
     }
 
     private _handleServiceCall(e: Event): void {
-        const serviceCall = (e as any).serviceCall as string;
+        // The preview card answers with the call, or with why there is none (nothing selected, a
+        // template that cannot be rendered): that is said here, next to the button that asked.
+        const { serviceCall, error } = e as Event & { serviceCall?: string; error?: string };
+        if (error !== undefined) {
+            this._showToast(error, "mdi:close", false);
+            return;
+        }
         copyMessage(serviceCall ?? "");
         this._showToast("editor.label.copied", "mdi:content-copy", true);
     }

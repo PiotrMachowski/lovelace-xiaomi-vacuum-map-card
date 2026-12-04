@@ -14,6 +14,7 @@ import { getConfiguredRotation } from "./map-view";
 import { selectionChanged } from "./selection";
 import { captureCurrentSelection, clearPresetSelection, clearRoomSelection, setCurrentMode } from "./selection";
 import { callServiceReported } from "./run";
+import { PRESET_PLACE } from "./action-feedback";
 
 export function getCalibration(card: XiaomiVacuumMapCard, config: CardPresetConfig): CalibrationPoint[] | undefined {
     if (config.calibration_source?.identity) {
@@ -165,15 +166,19 @@ export function setPresetIndex(card: XiaomiVacuumMapCard, index: number, user = 
 
     void card
         ._getIconsAndTiles(config, card.internalVariables)
-        .then(([icons, tiles]) => setPreset(card, { ...config, tiles: tiles, icons: icons }))
+        .then(([icons, tiles]) => {
+            card.generationFailed = false;
+            setPreset(card, { ...config, tiles: tiles, icons: icons });
+        })
         .then(() => card._scheduleDelayedCallback(() => card.requestUpdate(), 100))
         // The rebuild must run even when a generator fails, or the card stays on the objects of the
         // preset it left (and a mode that was never set up) until an unrelated update.
         .catch(error => {
             console.error("Could not generate the preset's icons and tiles", error);
             // The generated icons and tiles (and with them the run controls) are missing until the
-            // next registry update; say so instead of showing a card with silently fewer controls.
-            card._showToast("popups.generation_failed", "mdi:alert", false);
+            // next registry update; the card says so in its warnings instead of showing silently
+            // fewer controls, until a generation succeeds.
+            card.generationFailed = true;
             setPreset(card, config);
         })
         // The selection is read only now: a tap made while the icons and tiles loaded counts too.
@@ -244,6 +249,14 @@ export function executePresetsActivation(card: XiaomiVacuumMapCard) {
         const serviceCall = schema.apply(card.currentPreset.entity, [], 0, {});
         void callServiceReported(
             card,
+            {
+                place: PRESET_PLACE,
+                title: card._localize(["feedback.activation_failed", "{0}", card.currentPreset.preset_name ?? ""] as [
+                    string,
+                    string,
+                    string,
+                ]),
+            },
             serviceCall.domain,
             serviceCall.service,
             serviceCall.serviceData,

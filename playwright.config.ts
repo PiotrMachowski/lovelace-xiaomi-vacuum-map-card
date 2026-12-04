@@ -79,6 +79,7 @@ export default defineConfig({
                 "valetudo-outlines.spec.ts",
                 "map-refresh-button.spec.ts",
                 "stale-marker.spec.ts",
+                "card-feedback.spec.ts",
             ],
         },
     ],

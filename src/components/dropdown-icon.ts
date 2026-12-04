@@ -15,6 +15,10 @@ export class DropdownIcon extends RootlessLitElement {
     @property({ attribute: false })
     private onAction!: ActionHandlerFunctionCreator;
 
+    /** One of its entries' actions failed: it takes the failure colour, as a single icon does. */
+    @property({ attribute: false })
+    private failed = false;
+
     public override render(): TemplateResult {
         const items = this.config.map(i => {
             return {
@@ -34,7 +38,11 @@ export class DropdownIcon extends RootlessLitElement {
                     return this.onAction(this.config[selected])();
                 }}
                 .renderNameCollapsed=${false}
-                .additionalClasses=${[itemClass, "dropdown-icon"]}>
+                .additionalClasses=${[
+                    itemClass,
+                    "dropdown-icon",
+                    ...(this.failed ? ["feedback-failure", "feedback-anchor"] : []),
+                ]}>
             </better-xvmc-dropdown-menu>
         `;
     }

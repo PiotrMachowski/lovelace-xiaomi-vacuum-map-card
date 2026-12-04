@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import {
     card,
     type CardHandle,
+    cardMessage,
     clickRoom,
     expect,
     haNotification,
@@ -170,6 +171,11 @@ test.describe("the run after Start, with a misbehaving vacuum", () => {
         await tapRoom(page, target, "0");
         await pressStart(page, target);
 
+        // The run button says the call failed, with the vacuum's reason one tap away.
+        await expect
+            .poll(() => cardMessage(target))
+            .toEqual({ place: "run", title: "Couldn't send", runIcon: "mdi:close" });
+        expect(await haNotification(page)).toBe("");
         await expect.poll(() => selected(target)).toEqual(["2", "0"]);
         expect(await running(target)).toEqual([]);
         expect(
@@ -205,19 +211,23 @@ test.describe("the run after Start, with a misbehaving vacuum", () => {
                 element.shadowRoot.querySelector(".map-actions-item.main .run-icon")?.getAttribute("icon"),
             );
 
-        // Nothing selected: refused, and Home Assistant shows why for 8 s.
+        // Nothing selected: refused, and the run button says why on itself for 4 s.
         await pressStart(page, target);
-        await expect.poll(() => haNotification(page)).toContain("No selection");
+        await expect
+            .poll(() => cardMessage(target))
+            .toEqual({ place: "run", title: "Select something on the map first", runIcon: "mdi:information-outline" });
         const refusedAt = Date.now();
 
-        // Pick a room and run again well inside those 8 s.
+        // Pick a room and run again well inside those 4 s.
         await tapRoom(page, target, "1");
         await pressStart(page, target);
         await expect.poll(() => attribute(page, "commands")).toEqual([["1"]]);
         await expect.poll(runIcon).toBe("mdi:check");
-        // The refusal is gone long before it would have expired on its own.
-        await expect.poll(() => haNotification(page), { timeout: 3000 }).toBe("");
-        expect(Date.now() - refusedAt).toBeLessThan(7000);
+        // The refusal is gone long before it would have expired on its own, and nothing ever went
+        // to Home Assistant's notification.
+        expect(await cardMessage(target)).toBeUndefined();
+        expect(Date.now() - refusedAt).toBeLessThan(4000);
+        expect(await haNotification(page)).toBe("");
     });
 
     test("Start on an unavailable vacuum sends nothing and keeps the selection", async ({ loggedIn: page }) => {
@@ -231,13 +241,11 @@ test.describe("the run after Start, with a misbehaving vacuum", () => {
 
         await pressStart(page, target);
 
-        // The reason is in Home Assistant's notification, and the run button shows the refusal.
-        await expect.poll(() => haNotification(page)).toContain("vacuum is unavailable");
-        expect(
-            await target.evaluate(element =>
-                element.shadowRoot.querySelector(".map-actions-item.main .run-icon")?.getAttribute("icon"),
-            ),
-        ).toBe("mdi:close");
+        // The run button says why on itself, and nothing goes to Home Assistant's notification.
+        await expect
+            .poll(() => cardMessage(target))
+            .toEqual({ place: "run", title: "Vacuum unavailable, nothing sent", runIcon: "mdi:close" });
+        expect(await haNotification(page)).toBe("");
         expect(await selected(target)).toEqual(["1"]);
         expect(await running(target)).toEqual([]);
         expect(
@@ -248,6 +256,11 @@ test.describe("the run after Start, with a misbehaving vacuum", () => {
         await configure({ available: true });
         await expect.poll(() => shownState(page)).toBe("docked");
         expect(await attribute(page, "commands")).toEqual([]);
+        // A tap on a run button that still shows a refusal only takes it away (it never repeats the
+        // action), so Start is pressed once the refusal's 4 s are over. A mouse resting on the
+        // message holds it, so the pointer leaves first.
+        await page.mouse.move(1, 1);
+        await expect.poll(() => cardMessage(target), { timeout: 6000 }).toBeUndefined();
         await pressStart(page, target);
         await expect.poll(() => attribute(page, "commands")).toEqual([["1"]]);
         // Accepted: the run button shows the check where the user tapped.

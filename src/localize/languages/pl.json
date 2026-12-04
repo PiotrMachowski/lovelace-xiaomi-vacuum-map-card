@@ -247,9 +247,18 @@
     "popups": {
         "success": "Usługa wywołana!",
         "no_selection": "Nie wybrano zaznaczenia",
-        "failed": "Błąd wywołania usługi",
-        "in_progress": "Trwa wysyłanie, poczekaj na odpowiedź",
-        "vacuum_unavailable": "Odkurzacz jest niedostępny, więc nic nie zostało wysłane"
+        "failed": "Błąd wywołania usługi"
+    },
+    "feedback": {
+        "select_first": "Najpierw zaznacz coś na mapie",
+        "vacuum_unavailable": "Odkurzacz niedostępny, nic nie wysłano",
+        "rooms_unavailable": "Zaznaczonych pokoi nie ma na mapie",
+        "send_failed": "Nie udało się wysłać",
+        "sending": "Wysyłanie…",
+        "action_failed": "Nie udało się uruchomić: {0}",
+        "action_failed_unnamed": "Nie udało się uruchomić",
+        "activation_failed": "Nie udało się aktywować: {0}",
+        "toggle_failed": "Nie udało się zmienić zaznaczenia"
     },
     "editor": {
         "description": {

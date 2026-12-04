@@ -8,35 +8,52 @@ import type { ServiceCall } from "../model/map_mode/service-call";
 import { SelectionType } from "../model/map_mode/selection-type";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import { errorMessage } from "../utils";
-import { ToastRenderer } from "../renderers/toast-renderer";
+import {
+    dismissFeedbackAt,
+    FailureReport,
+    FeedbackPlace,
+    MAP_PLACE,
+    reportFailure,
+    reportFeedback,
+    RUN_PLACE,
+    activateFeedbackAt,
+    ACTION_REFUSAL_MS,
+    showActionFeedback,
+} from "./action-feedback";
 import { getUsableSelectedRooms } from "./selection";
 import { getUnsendableRoomIds } from "./rooms";
 import { selectionChanged } from "./selection";
 import { setCurrentMode } from "./selection";
 
-/** What the run button shows: the call is out, it was accepted, or the run was refused or failed. */
-export type RunFeedback = "busy" | "success" | "failure";
-
-/** How long the run button keeps showing the outcome, in ms. */
+/** How long the run button keeps its icon-only success (a check), in ms. */
 export const RUN_FEEDBACK_MS = 2000;
 
 /**
- * Shows the outcome of a run on the run button, where the user tapped, so it is not missed at the
- * bottom of a tall card. "busy" stays until the outcome replaces it; an outcome goes back to the
- * play icon after `RUN_FEEDBACK_MS`. The words (why a run was refused) are in the notification.
+ * Where a run's result is shown: on the run button, or, in a `run_immediately` mode (which has no
+ * run button: the tap on the map runs), in the map's pill.
  */
-export function setRunFeedback(card: XiaomiVacuumMapCard, feedback: RunFeedback | undefined): void {
-    if (card.runFeedbackTimer !== undefined) window.clearTimeout(card.runFeedbackTimer);
-    card.runFeedbackTimer = undefined;
-    card.runFeedback = feedback;
-    // A run that went through answers the refusal before it: take that message back.
-    if (feedback === "success") ToastRenderer.dismissFailure(card, "map-card");
-    if (feedback === "success" || feedback === "failure") {
-        card.runFeedbackTimer = window.setTimeout(() => {
-            card.runFeedbackTimer = undefined;
-            card.runFeedback = undefined;
-        }, RUN_FEEDBACK_MS);
-    }
+function runPlace(card: XiaomiVacuumMapCard): FeedbackPlace {
+    return card._getCurrentMode()?.runImmediately ? MAP_PLACE : RUN_PLACE;
+}
+
+/** Why a run was refused, as the run button or the map's pill says it. */
+type Refusal = "no_selection" | "vacuum_unavailable" | "rooms_unavailable";
+
+const REFUSALS: Record<Refusal, { tone: "neutral" | "failure"; icon: string; title: string }> = {
+    // Guidance, not an error: the run button's own surface and an information icon.
+    no_selection: { tone: "neutral", icon: "mdi:information-outline", title: "feedback.select_first" },
+    vacuum_unavailable: { tone: "failure", icon: "mdi:close", title: "feedback.vacuum_unavailable" },
+    rooms_unavailable: { tone: "failure", icon: "mdi:close", title: "feedback.rooms_unavailable" },
+};
+
+function refuse(card: XiaomiVacuumMapCard, refusal: Refusal): void {
+    const { tone, icon, title } = REFUSALS[refusal];
+    reportFeedback(card, runPlace(card), { tone, icon, title: card._localize(title), duration: ACTION_REFUSAL_MS });
+}
+
+/** A run's failure (Home Assistant rejected it, or its template could not be rendered). */
+function sendFailure(card: XiaomiVacuumMapCard): FailureReport {
+    return { place: runPlace(card), title: card._localize("feedback.send_failed") };
 }
 
 /**
@@ -50,107 +67,110 @@ function refuseUnavailableVacuum(card: XiaomiVacuumMapCard): boolean {
     const entity = card._getCurrentPreset().entity;
     const state = card.hass?.states?.[entity];
     if (state && state.state !== "unavailable") return false;
-    card._showToast("popups.vacuum_unavailable", "mdi:robot-vacuum-alert", false);
-    forwardHaptic("failure");
+    refuse(card, "vacuum_unavailable");
     return true;
 }
 
 /**
- * Refuses a ROOM run whose selected rooms would reach the service call as an empty room list, and
- * reports why. The card's warning names the ids; this is the feedback at the moment of the tap, so
- * the run never appears to have been sent. Returns true when the run was refused.
+ * Whether a ROOM run's selected rooms would reach the service call as an empty room list. The
+ * card's warning names the ids; the refusal is the feedback at the moment of the tap, so the run
+ * never appears to have been sent.
  */
-function refuseUnsendableRoomSelection(card: XiaomiVacuumMapCard, mode: MapMode | undefined): boolean {
-    if (getUnsendableRoomIds(card, mode).length === 0) return false;
-    card._showToast("popups.rooms_unavailable", "mdi:close", false);
-    forwardHaptic("failure");
-    return true;
+function hasUnsendableRoomSelection(card: XiaomiVacuumMapCard, mode: MapMode | undefined): boolean {
+    return getUnsendableRoomIds(card, mode).length > 0;
 }
 
+/**
+ * The visual editor's "copy service call" (only the editor's preview card listens for it): the
+ * call, or why there is none, goes back to the editor in `EVENT_SERVICE_CALL` (`serviceCall` or
+ * `error`), and the editor says it next to its button. The card itself shows nothing.
+ */
 export async function handleServiceCallGet(card: XiaomiVacuumMapCard): Promise<void> {
     const currentPreset = card._getCurrentPreset();
     const currentMode = card._getCurrentMode();
-    if (refuseUnsendableRoomSelection(card, currentMode)) return;
+    const answer = (detail: { serviceCall?: string; error?: string }): void => {
+        window.dispatchEvent(Object.assign(new Event(EVENT_SERVICE_CALL), detail));
+    };
+    if (hasUnsendableRoomSelection(card, currentMode)) {
+        answer({ error: card._localize("feedback.rooms_unavailable") });
+        return;
+    }
     const { selection, variables } = card._getSelection(currentMode);
     if ((selection as any[]).length === 0 || !currentMode) {
-        card._showToast("popups.no_selection", "mdi:close", false);
-        forwardHaptic("failure");
-    } else {
-        let serviceCalls: ServiceCall[];
-        try {
-            serviceCalls = await currentMode.getServiceCalls(card.hass, currentPreset.entity, selection, card.repeats, {
-                ...card.internalVariables,
-                ...variables,
-            });
-        } catch (e) {
-            card._showToast("popups.failed", "mdi:close", false, errorMessage(e));
-            forwardHaptic("failure");
-            return;
-        }
-        const event = new Event(EVENT_SERVICE_CALL);
-        (event as any).serviceCall = JSON.stringify(
-            serviceCalls.length === 1 ? serviceCalls[0] : serviceCalls,
-            null,
-            2,
-        );
-        window.dispatchEvent(event);
+        answer({ error: card._localize("feedback.select_first") });
+        return;
     }
+    let serviceCalls: ServiceCall[];
+    try {
+        serviceCalls = await currentMode.getServiceCalls(card.hass, currentPreset.entity, selection, card.repeats, {
+            ...card.internalVariables,
+            ...variables,
+        });
+    } catch (e) {
+        answer({ error: `${card._localize("feedback.send_failed")}: ${errorMessage(e)}` });
+        return;
+    }
+    answer({ serviceCall: JSON.stringify(serviceCalls.length === 1 ? serviceCalls[0] : serviceCalls, null, 2) });
 }
 
 export async function runSelection(card: XiaomiVacuumMapCard, debug: boolean): Promise<void> {
     const currentPreset = card._getCurrentPreset();
     const currentMode = card._getCurrentMode();
+    // One run at a time, from the first tap until Home Assistant answered: a templated mode
+    // renders through the websocket first, so a guard placed after the render would let a quick
+    // second tap render and send the same run again once the first call finished. The spinning
+    // run button already says a run is out, so the second tap is ignored without a word.
+    if (!debug && !(card.config.debug ?? false) && card.serviceCallInFlight) return;
     // A ROOM mode whose whole selection is unavailable sends nothing: refuse before the template
     // render or the service call, and keep the selection so the user can see what happened.
-    if (refuseUnsendableRoomSelection(card, currentMode)) {
-        setRunFeedback(card, "failure");
+    if (hasUnsendableRoomSelection(card, currentMode)) {
+        refuse(card, "rooms_unavailable");
         return;
     }
     const { selection, variables } = card._getSelection(currentMode);
-    if ((selection as any[]).length === 0 || !currentMode) {
-        card._showToast("popups.no_selection", "mdi:close", false);
-        forwardHaptic("failure");
-        setRunFeedback(card, "failure");
+    const nothingSelected = (selection as any[]).length === 0 || !currentMode;
+    if (nothingSelected) {
+        // Said after the reset below, which gives a zone mode its default zone back: the hint is
+        // about the selection the user now sees.
     } else {
         const showOnly = debug || (card.config.debug ?? false);
         // Showing the call (hold, `debug`) sends nothing, so it works while the vacuum is offline.
-        if (!showOnly && refuseUnavailableVacuum(card)) {
-            setRunFeedback(card, "failure");
-            return;
-        }
-        // One run at a time, from the first tap until Home Assistant answered: a templated mode
-        // renders through the websocket first, so a guard placed after the render would let a quick
-        // second tap render and send the same run again once the first call finished.
-        if (!showOnly && card.serviceCallInFlight) {
-            card._showToast("popups.in_progress", "mdi:timer-sand", false);
-            forwardHaptic("failure");
-            return;
-        }
+        if (!showOnly && refuseUnavailableVacuum(card)) return;
+        const place = runPlace(card);
         if (!showOnly) {
             card.serviceCallInFlight = true;
-            setRunFeedback(card, "busy");
+            // The spinner replaces an older message on the run button.
+            dismissFeedbackAt(card, place);
         }
         let sent = false;
         try {
             sent = await sendSelection(card, currentMode, selection, variables, showOnly);
         } finally {
-            if (!showOnly) {
-                card.serviceCallInFlight = false;
-                setRunFeedback(card, sent ? "success" : "failure");
-            }
+            if (!showOnly) card.serviceCallInFlight = false;
         }
         if (!sent) return;
+        // Accepted: an icon-only check on the run button for a moment (nothing on the map for a
+        // run_immediately tap, whose run is on the map already). It replaces an older refusal.
+        if (!showOnly) {
+            showActionFeedback(card, place, {
+                tone: "success",
+                icon: "mdi:check",
+                title: "",
+                duration: RUN_FEEDBACK_MS,
+            });
+        }
     }
     if (currentPreset.clean_selection_on_start ?? true) {
         setCurrentMode(card, card.selectedMode);
     }
     selectionChanged(card);
+    if (nothingSelected) refuse(card, "no_selection");
 }
 
 /**
  * Builds (and renders) the service call and sends it, or only shows it when `showOnly`. Resolves to
- * whether the run went through; on a failure the toast is shown and the selection stays for another
- * attempt.
+ * whether the run went through; on a failure the run button (or the map's pill) says why and the
+ * selection stays for another attempt.
  */
 async function sendSelection(
     card: XiaomiVacuumMapCard,
@@ -180,8 +200,7 @@ async function sendSelection(
             ...variables,
         });
     } catch (e) {
-        card._showToast("popups.failed", "mdi:close", false, errorMessage(e));
-        forwardHaptic("failure");
+        reportFailure(card, sendFailure(card), errorMessage(e));
         return false;
     }
     if (showOnly) {
@@ -203,6 +222,7 @@ async function sendSelection(
     for (const serviceCall of serviceCalls) {
         const accepted = await callServiceReported(
             card,
+            sendFailure(card),
             serviceCall.domain,
             serviceCall.service,
             serviceCall.serviceData,
@@ -210,8 +230,7 @@ async function sendSelection(
         );
         if (!accepted) return false;
     }
-    // Accepted: the run button shows it (`setRunFeedback`), right where the user tapped. A
-    // notification for every run would only be noise; the refusals and failures carry a reason.
+    // Accepted: the run button shows it (a check), right where the user tapped.
     forwardHaptic("success");
     if (run) startActiveRoomRun(card, run);
     return true;
@@ -219,23 +238,27 @@ async function sendSelection(
 
 /**
  * Calls a Home Assistant service and resolves to whether it was accepted. A rejection, or a
- * `callService` that throws before returning a promise, shows the failure toast and never rejects,
- * so no caller can drop the error on the floor. Every service call the card makes goes through it
- * or through `callServiceForReason`. Home Assistant's own failure notification is turned off
- * (`notifyOnError`), so a failure is reported once, with Home Assistant's translated message when
- * the error carries one.
+ * `callService` that throws before returning a promise, is shown on the card where `report` says
+ * (the control that started it), and never rejects, so no caller can drop the error on the floor.
+ * Every service call the card makes goes through it or through `callServiceForReason`. Home
+ * Assistant's own failure notification is turned off (`notifyOnError`), so a failure is reported
+ * once, with Home Assistant's translated message when the error carries one. An accepted call takes
+ * away an older failure of the same control.
  */
 export async function callServiceReported(
     card: XiaomiVacuumMapCard,
+    report: FailureReport,
     domain: string,
     service: string,
     serviceData?: Record<string, unknown>,
     target?: Record<string, unknown>,
 ): Promise<boolean> {
     const failure = await callServiceForReason(card, domain, service, serviceData, target);
-    if (failure === undefined) return true;
-    card._showToast("popups.failed", "mdi:close", false, failure);
-    forwardHaptic("failure");
+    if (failure === undefined) {
+        dismissFeedbackAt(card, report.place);
+        return true;
+    }
+    reportFailure(card, report, failure);
     return false;
 }
 
@@ -308,6 +331,9 @@ export function handleRunAction(card: XiaomiVacuumMapCard): ActionHandlerFunctio
 
 async function runAction(card: XiaomiVacuumMapCard, ev?: ActionHandlerEvent): Promise<void> {
     if (card.hass && ev?.detail?.action) {
+        // A tap on a run button that says why a run failed opens the reason, or dismisses it; it
+        // never runs again by itself.
+        if (activateFeedbackAt(card, RUN_PLACE)) return;
         switch (ev.detail.action) {
             case "tap":
                 await runSelection(card, false);

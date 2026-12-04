@@ -261,6 +261,17 @@
         "no_selection": "Keine Auswahl vorgesehen",
         "failed": "Der Dienst konnte nicht aufgerufen werden"
     },
+    "feedback": {
+        "select_first": "Zuerst etwas auf der Karte auswählen",
+        "vacuum_unavailable": "Sauger nicht verfügbar, nichts gesendet",
+        "rooms_unavailable": "Die ausgewählten Räume sind nicht auf der Karte",
+        "send_failed": "Senden fehlgeschlagen",
+        "sending": "Wird gesendet…",
+        "action_failed": "{0} konnte nicht ausgeführt werden",
+        "action_failed_unnamed": "Konnte nicht ausgeführt werden",
+        "activation_failed": "{0} konnte nicht aktiviert werden",
+        "toggle_failed": "Auswahl konnte nicht geändert werden"
+    },
     "editor": {
         "description": {
             "text": "Dieser visuelle Editor unterstützt nur eine einfache Konfiguration. Für erweiterte Einstellungen verwenden Sie den YAML-Modus."

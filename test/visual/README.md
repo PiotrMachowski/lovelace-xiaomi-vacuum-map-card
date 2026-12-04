@@ -90,6 +90,18 @@ one at 360 and 800 px, and on a locked map. With the button disabled (an admin v
 painted left of the lock: the pixels there match `refresh_button: false` and differ from the ready
 control.
 
+`card-feedback.spec.ts` runs in Chromium and WebKit, with no baselines. Through the controls
+themselves (Run with nothing selected, and Run or the Start icon with a rejected service call, then a
+tap on the message to open its reason), each message must lie inside the card and never on the map, so
+never on the lock or the zoom group; the run pill must leave the mode's name readable and never rise
+above the run button, and with room below the row leave the mode's buttons (add a zone, undo, clear,
+the repeats) uncovered, or, when the run row is the last of its region, still be a line high with its
+words whole; an icon's bubble must leave its icon uncovered; and hiding the message and its words
+changes their pixels. It covers 320 and 390 px, rotated, right to left, with a title, with one mode,
+the narrow horizontal layout (also with a warning, which stays uncovered), 800 px, zone mode at 320
+and 390 px (also right to left and with no icons or tiles) and path mode. A failed preset activation
+is said in the map's pill, clear of the zoom group and the lock, with the preset name marked.
+
 `default-zone.spec.ts` also runs in Chromium and WebKit, with no baselines. For `MANUAL_RECTANGLE` and
 `MANUAL_ROTATABLE_RECTANGLE`, at rotation 0 and 90, the zone mode opens with one zone inside the map
 and painted there (its pixels change when it is hidden); real mouse input then moves and resizes it,

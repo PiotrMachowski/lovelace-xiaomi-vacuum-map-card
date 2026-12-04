@@ -32,6 +32,7 @@ import { captureSelection, restoreSelection, SelectionSnapshot } from "../model/
 import { getWatchedEntitiesForMapMode } from "../utils";
 import { isCameraRoomsKnown, isEntitySourceKnown } from "../model/source-availability";
 import { callServiceReported, runSelection } from "./run";
+import { MAP_PLACE, selectionChangedFeedback } from "./action-feedback";
 
 export function createContext(card: XiaomiVacuumMapCard): Context {
     return new Context(
@@ -52,7 +53,14 @@ export function createContext(card: XiaomiVacuumMapCard): Context {
         () => runImmediately(card),
         string => card._localize(string),
         entity => card._hass.states[entity].state,
-        entity => void callServiceReported(card, "homeassistant", "toggle", { entity_id: entity }),
+        entity =>
+            void callServiceReported(
+                card,
+                { place: MAP_PLACE, title: card._localize("feedback.toggle_failed") },
+                "homeassistant",
+                "toggle",
+                { entity_id: entity },
+            ),
         () => getActiveRoomOrder(card),
         () => isActiveRoomRunShownLocked(card),
         () => dismissActiveRoomRun(card),
@@ -520,6 +528,7 @@ function dropKeptUnavailableRooms(card: XiaomiVacuumMapCard): void {
 
 export function selectionChanged(card: XiaomiVacuumMapCard): void {
     dropKeptUnavailableRooms(card);
+    selectionChangedFeedback(card);
     const currentMode = card._getCurrentMode();
     const { selection } = card._getSelection(currentMode);
 

@@ -27,6 +27,12 @@ export interface FeedbackMessage {
     title: string;
     /** Why it failed: one tap away on the control, and part of its accessible name from the start. */
     reason?: string;
+    /**
+     * How long this message stays, in ms, in place of the control's duration for its tone: a
+     * refusal that carries no reason needs less time than a failure with one, and an icon-only
+     * success less still.
+     */
+    duration?: number;
 }
 
 /** How long a result stays on its control, by tone. */
@@ -77,8 +83,7 @@ export class ControlFeedback {
     /** Puts a result on the control, replacing any other. */
     show(message: FeedbackMessage): void {
         this.clearTimer();
-        const ms = message.tone === "failure" ? this.durations.failure : this.durations.result;
-        this.shown = { message, expanded: false, remaining: ms };
+        this.shown = { message, expanded: false, remaining: this.durationOf(message) };
         this.count();
         this.host.requestUpdate();
     }
@@ -91,7 +96,7 @@ export class ControlFeedback {
         // An opened reason stays open only if the new message has one: otherwise nothing would show
         // why it stays, and it would never go.
         this.shown.expanded = this.shown.expanded && !!message.reason;
-        this.shown.remaining = message.tone === "failure" ? this.durations.failure : this.durations.result;
+        this.shown.remaining = this.durationOf(message);
         this.count();
         this.host.requestUpdate();
     }
@@ -162,12 +167,20 @@ export class ControlFeedback {
         return message ? [message.title, message.reason].filter(Boolean).join(": ") : "";
     }
 
-    /** Counts down what is left, unless something holds the result. */
+    /** How long a message stays: its own duration, or the control's for its tone. */
+    private durationOf(message: FeedbackMessage): number {
+        return message.duration ?? (message.tone === "failure" ? this.durations.failure : this.durations.result);
+    }
+
+    /**
+     * Counts down what is left, unless something holds the result. A busy message never counts
+     * down: it stays until the result replaces it (`update`) or the control takes it away.
+     */
     private count(): void {
         const shown = this.shown;
         if (!shown) return;
         this.clearTimer();
-        if (shown.expanded || this.pointerInside || document.hidden) return;
+        if (shown.message.tone === "busy" || shown.expanded || this.pointerInside || document.hidden) return;
         shown.deadline = Date.now() + shown.remaining;
         shown.timer = window.setTimeout(() => {
             if (this.shown !== shown) return;
@@ -248,7 +261,11 @@ export function feedbackClasses(message: FeedbackMessage | undefined, expanded: 
  * control's own surface (the lock's and the zoom group's), with its text colour swapped for black or
  * white where a theme pairs them unreadably. `themed` is any element inside the card's theme scope.
  */
-export function feedbackColours(themed: Element | null | undefined, tone: FeedbackTone): string {
+export function feedbackColours(
+    themed: Element | null | undefined,
+    tone: FeedbackTone,
+    surface: FeedbackSurface = CONTROL_SURFACE,
+): string {
     if (tone === "rest" || !themed) return "";
     const style = getComputedStyle(themed);
     const read = (property: string) => parseCssColor(style.getPropertyValue(property).trim());
@@ -258,10 +275,28 @@ export function feedbackColours(themed: Element | null | undefined, tone: Feedba
         );
         return fill ? `background-color: ${cssRgb(deepenForWhite(fill))}; color: #fff;` : "";
     }
-    const surface = read("--map-card-internal-secondary-color");
-    if (!surface) return "";
-    return `color: ${cssRgb(readableOn(surface, read("--map-card-internal-secondary-text-color")))};`;
+    const fill = read(surface.background);
+    if (!fill) return "";
+    return `color: ${cssRgb(readableOn(fill, read(surface.text)))};`;
 }
+
+/** The theme properties of the surface a busy or neutral message keeps (its control's own). */
+export interface FeedbackSurface {
+    background: string;
+    text: string;
+}
+
+/** The surface of the map's controls (the lock, the zoom group, the refresh control). */
+export const CONTROL_SURFACE: FeedbackSurface = {
+    background: "--map-card-internal-secondary-color",
+    text: "--map-card-internal-secondary-text-color",
+};
+
+/** The run button's surface. */
+export const RUN_SURFACE: FeedbackSurface = {
+    background: "--map-card-internal-primary-color",
+    text: "--map-card-internal-primary-text-color",
+};
 
 /**
  * The feedback pieces' CSS. A control with `.feedback-control` grows from its icon into a pill with
@@ -321,11 +356,16 @@ export const controlFeedbackStyles = css`
         animation: feedback-reveal var(--map-card-internal-transitions-duration) ease-out;
     }
 
+    /* A long reason (Home Assistant's message, a template error) scrolls inside its message
+       after six lines instead of covering the map or the controls. */
     .feedback-reason {
         font-size: 13px;
         font-weight: 400;
         line-height: 17px;
         margin-top: 2px;
+        max-height: 102px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     @keyframes feedback-reveal {

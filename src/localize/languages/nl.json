@@ -238,6 +238,17 @@
         "no_selection": "Geen selectie opgegeven",
         "failed": "Fout bij aanroepen service"
     },
+    "feedback": {
+        "select_first": "Selecteer eerst iets op de kaart",
+        "vacuum_unavailable": "Stofzuiger niet beschikbaar, niets verzonden",
+        "rooms_unavailable": "De geselecteerde kamers staan niet op de kaart",
+        "send_failed": "Verzenden mislukt",
+        "sending": "Verzenden…",
+        "action_failed": "Kan {0} niet uitvoeren",
+        "action_failed_unnamed": "Kan niet uitvoeren",
+        "activation_failed": "Kan {0} niet activeren",
+        "toggle_failed": "Kan de selectie niet wijzigen"
+    },
     "editor": {
         "description": {
             "text": "Deze grafische editor ondersteunt slechts een basis-configuratie. Gebruik de YAML-modus voor een meer uitgebreide configuratie."

@@ -25,6 +25,13 @@ reviewed before release. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local wo
   section would give owners of a compact dashboard a smaller card, at the cost of a taller,
   scrolling one.
 
+- **Busy and success states for icons, tiles and map taps.** Their failures are said on the
+  control since the card stopped using window toasts, but a tap on an icon or tile, a
+  `run_immediately` map tap and a `state_entity` toggle still show nothing while the call is out or
+  when it succeeds, which AGENTS.md "Feedback on the card" asks of every control. `ControlFeedback`'s
+  busy and success tones and `showActionFeedback` already take any place, so each control needs its
+  state wired and proven in both engines.
+
 ## Later
 
 - **Templated predefined selections.** Dynamic selections currently come from an entity's state or

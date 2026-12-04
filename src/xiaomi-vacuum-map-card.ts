@@ -56,7 +56,6 @@ import { PlatformGenerator } from "./model/generators/platform-generator";
 import { sortTiles, TilesGenerator } from "./model/generators/tiles-generator";
 import { IconListGenerator, sortIcons } from "./model/generators/icon-list-generator";
 import { createActionWithConfigHandler } from "./card/actions";
-import { ToastRenderer } from "./renderers/toast-renderer";
 import { CoordinatesConverter } from "./model/map_objects/coordinates-converter";
 import { MousePosition } from "./model/map_objects/mouse-position";
 import { HomeAssistantFixed } from "./types/fixes";
@@ -112,9 +111,9 @@ import {
     showInvalidEntities,
     showOldConfig,
     showStaleRoomsWarning,
-    showToast,
     showUnsendableRoomsWarning,
     showUnmappedAreasWarning,
+    showGenerationFailedWarning,
 } from "./card/render";
 import {
     detectRoomColors,
@@ -133,7 +132,21 @@ import {
     type CardAreaMapping,
 } from "./card/area-mapping";
 import { entityNamesChanged, refreshGeneratedIconsAndTiles, rememberRegistrySnapshot } from "./card/registry";
-import { handleServiceCallGet, RunFeedback } from "./card/run";
+import { handleServiceCallGet } from "./card/run";
+import {
+    createActionFeedback,
+    dismissFloatingOnScroll,
+    dismissOnEscape,
+    failedControlKey,
+    FeedbackPlace,
+    lightDismiss,
+    PRESET_PLACE,
+    activateFeedbackAt,
+    renderActionFeedbackStatus,
+    renderFloatingFeedback,
+    renderMapFeedback,
+    scheduleFloatingFeedback,
+} from "./card/action-feedback";
 import {
     createContext,
     drawSelection,
@@ -232,9 +245,22 @@ export class XiaomiVacuumMapCard extends LitElement {
      * icons re-render: they treat the vacuum as starting meanwhile (see `getIconHass`).
      */
     @state() serviceCallInFlight = false;
-    /** What the run button shows about the last run: in flight, accepted or refused (see `setRunFeedback`). */
-    @state() runFeedback?: RunFeedback;
-    runFeedbackTimer?: number;
+    /**
+     * What came of the card's last action, on the control that started it (`action-feedback.ts`):
+     * the run button's result, the map's pill, or an icon's, tile's or the preset name's failure.
+     */
+    readonly actionFeedback = createActionFeedback(this);
+    /** Where `actionFeedback`'s message is shown. */
+    actionFeedbackPlace?: FeedbackPlace;
+    /** The selection a run's refusal or failure was about (`selectionChangedFeedback`). */
+    runFeedbackSelection?: string;
+    /** Re-places a floating message when the card is resized while it shows. */
+    floatingFeedbackObserver?: ResizeObserver;
+    /**
+     * The preset's generated icons and tiles could not be loaded: the card says so in its warnings
+     * until a later generation succeeds (`showGenerationFailedWarning`).
+     */
+    @state() generationFailed = false;
     /** Re-checks `activeRoomRun` when it would change without a further state update. */
     activeRoomRunTimer?: number;
     /** Colours of the selected-room pill, resolved from the theme on every render. */
@@ -468,6 +494,9 @@ export class XiaomiVacuumMapCard extends LitElement {
         detachAreaMapping(this);
         // Its timer would outlive the card; a re-attached card starts with the control at rest.
         this.mapRefreshFeedback.reset();
+        this.actionFeedback.reset();
+        this.floatingFeedbackObserver?.disconnect();
+        this.floatingFeedbackObserver = undefined;
         this.mapResizeObserver?.disconnect();
         this.mapResizeObserver = undefined;
         this.observedMapCanvas = undefined;
@@ -698,6 +727,7 @@ export class XiaomiVacuumMapCard extends LitElement {
                             class="standalone-icon-on-map clickable ripple"
                             @click="${this._toggleLock}"></ha-icon>
                     </div>
+                    ${renderMapFeedback(this)}
                     <div class="map-zoom-icons" style="visibility: ${this.mapLocked ? "hidden" : "visible"}">
                         <ha-icon
                             icon="mdi:image-filter-center-focus"
@@ -724,6 +754,7 @@ export class XiaomiVacuumMapCard extends LitElement {
             )}
             ${conditional(unsendableRoomIds.length > 0, () => showUnsendableRoomsWarning(this, unsendableRoomIds))}
             ${conditional(unmappedAreaIds.length > 0, () => showUnmappedAreasWarning(this, unmappedAreaIds))}
+            ${conditional(this.generationFailed, () => showGenerationFailedWarning(this))}
         `;
         const hasControls =
             modes.length > 1 || mapControls.length > 0 || (icons?.length ?? 0) !== 0 || (tiles?.length ?? 0) !== 0;
@@ -757,11 +788,13 @@ export class XiaomiVacuumMapCard extends LitElement {
                         `,
                     )}
                     <better-xvmc-icons-wrapper
+                        .failedKey=${failedControlKey(this)}
                         .icons=${icons}
                         .isInEditor=${this.isInEditor}
                         .onAction=${(c: ActionableObjectConfig, action?: string) => createActionWithConfigHandler(this, c, action)}>
                     </better-xvmc-icons-wrapper>
                     <better-xvmc-tiles-wrapper
+                        .failedKey=${failedControlKey(this)}
                         .hass=${this.hass}
                         .tiles=${tiles}
                         .isInEditor=${this.isInEditor}
@@ -788,24 +821,30 @@ export class XiaomiVacuumMapCard extends LitElement {
                 class=${this._getCardLayout() === "horizontal" ? "layout-horizontal" : nothing}
                 style="--map-scale: ${this.mapScale}; --real-scale: ${this.realScale}; --map-rotation: ${
                     this.mapRotation
-                }deg;">
+                }deg;"
+                @pointerdown=${{ handleEvent: (e: Event) => lightDismiss(this, e), capture: true }}
+                @keydown=${(e: KeyboardEvent) => dismissOnEscape(this, e)}
+                @scroll=${{ handleEvent: (e: Event) => dismissFloatingOnScroll(this, e), capture: true }}>
                 ${conditional(
                     (this.config.title ?? "").length > 0,
                     () => html`<h1 class="card-header">${this.config.title}</h1>`,
                 )}
                 <better-xvmc-preset-selector
+                    .activationFailed=${failedControlKey(this) === (PRESET_PLACE as { key: string }).key}
                     .availablePresets=${availablePresets}
                     .availablePresetIndex=${availablePresetIndex}
                     .openPreviousPreset=${(): void => openPreviousPreset(this)}
                     .previousPresetIndex=${getPreviousPresetIndex(this)}
                     .presetActivable=${preset.activate !== undefined}
                     .presetName=${preset.preset_name}
-                    .executePresetsActivation=${(): void => executePresetsActivation(this)}
+                    .executePresetsActivation=${(): void => {
+                        // A tap on a name that says why its activation failed opens the reason.
+                        if (!activateFeedbackAt(this, PRESET_PLACE)) executePresetsActivation(this);
+                    }}
                     .openNextPreset=${(): void => openNextPreset(this)}
                     .nextPresetIndex=${getNextPresetIndex(this)}>
                 </better-xvmc-preset-selector>
-                ${content}
-                ${ToastRenderer.render("map-card")}
+                ${content} ${renderFloatingFeedback(this)} ${renderActionFeedbackStatus(this)}
             </ha-card>
         `;
     }
@@ -845,6 +884,7 @@ export class XiaomiVacuumMapCard extends LitElement {
         applyPendingMapViewReset(this);
         // A calibration that arrives after the image (a later hass update) still gets the zone.
         placeDefaultRectangle(this);
+        scheduleFloatingFeedback(this);
     }
 
     public _getCurrentPreset(): CardPresetConfig {
@@ -895,6 +935,7 @@ export class XiaomiVacuumMapCard extends LitElement {
     readonly _handleVisibilityChange = (): void => {
         handleVisibilityChange(this);
         this.mapRefreshFeedback.visibilityChanged();
+        this.actionFeedback.visibilityChanged();
     };
     readonly _handleActiveRoomRunChanged = (event: Event): void => handleActiveRoomRunChanged(this, event);
     readonly _handleActiveRoomRunStorage = (event: StorageEvent): void => handleActiveRoomRunStorage(this, event);
@@ -1049,10 +1090,6 @@ export class XiaomiVacuumMapCard extends LitElement {
 
     _localize(ts: TranslatableString): string {
         return localizeWithHass(ts, this.hass, this.config);
-    }
-
-    public _showToast(text: string, icon: string, successful: boolean, additionalText = ""): void {
-        return showToast(this, text, icon, successful, additionalText);
     }
 
     static override get styles(): CSSResultGroup {

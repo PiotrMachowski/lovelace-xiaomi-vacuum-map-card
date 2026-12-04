@@ -4,6 +4,7 @@ import { ActionHandlerFunctionCreator, TileConfig, VariablesStorage } from "../t
 import { HomeAssistantFixed } from "../types/fixes";
 import { RootlessLitElement } from "./rootless-lit-element";
 import { Tile } from "./tile";
+import { feedbackKey } from "../card/action-feedback";
 
 @customElement("better-xvmc-tiles-wrapper")
 export class TilesWrapper extends RootlessLitElement {
@@ -22,6 +23,10 @@ export class TilesWrapper extends RootlessLitElement {
     @property({ attribute: false })
     private internalVariables!: VariablesStorage;
 
+    /** The `feedbackKey` of the tile whose action failed, while the card says so. */
+    @property({ attribute: false })
+    private failedKey?: string;
+
     protected override render(): TemplateResult | void {
         if ((this.tiles?.length ?? 0) === 0) {
             return;
@@ -36,6 +41,7 @@ export class TilesWrapper extends RootlessLitElement {
                             .isInEditor=${this.isInEditor}
                             .onAction=${this.onAction}
                             .internalVariables=${this.internalVariables}
+                            .failed=${this.failedKey !== undefined && feedbackKey(tile) === this.failedKey}
                         ></better-xvmc-tile>
                     `,
                     )}

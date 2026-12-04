@@ -420,8 +420,8 @@ export { expect };
 
 /**
  * The text of Home Assistant's own notification (the snackbar `hass-notification` opens), or "" when
- * none is shown. The card sends its run messages there instead of its own toast, so this reads what
- * the user sees on the screen, from the frontend's notification manager.
+ * none is shown, from the frontend's notification manager. The card says what came of its actions on
+ * itself (`cardMessage`), so specs use this to prove nothing reaches the snackbar.
  */
 export function haNotification(page: Page): Promise<string> {
     return page.evaluate(() => {
@@ -434,5 +434,32 @@ export function haNotification(page: Page): Promise<string> {
             | undefined;
         if (!toast || toast.open === false) return "";
         return (toast.labelText ?? toast.textContent ?? "").trim();
+    });
+}
+
+/**
+ * What the card says about its last action, where the user sees it: the run button's pill (`run`),
+ * an icon's or tile's bubble (`control`) or the map's pill (`map`), with the icon the run button
+ * shows meanwhile. Undefined when the card shows no message with words.
+ */
+export function cardMessage(
+    target: CardHandle,
+): Promise<{ place: string; title: string; reason?: string; runIcon?: string } | undefined> {
+    return target.evaluate(element => {
+        const root = element.shadowRoot as ShadowRoot;
+        const message = root.querySelector(".floating-feedback, .map-feedback") as HTMLElement | null;
+        if (!message) return undefined;
+        const place = message.classList.contains("map-feedback")
+            ? "map"
+            : message.classList.contains("run-feedback")
+              ? "run"
+              : "control";
+        const reason = message.querySelector(".feedback-reason")?.textContent?.trim();
+        return {
+            place,
+            title: (message.querySelector(".feedback-title")?.textContent ?? "").trim(),
+            ...(reason ? { reason } : {}),
+            runIcon: root.querySelector(".map-actions-item.main .run-icon")?.getAttribute("icon") ?? undefined,
+        };
     });
 }

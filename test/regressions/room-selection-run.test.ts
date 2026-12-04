@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { MapModeConfig, XiaomiVacuumMapCardConfig } from "../../src/types/types";
 import { evaluateJinjaTemplate, normalizeJinjaQuotes } from "../../src/utils";
 import type { CardHandle, MockHass } from "../harness";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle, useHarnessClock } from "../harness";
+import {
+    fixtureConfig,
+    fixtureHass,
+    loadSyntheticFixture,
+    mountCard,
+    settle,
+    useHarnessClock,
+    cardMessage,
+} from "../harness";
 
 /**
  * Room selections built from the camera's `rooms` metadata.
@@ -138,12 +146,15 @@ describe("room selections from camera metadata", () => {
         answerRenderTemplate(hass, () => ({ error: "UndefinedError: boom", level: "ERROR" }));
         const card = await mountRoomsCard(hass);
         await clickRoom(card, "1");
-        const toast = vi.spyOn(card.element as unknown as { _showToast: (...a: unknown[]) => void }, "_showToast");
-
         await runSelection(card);
 
         expect(hass.callService).not.toHaveBeenCalled();
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "UndefinedError: boom");
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "failure",
+            title: "Couldn't send",
+            reason: "UndefinedError: boom",
+        });
         expect(selectedIds(card)).toEqual(["1"]);
     });
 });

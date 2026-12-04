@@ -309,11 +309,19 @@
     "popups": {
         "success": "Success!",
         "no_selection": "No selection provided",
-        "rooms_unavailable": "The selected rooms are no longer on the camera map, so nothing was sent",
         "generation_failed": "Could not load the generated tiles and icons; they will return on the next update",
-        "failed": "Failed to call service",
-        "in_progress": "Already sending, wait for the answer",
-        "vacuum_unavailable": "The vacuum is unavailable, so nothing was sent"
+        "failed": "Failed to call service"
+    },
+    "feedback": {
+        "select_first": "Select something on the map first",
+        "vacuum_unavailable": "Vacuum unavailable, nothing sent",
+        "rooms_unavailable": "Selected rooms aren't on the map",
+        "send_failed": "Couldn't send",
+        "sending": "Sending…",
+        "action_failed": "Couldn't run {0}",
+        "action_failed_unnamed": "Couldn't run that",
+        "activation_failed": "Couldn't activate {0}",
+        "toggle_failed": "Couldn't change the selection"
     },
     "editor": {
         "description": {

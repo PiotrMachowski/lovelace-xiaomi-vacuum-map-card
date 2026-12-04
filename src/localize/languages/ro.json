@@ -226,6 +226,17 @@
         "no_selection": "Nu este oferită nicio selecție",
         "failed": "Nu s-a putut apela serviciul"
     },
+    "feedback": {
+        "select_first": "Selectați mai întâi ceva pe hartă",
+        "vacuum_unavailable": "Aspiratorul nu este disponibil, nu s-a trimis nimic",
+        "rooms_unavailable": "Camerele selectate nu sunt pe hartă",
+        "send_failed": "Trimiterea a eșuat",
+        "sending": "Se trimite…",
+        "action_failed": "Nu s-a putut rula {0}",
+        "action_failed_unnamed": "Nu s-a putut rula",
+        "activation_failed": "Nu s-a putut activa {0}",
+        "toggle_failed": "Nu s-a putut schimba selecția"
+    },
     "editor": {
         "description": {
             "text": "Acest editor vizual acceptă doar o configurație de bază. Pentru o configurare mai avansată, utilizați modul YAML."

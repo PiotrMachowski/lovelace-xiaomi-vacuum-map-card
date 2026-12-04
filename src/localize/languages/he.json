@@ -238,6 +238,17 @@
         "no_selection": "לא סופקה בחירה",
         "failed": "התקשרות לשירות נכשלה"
     },
+    "feedback": {
+        "select_first": "בחרו קודם משהו במפה",
+        "vacuum_unavailable": "השואב לא זמין, דבר לא נשלח",
+        "rooms_unavailable": "החדרים שנבחרו אינם במפה",
+        "send_failed": "השליחה נכשלה",
+        "sending": "שולח…",
+        "action_failed": "לא ניתן להפעיל את {0}",
+        "action_failed_unnamed": "לא ניתן להפעיל",
+        "activation_failed": "לא ניתן להפעיל את {0}",
+        "toggle_failed": "לא ניתן לשנות את הבחירה"
+    },
     "editor": {
         "description": {
             "text": "עורך חזותי זה תומך רק בתצורה בסיסית.להגדרה מתקדמת יותר יש להשתמש במצב YAML."

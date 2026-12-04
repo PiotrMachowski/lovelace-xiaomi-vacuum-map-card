@@ -207,6 +207,17 @@
         "no_selection": "Intet valg angivet",
         "failed": "Service-kald fejlede"
     },
+    "feedback": {
+        "select_first": "Vælg noget på kortet først",
+        "vacuum_unavailable": "Støvsugeren er utilgængelig, intet sendt",
+        "rooms_unavailable": "De valgte rum er ikke på kortet",
+        "send_failed": "Kunne ikke sende",
+        "sending": "Sender…",
+        "action_failed": "Kunne ikke køre {0}",
+        "action_failed_unnamed": "Kunne ikke køre",
+        "activation_failed": "Kunne ikke aktivere {0}",
+        "toggle_failed": "Kunne ikke ændre valget"
+    },
     "editor": {
         "description": {
             "text": "Den visuelle editor understøtter kun en grundlæggende konfiguration. For en mere advanceret konfiguration, brug YAML mode."

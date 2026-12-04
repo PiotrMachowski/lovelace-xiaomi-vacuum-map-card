@@ -226,6 +226,17 @@
         "no_selection": "No s'ha proporcionat cap selecció",
         "failed": "No s'ha pogut trucar al servei"
     },
+    "feedback": {
+        "select_first": "Primer seleccioneu alguna cosa al mapa",
+        "vacuum_unavailable": "Aspiradora no disponible, no s'ha enviat res",
+        "rooms_unavailable": "Les habitacions seleccionades no són al mapa",
+        "send_failed": "No s'ha pogut enviar",
+        "sending": "S'està enviant…",
+        "action_failed": "No s'ha pogut executar {0}",
+        "action_failed_unnamed": "No s'ha pogut executar",
+        "activation_failed": "No s'ha pogut activar {0}",
+        "toggle_failed": "No s'ha pogut canviar la selecció"
+    },
     "editor": {
         "description": {
             "text": "Aquest editor visual només admet una configuració bàsica. Per a una configuració més avançada, utilitzeu el mode YAML."

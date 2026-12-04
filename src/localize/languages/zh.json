@@ -214,6 +214,17 @@
         "no_selection": "未提供选择",
         "failed": "调用服务失败"
     },
+    "feedback": {
+        "select_first": "请先在地图上选择",
+        "vacuum_unavailable": "扫地机不可用，未发送任何内容",
+        "rooms_unavailable": "所选房间不在地图上",
+        "send_failed": "无法发送",
+        "sending": "正在发送…",
+        "action_failed": "无法运行 {0}",
+        "action_failed_unnamed": "无法运行",
+        "activation_failed": "无法激活 {0}",
+        "toggle_failed": "无法更改选择"
+    },
     "editor": {
         "description": {
             "text": "该可视化编辑器仅支持一些基本配置。想要使用高级设置，请使用YAML模式"

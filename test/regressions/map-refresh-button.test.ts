@@ -187,10 +187,10 @@ async function afterAnswer(card: CardHandle): Promise<void> {
  * of the window): every outcome is on the control (maintainer, 2026-12-03).
  */
 function watchNotifications(card: CardHandle): { toasts: () => number } {
-    const showToast = vi.spyOn(card.element, "_showToast");
+    // The card has no toast of its own any more; Home Assistant's notification is the only one.
     let events = 0;
     card.element.addEventListener("hass-notification", () => events++);
-    return { toasts: () => showToast.mock.calls.length + events };
+    return { toasts: () => events + (card.shadowRoot.querySelector("#map-card-toast") ? 1 : 0) };
 }
 
 function searchCalls(hass: MockHass): Record<string, unknown>[] {

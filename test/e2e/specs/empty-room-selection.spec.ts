@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import {
     card,
+    cardMessage,
     clickRoom,
     expect,
     haNotification,
@@ -65,18 +66,12 @@ async function pressStart(page: Page, target: CardHandle): Promise<void> {
     if (!box) throw new Error("the card has no run button");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     // The run control waits 250 ms for a possible double tap. Wait for the refusal it produces
-    // instead of sleeping for that timer: the run button turns into a cross, and Home Assistant's
-    // notification says why.
+    // instead of sleeping for that timer: the run button says why on itself, and nothing goes to
+    // Home Assistant's notification.
     await expect
-        .poll(
-            () =>
-                target.evaluate(element =>
-                    element.shadowRoot.querySelector(".map-actions-item.main .run-icon")?.getAttribute("icon"),
-                ),
-            { timeout: 20_000 },
-        )
-        .toBe("mdi:close");
-    await expect.poll(() => haNotification(page)).toContain("no longer on the camera map");
+        .poll(() => cardMessage(target), { timeout: 20_000 })
+        .toEqual({ place: "run", title: "Selected rooms aren't on the map", runIcon: "mdi:close" });
+    expect(await haNotification(page)).toBe("");
 }
 
 test("a selection that has no room ids left is reported and never sent", async ({ loggedIn: page }) => {
@@ -114,7 +109,6 @@ test("a selection that has no room ids left is reported and never sent", async (
         expect(await attribute(page, "commands")).toEqual([]);
         expect(await attribute(page, "job_rooms")).toEqual([]);
         expect(await attribute(page, "cleaned_rooms")).toEqual([]);
-        await expect.poll(() => haNotification(page)).toContain("no longer on the camera map");
 
         // A live room of the new metadata is selectable again, the warning goes away, and the kept
         // room's stale marker goes with it instead of staying red for the life of the card.

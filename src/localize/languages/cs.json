@@ -238,6 +238,17 @@
         "no_selection": "Nebyl proveden žádný výběr",
         "failed": "Volání služby selhalo"
     },
+    "feedback": {
+        "select_first": "Nejprve vyberte něco na mapě",
+        "vacuum_unavailable": "Vysavač není dostupný, nic nebylo odesláno",
+        "rooms_unavailable": "Vybrané místnosti nejsou na mapě",
+        "send_failed": "Nepodařilo se odeslat",
+        "sending": "Odesílání…",
+        "action_failed": "Nepodařilo se spustit {0}",
+        "action_failed_unnamed": "Nepodařilo se spustit",
+        "activation_failed": "Nepodařilo se aktivovat {0}",
+        "toggle_failed": "Nepodařilo se změnit výběr"
+    },
     "editor": {
         "description": {
             "text": "Tento editor podporuje pouze základní konfiguraci. Pro pokročilá nastavení použijte editor kódu."

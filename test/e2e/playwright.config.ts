@@ -51,6 +51,7 @@ export default defineConfig({
                 "valetudo-room-outlines.spec.ts",
                 "map-refresh.spec.ts",
                 "harness.spec.ts",
+                "card-feedback.spec.ts",
             ],
         },
     ],

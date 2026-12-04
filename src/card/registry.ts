@@ -198,6 +198,7 @@ export function refreshGeneratedIconsAndTiles(card: XiaomiVacuumMapCard): void {
             if (getAllPresets(card)[index] !== config) return;
             if (!sameRegistryState(hass, card.hass)) return;
 
+            card.generationFailed = false;
             setPreset(card, { ...config, tiles, icons });
             registrySnapshots.set(card, {
                 index,

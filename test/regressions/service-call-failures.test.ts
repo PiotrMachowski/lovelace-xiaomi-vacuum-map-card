@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ActionableObjectConfig, MapModeConfig, XiaomiVacuumMapCardConfig } from "../../src/types/types";
 import { setPresetIndex } from "../../src/card/presets";
 import { runSelection as run } from "../../src/card/run";
+import { ACTION_REFUSAL_MS } from "../../src/card/action-feedback";
 import { createContext } from "../../src/card/selection";
 import { handleActionWithConfig } from "../../src/card/actions";
 import type { XiaomiVacuumMapCard } from "../../src/xiaomi-vacuum-map-card";
@@ -15,6 +16,7 @@ import {
     settle,
     useHarnessClock,
     withState,
+    cardMessage,
 } from "../harness";
 
 /**
@@ -54,12 +56,9 @@ const SWITCH_POINT_MODE = {
     ],
 } as const;
 
-type ToastSpy = ReturnType<typeof vi.spyOn>;
-
 interface Mounted {
     card: CardHandle;
     hass: MockHass;
-    toast: ToastSpy;
 }
 
 async function mount(
@@ -81,8 +80,7 @@ async function mount(
     };
     const card = await mountCard(config, hass);
     await card.fireMapLoad();
-    const toast = vi.spyOn(card.element as unknown as { _showToast: (...a: unknown[]) => void }, "_showToast");
-    return { card, hass, toast };
+    return { card, hass };
 }
 
 async function clickRoom(card: CardHandle, id: string): Promise<void> {
@@ -110,20 +108,25 @@ const HA_REJECTION = { code: "invalid_format", message: "required key not provid
 
 describe("the run button", () => {
     it("keeps the selection and reports the error when Home Assistant rejects the call", async () => {
-        const { card, hass, toast } = await mount();
+        const { card, hass } = await mount();
         vi.mocked(hass.callService).mockRejectedValue(HA_REJECTION);
         await clickRoom(card, "1");
 
         await runSelection(card);
 
         expect(hass.callService).toHaveBeenCalledTimes(1);
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, HA_REJECTION.message);
-        expect((card.element as unknown as { runFeedback?: string }).runFeedback).toBe("failure");
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "failure",
+            title: "Couldn't send",
+            reason: HA_REJECTION.message,
+        });
+        expect(cardMessage(card)?.tone).toBe("failure");
         expect(selectedIds(card)).toEqual(["1"]);
     });
 
     it("reports a call that throws before returning a promise", async () => {
-        const { card, hass, toast } = await mount();
+        const { card, hass } = await mount();
         vi.mocked(hass.callService).mockImplementation(() => {
             throw new Error("connection lost");
         });
@@ -131,7 +134,12 @@ describe("the run button", () => {
 
         await runSelection(card);
 
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "connection lost");
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "failure",
+            title: "Couldn't send",
+            reason: "connection lost",
+        });
         expect(selectedIds(card)).toEqual(["1"]);
     });
 
@@ -141,7 +149,7 @@ describe("the run button", () => {
 
         await runSelection(card);
 
-        expect((card.element as unknown as { runFeedback?: string }).runFeedback).toBe("success");
+        expect(cardMessage(card)?.tone).toBe("success");
         expect(selectedIds(card)).toEqual([]);
         expect(vi.mocked(hass.callService).mock.calls[0].slice(0, 3)).toEqual([
             "vacuum",
@@ -169,8 +177,11 @@ describe("the run button with an unavailable vacuum", () => {
         await runSelection(m.card);
 
         expect(m.card.hass.callService).not.toHaveBeenCalled();
-        expect(m.toast).toHaveBeenCalledWith("popups.vacuum_unavailable", "mdi:robot-vacuum-alert", false);
-        expect((m.card.element as unknown as { runFeedback?: string }).runFeedback).toBe("failure");
+        expect(cardMessage(m.card)).toEqual({
+            place: "run",
+            tone: "failure",
+            title: "Vacuum unavailable, nothing sent",
+        });
         expect(selectedIds(m.card)).toEqual(["1"]);
         expect((m.card.element as unknown as XiaomiVacuumMapCard).activeRoomRun).toBeUndefined();
     });
@@ -188,7 +199,12 @@ describe("the run button with an unavailable vacuum", () => {
         await settle(m.card.element, 400);
 
         expect(m.card.hass.callService).not.toHaveBeenCalled();
-        expect(m.toast).toHaveBeenCalledWith("popups.vacuum_unavailable", "mdi:robot-vacuum-alert", false);
+        // A run_immediately mode has no run button: the map's pill says it.
+        expect(cardMessage(m.card)).toEqual({
+            place: "map",
+            tone: "failure",
+            title: "Vacuum unavailable, nothing sent",
+        });
     });
 
     it("still sends to a vacuum whose state is unknown", async () => {
@@ -199,7 +215,7 @@ describe("the run button with an unavailable vacuum", () => {
         await runSelection(m.card);
 
         expect(m.card.hass.callService).toHaveBeenCalledTimes(1);
-        expect((m.card.element as unknown as { runFeedback?: string }).runFeedback).toBe("success");
+        expect(cardMessage(m.card)).toMatchObject({ place: "run", tone: "success" });
     });
 
     it("sends again once the vacuum is back", async () => {
@@ -208,6 +224,9 @@ describe("the run button with an unavailable vacuum", () => {
         await goOffline(m);
         await runSelection(m.card);
         await goOffline(m, "docked");
+        // The refusal is said on the run button for a moment; a tap on it meanwhile would only
+        // take it away, so the user taps once it has gone.
+        await vi.advanceTimersByTimeAsync(ACTION_REFUSAL_MS);
 
         await runSelection(m.card);
 
@@ -218,7 +237,7 @@ describe("the run button with an unavailable vacuum", () => {
 
 describe("fire-and-forget service calls", () => {
     it("reports a failed preset activation", async () => {
-        const { card, hass, toast } = await mount({
+        const { card, hass } = await mount({
             additional_presets: [
                 {
                     ...fixtureConfig(loadSyntheticFixture()),
@@ -246,11 +265,16 @@ describe("fire-and-forget service calls", () => {
             undefined,
             false,
         );
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "Service script.turn_on not found");
+        expect(cardMessage(card)).toEqual({
+            place: "control",
+            tone: "failure",
+            title: "Couldn't activate Second",
+            reason: "Service script.turn_on not found",
+        });
     });
 
     it("reports a failed toggle of a selection's state entity", async () => {
-        const { card, hass, toast } = await mount({}, [SWITCH_POINT_MODE]);
+        const { card, hass } = await mount({}, [SWITCH_POINT_MODE]);
         vi.mocked(hass.callService).mockRejectedValue({ code: "not_found", message: "Entity not found" });
 
         const context = createContext(card.element as unknown as XiaomiVacuumMapCard);
@@ -264,7 +288,12 @@ describe("fire-and-forget service calls", () => {
             undefined,
             false,
         );
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "Entity not found");
+        expect(cardMessage(card)).toEqual({
+            place: "map",
+            tone: "failure",
+            title: "Couldn't change the selection",
+            reason: "Entity not found",
+        });
     });
 
     it.each([
@@ -277,7 +306,8 @@ describe("fire-and-forget service calls", () => {
             { action: "perform-action", perform_action: "vacuum.start", data: { entity_id: "[[entity_id]]" } },
         ],
     ])("sends an icon's %s action and reports a rejection", async (_name, tapAction) => {
-        const { card, hass, toast } = await mount();
+        // The icon is on the card: its failure is said on it (a message whose control is gone goes).
+        const { card, hass } = await mount({ icons: [{ icon: "mdi:play", tap_action: tapAction }] as never });
         vi.mocked(hass.callService).mockRejectedValue({ code: "home_assistant_error", message: "Vacuum is offline" });
 
         handleActionWithConfig(
@@ -292,7 +322,12 @@ describe("fire-and-forget service calls", () => {
             "start",
             { entity_id: "vacuum.roborock_s7" },
         ]);
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "Vacuum is offline");
+        expect(cardMessage(card)).toEqual({
+            place: "control",
+            tone: "failure",
+            title: "Couldn't run that",
+            reason: "Vacuum is offline",
+        });
     });
 });
 
@@ -310,8 +345,8 @@ const TEMPLATED_ROOM_MODE = {
 } as const;
 
 describe("one run at a time", () => {
-    it("ignores a second tap while a templated run is still rendering, and says so", async () => {
-        const { card, hass, toast } = await mount({}, [TEMPLATED_ROOM_MODE]);
+    it("ignores a second tap while a templated run is still rendering; the spinner says so", async () => {
+        const { card, hass } = await mount({}, [TEMPLATED_ROOM_MODE]);
         // Home Assistant answers the render only when the test says so, like a slow websocket.
         const pendingRenders: Array<() => void> = [];
         vi.mocked(hass.connection.subscribeMessage).mockImplementation((async (
@@ -334,7 +369,9 @@ describe("one run at a time", () => {
         await settle(card.element);
 
         expect(hass.callService).toHaveBeenCalledTimes(1);
-        expect(toast).toHaveBeenCalledWith("popups.in_progress", "mdi:timer-sand", false);
+        // No words for the ignored tap: the spinning run button already said a run was out, and
+        // the first run's check is what the button shows.
+        expect(cardMessage(card)).toMatchObject({ place: "run", tone: "success" });
     });
 
     it("does not block a debug run, which sends nothing", async () => {
@@ -363,7 +400,7 @@ describe("one notification per failure", () => {
     });
 
     it("shows Home Assistant's translated exception message when there is one", async () => {
-        const { card, hass, toast } = await mount();
+        const { card, hass } = await mount();
         const rejection = {
             code: "home_assistant_error",
             message: "raw message",
@@ -380,6 +417,11 @@ describe("one notification per failure", () => {
 
         await runSelection(card);
 
-        expect(toast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "Robot is offline");
+        expect(cardMessage(card)).toEqual({
+            place: "run",
+            tone: "failure",
+            title: "Couldn't send",
+            reason: "Robot is offline",
+        });
     });
 });

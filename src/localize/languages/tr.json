@@ -212,6 +212,17 @@
         "no_selection": "Seçim sağlanmadı",
         "failed": "Servis aranamadı"
     },
+    "feedback": {
+        "select_first": "Önce haritada bir şey seçin",
+        "vacuum_unavailable": "Süpürge kullanılamıyor, hiçbir şey gönderilmedi",
+        "rooms_unavailable": "Seçilen odalar haritada değil",
+        "send_failed": "Gönderilemedi",
+        "sending": "Gönderiliyor…",
+        "action_failed": "{0} çalıştırılamadı",
+        "action_failed_unnamed": "Çalıştırılamadı",
+        "activation_failed": "{0} etkinleştirilemedi",
+        "toggle_failed": "Seçim değiştirilemedi"
+    },
     "editor": {
         "description": {
             "text": "Bu görsel düzenleyici yalnızca temel yapılandırmayı destekler. Daha gelişmiş kurulum için YAML modunu kullanın."

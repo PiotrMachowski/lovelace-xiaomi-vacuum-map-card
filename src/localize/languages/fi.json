@@ -238,6 +238,17 @@
         "no_selection": "Valintoja ei annettu",
         "failed": "Virhe kutsuessa palvelua"
     },
+    "feedback": {
+        "select_first": "Valitse ensin jotain kartalta",
+        "vacuum_unavailable": "Imuri ei ole käytettävissä, mitään ei lähetetty",
+        "rooms_unavailable": "Valitut huoneet eivät ole kartalla",
+        "send_failed": "Lähetys epäonnistui",
+        "sending": "Lähetetään…",
+        "action_failed": "Kohteen {0} suoritus epäonnistui",
+        "action_failed_unnamed": "Suoritus epäonnistui",
+        "activation_failed": "Kohteen {0} aktivointi epäonnistui",
+        "toggle_failed": "Valinnan muuttaminen epäonnistui"
+    },
     "editor": {
         "description": {
             "text": "Visuaalinen editori tukee vain peruskokoonpanoa. Käytä YAML-tilaa edistyneempään asennukseen."

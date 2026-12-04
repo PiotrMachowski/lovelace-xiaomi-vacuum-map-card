@@ -5,13 +5,122 @@ import { ManualPath } from "../model/map_objects/manual-path";
 import { PredefinedPoint } from "../model/map_objects/predefined-point";
 import { PredefinedMultiRectangle } from "../model/map_objects/predefined-multi-rectangle";
 import { Room } from "../model/map_objects/room";
-import { ToastRenderer } from "../renderers/toast-renderer";
 import { MapObject } from "../model/map_objects/map-object";
 import { DropdownMenu } from "../components/dropdown-menu";
 import { TilesWrapper } from "../components/tiles-wrapper";
 import { IconsWrapper } from "../components/icons-wrapper";
 import { PresetSelector } from "../components/preset-selector";
 import { controlFeedbackStyles } from "./control-feedback";
+
+/**
+ * Where a card action's result is shown (action-feedback.ts). The run pill and the anchored bubbles
+ * float in one layer over the card, placed against their control by script, so the horizontal
+ * layout's scrolling controls column cannot clip them; the map's pill sits in the map overlay.
+ */
+const actionFeedbackStyles = css`
+    ha-card {
+        position: relative;
+    }
+
+    .floating-feedback-layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 4;
+    }
+
+    .floating-feedback {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        pointer-events: auto;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* The run button grown into a pill: its size, its corner and its icon's place, from its
+       bottom and inline-end edges toward the inline start and upward. */
+    .run-feedback.feedback-control {
+        min-width: 50px;
+        min-height: 50px;
+        gap: 8px;
+        padding: 13px;
+        padding-inline-end: 16px;
+        border-radius: var(--map-card-internal-big-radius);
+        background-color: var(--map-card-internal-primary-color);
+    }
+
+    .run-feedback.feedback-control.feedback-has-trailing {
+        padding-inline-end: 12px;
+    }
+
+    .run-feedback.feedback-control.feedback-open {
+        border-radius: 16px;
+    }
+
+    /* A bubble below (or above) the icon, tile or preset name that failed, pointing at it. */
+    .anchored-feedback.feedback-control {
+        overflow: visible;
+        border-radius: 18px;
+        background-color: var(--map-card-internal-secondary-color);
+    }
+
+    .anchored-feedback .feedback-arrow {
+        position: absolute;
+        top: -5px;
+        left: calc(var(--feedback-arrow-x, 50%) - 5px);
+        width: 10px;
+        height: 10px;
+        background-color: inherit;
+        transform: rotate(45deg);
+    }
+
+    /* No room for all of it beside its control: it scrolls, and the arrow would be cut off. */
+    .anchored-feedback.feedback-control.feedback-capped {
+        overflow-y: auto;
+    }
+
+    .anchored-feedback.feedback-capped .feedback-arrow {
+        display: none;
+    }
+
+    .anchored-feedback.feedback-above .feedback-arrow {
+        top: auto;
+        bottom: -5px;
+    }
+
+    /* A tap on the map answers in the map's bottom-left corner, clear of the zoom group (three
+       36 px controls and their margins) on the right; it grows upward when its words wrap. */
+    .map-feedback {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        max-width: calc(100% - 130px);
+        pointer-events: auto;
+    }
+
+    .map-feedback.feedback-control {
+        width: auto;
+        height: auto;
+    }
+
+    /* The control whose action failed takes the failure colour itself. */
+    .single-icon.feedback-failure,
+    .dropdown-icon.feedback-failure .dropdown-menu-button-button {
+        background-color: var(--map-card-internal-run-failure-color);
+        color: var(--text-primary-color, #fff);
+    }
+
+    .tile-wrapper.feedback-failure {
+        box-shadow: inset 0 0 0 2px var(--map-card-internal-run-failure-color);
+    }
+
+    .preset-label-wrapper.feedback-failure .preset-label {
+        text-decoration: underline wavy var(--map-card-internal-run-failure-color);
+        text-underline-offset: 4px;
+    }
+`;
 import { livePathStyles } from "./live-path";
 
 /**
@@ -729,8 +838,9 @@ export const cardStyles = css`
         }
 
         /* The run button answers on itself, where the user tapped: a spinner while the call is
-           out, then a check or a cross on the theme's success or error colour for a moment. The
-           reason for a refusal or failure is in Home Assistant's notification. */
+           out, then a check on the theme's success colour for a moment, or a cross on its error
+           colour under the pill that says why (action-feedback.ts). A refusal that is only a hint
+           ("select something first") keeps the button's own colour with an information icon. */
         .map-actions-item.main.run-success,
         .map-actions-item.main.run-failure {
             color: var(--text-primary-color, #fff);
@@ -812,6 +922,6 @@ export const cardStyles = css`
         ${IconsWrapper.styles}
         ${TilesWrapper.styles}
         ${DropdownMenu.styles}
-        ${ToastRenderer.styles}
         ${controlFeedbackStyles}
+        ${actionFeedbackStyles}
     `;
