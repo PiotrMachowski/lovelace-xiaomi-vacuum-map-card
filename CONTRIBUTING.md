@@ -47,16 +47,15 @@ written (`embeddedLanguageFormatting: "off"`): their whitespace is part of what 
 
 ## Local checks
 
-Run these before opening a pull request:
+Run this before opening a pull request. It is the same command the Build workflow runs:
 
 ```sh
-npm run format:check
-npm test
-npx tsc --noEmit
-npm run build
-npm run check:docs
-npm run check:map-scale
+scripts/verify            # format, docs links, type check, unit tests (incl. map-scale), lint, bundle
+scripts/verify --changed  # while iterating: format, lint, type check, tests affected since origin/master
 ```
+
+The individual steps are `npm run format:check`, `npm run check:docs`, `npx tsc --noEmit`, `npm test`
+(which includes `npm run check:map-scale`) and `npm run build`.
 
 When Docker is available, `npm run test:e2e` drives a real Home Assistant instance; see
 [the end-to-end suite](test/e2e/README.md) for the setup steps.

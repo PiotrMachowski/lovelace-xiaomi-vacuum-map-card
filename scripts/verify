@@ -1,0 +1,211 @@
+#!/usr/bin/env bash
+# Canonical local verification entrypoint.
+#
+#   scripts/verify            same as --full
+#   scripts/verify --full     everything the Build workflow (.github/workflows/build.yml) checks:
+#                             format, docs links, type check, unit/DOM tests (including the
+#                             map-scale check), lint and the production bundle
+#   scripts/verify --changed  fast iteration: format, lint, type check and only the Vitest files
+#                             affected by changes since the base ref (default origin/master)
+#
+# Extra suites, after the full checks pass:
+#   --with-visual             Playwright visual suite on the built bundle. On the host it runs with
+#                             --ignore-snapshots (baselines match only the CI image, see
+#                             test/visual/README.md); set VERIFY_VISUAL_SNAPSHOTS=1 inside that image.
+#   --with-e2e                real-Home-Assistant suite (npm run test:e2e:fresh, Docker); it tears
+#                             its instance down itself.
+#
+# Environment: VERIFY_BASE overrides the base ref for --changed.
+# Independent steps run in parallel; each step's log is kept and printed in full only on failure.
+
+set -uo pipefail
+
+mode=
+with_visual=0
+with_e2e=0
+for arg in "$@"; do
+    case "$arg" in
+        --full | --changed)
+            if [ -n "$mode" ] && [ "$mode" != "${arg#--}" ]; then
+                echo "scripts/verify: --full and --changed are mutually exclusive" >&2
+                exit 2
+            fi
+            mode="${arg#--}"
+            ;;
+        --with-visual) with_visual=1 ;;
+        --with-e2e) with_e2e=1 ;;
+        -h | --help)
+            sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "scripts/verify: unknown argument '$arg' (try --help)" >&2
+            exit 2
+            ;;
+    esac
+done
+mode="${mode:-full}"
+if [ "$mode" = changed ] && [ $((with_visual + with_e2e)) -gt 0 ]; then
+    echo "scripts/verify: --with-visual and --with-e2e need the full checks; drop --changed" >&2
+    exit 2
+fi
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root" || exit 1
+
+# Headless everywhere: nothing here needs a display, and a stale DISPLAY only slows browsers down.
+unset DISPLAY
+# Scratch files on RAM-backed /dev/shm on Linux (Vitest/Playwright temp files), removed on exit.
+if [ "$(uname -s)" = Linux ] && [ -d /dev/shm ] && [ -w /dev/shm ]; then
+    TMPDIR="$(mktemp -d /dev/shm/verify-XXXXXX)" || exit 1
+else
+    TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/verify-XXXXXX")" || exit 1
+fi
+export TMPDIR
+logs="$TMPDIR/logs"
+mkdir -p "$logs"
+
+pids=()
+# Each step runs in its own process group (set -m below), so an interrupted run stops the whole
+# npm -> vitest -> worker tree, not only the subshell.
+cleanup() {
+    local pid tries
+    for pid in "${pids[@]:-}"; do
+        [ -n "$pid" ] && kill -TERM -- "-$pid" 2>/dev/null
+    done
+    # Let the stopped steps exit before removing their temp files (node writes its compile cache
+    # there until it dies), then force any straggler after about two seconds.
+    for pid in "${pids[@]:-}"; do
+        [ -n "$pid" ] || continue
+        tries=0
+        while kill -0 -- "-$pid" 2>/dev/null && [ $tries -lt 20 ]; do
+            sleep 0.1
+            tries=$((tries + 1))
+        done
+        kill -KILL -- "-$pid" 2>/dev/null
+    done
+    rm -rf "$TMPDIR" 2>/dev/null || { sleep 0.5; rm -rf "$TMPDIR"; }
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [ ! -x node_modules/.bin/vitest ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+    echo "==> npm ci (dependencies missing or stale)"
+    npm ci --no-audit --no-fund || exit 1
+fi
+
+# Milliseconds since the epoch; BSD/macOS date has no %N, so fall back to whole seconds there.
+if [ "$(date +%N)" != N ] && [ "$(date +%N)" != %N ]; then
+    now_ms() { date +%s%3N; }
+else
+    now_ms() { echo $(($(date +%s) * 1000)); }
+fi
+
+names=()
+starts=()
+# start <name> <command...>: run a step in the background, logging to $logs/<name>.log.
+start() {
+    local name="$1"
+    shift
+    names+=("$name")
+    starts+=("$(now_ms)")
+    set -m
+    ("$@" >"$logs/$name.log" 2>&1 </dev/null; echo $? >"$logs/$name.rc"; now_ms >"$logs/$name.end") &
+    pids+=($!)
+    set +m
+}
+
+# wait_all: wait for every started step, print a summary, return non-zero if any failed.
+wait_all() {
+    local failed=0 i name rc ms
+    for i in "${!pids[@]}"; do
+        wait "${pids[$i]}" 2>/dev/null
+    done
+    pids=()
+    for i in "${!names[@]}"; do
+        name="${names[$i]}"
+        rc="$(cat "$logs/$name.rc" 2>/dev/null || echo 1)"
+        ms=$(($(cat "$logs/$name.end" 2>/dev/null || now_ms) - starts[i]))
+        if [ "$rc" = 0 ]; then
+            printf '  ok    %-12s %6.1fs\n' "$name" "$(awk "BEGIN{print $ms/1000}")"
+        else
+            printf '  FAIL  %-12s %6.1fs (exit %s)\n' "$name" "$(awk "BEGIN{print $ms/1000}")" "$rc"
+            failed=1
+        fi
+    done
+    for i in "${!names[@]}"; do
+        name="${names[$i]}"
+        if [ "$(cat "$logs/$name.rc" 2>/dev/null || echo 1)" != 0 ]; then
+            echo
+            echo "----- $name -----"
+            cat "$logs/$name.log"
+        fi
+    done
+    names=()
+    starts=()
+    return $failed
+}
+
+# run_fg <name> <command...>: run a long step in the foreground with its output streamed.
+run_fg() {
+    local name="$1" st rc
+    shift
+    echo "==> $name: $*"
+    st="$(now_ms)"
+    "$@"
+    rc=$?
+    printf '  %-5s %-12s %6.1fs\n' "$([ $rc = 0 ] && echo ok || echo FAIL)" "$name" "$(awk "BEGIN{print ($(now_ms) - $st)/1000}")"
+    return $rc
+}
+
+t0="$(now_ms)"
+status=0
+
+if [ "$mode" = changed ]; then
+    base="${VERIFY_BASE:-origin/master}"
+    if ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+        echo "scripts/verify: base ref '$base' not found (git fetch origin, or set VERIFY_BASE)" >&2
+        exit 2
+    fi
+    echo "==> changed mode against $base"
+    start format npm run --silent format:check
+    start lint npm run --silent lint
+    start types npx tsc --noEmit
+    # --passWithNoTests: a change that touches no tested module is not a failure.
+    start vitest npx vitest run --changed "$base" --passWithNoTests
+    wait_all || status=1
+    if grep -qE "No (affected test|test|changed) files found" "$logs/vitest.log" 2>/dev/null; then
+        echo "  note: no test file is affected by the changes since $base; no tests ran"
+    fi
+else
+    echo "==> full verification (matches .github/workflows/build.yml)"
+    start format npm run --silent format:check
+    start docs npm run --silent check:docs
+    start types npx tsc --noEmit
+    # Includes test/map-scale.test.ts, so `npm run check:map-scale` is covered here.
+    start vitest npm test
+    # lint (oxlint --type-aware) + production bundle + version stamp, as CI's Build step.
+    start build npm run --silent build
+    wait_all || status=1
+
+    if [ "$status" = 0 ] && [ "$with_visual" = 1 ]; then
+        # Long suites stream their output instead of logging it.
+        if [ "${VERIFY_VISUAL_SNAPSHOTS:-0}" = 1 ]; then
+            run_fg visual npx playwright test || status=1
+        else
+            run_fg visual npx playwright test --ignore-snapshots || status=1
+        fi
+    fi
+    if [ "$status" = 0 ] && [ "$with_e2e" = 1 ]; then
+        run_fg e2e npm run --silent test:e2e:fresh || status=1
+    fi
+fi
+
+total=$(($(now_ms) - t0))
+if [ "$status" = 0 ]; then
+    printf '==> verify %s passed in %.1fs\n' "$mode" "$(awk "BEGIN{print $total/1000}")"
+else
+    printf '==> verify %s FAILED after %.1fs\n' "$mode" "$(awk "BEGIN{print $total/1000}")"
+fi
+exit $status
