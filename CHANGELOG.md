@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.18.3
+
+### Fixed
+
+- The map refresh control no longer looks broken. Instead of a spinning icon and a Home Assistant
+  notification at the bottom of the window, the control itself grows into a pill that says
+  "Refreshing map…", then how it went: "Map updated", "Already up to date", "No new map yet",
+  "Refresh is taking long", or "Couldn't refresh the map". When it failed, tap the pill to see why.
+  The result stays long enough to read, then the control returns to its round icon.
+- "Already up to date" appears as soon as the map extractor answers, about a second sooner than
+  before, and a quick download no longer keeps the control spinning for 20 seconds.
+- A failed refresh is no longer missed when the map extractor's button becomes unavailable
+  together with the map: the failure is still shown.
+- The clearest feedback needs Better Xiaomi Cloud Map Extractor `v1.0.12` or later, which reports
+  why a download failed. `v1.0.13` also notices an unchanged map faster.
+
 ## 1.18.2
 
 ### Fixed
