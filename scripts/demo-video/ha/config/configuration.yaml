@@ -18,10 +18,10 @@ script:
   # The card's "follow path" template calls this script, as the Xiaomi Miio docs describe.
   vacuum_follow_path:
     fields:
-      path:
-      service:
-      mode:
-      entity_id:
+      path: {}
+      service: {}
+      mode: {}
+      entity_id: {}
     sequence:
       - action: demo_robot.follow_path
         data:

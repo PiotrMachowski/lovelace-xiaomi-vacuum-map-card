@@ -4,6 +4,11 @@ It serves a rendered map for two floors, exposes the room metadata and calibrati
 integrations provide, and answers the Xiaomi Miio services the card's default templates call by
 driving the robot around the map. It exists only for `scripts/demo-video`; it is never part of the
 released card and does not talk to a real device.
+
+The ground-floor map comes from the end-to-end suite's fake Xiaomi Cloud Map Extractor
+(`test/e2e/ha/config/custom_components/xiaomi_cloud_map_extractor`, mounted by `compose.yaml`): its
+camera shares a device with the extractor's "Force map update" button, so the card shows its map
+refresh control, and a press downloads a map whose furniture has moved.
 """
 
 from __future__ import annotations
@@ -16,6 +21,7 @@ from typing import Any
 from aiohttp import web
 
 from homeassistant.components.http import HomeAssistantView
+from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers.discovery import async_load_platform
 from homeassistant.helpers.typing import ConfigType
@@ -23,6 +29,7 @@ from homeassistant.helpers.typing import ConfigType
 from .floorplan import FLOORS, GROUND, Floor, render, to_image
 
 DOMAIN = "demo_robot"
+EXTRACTOR = "xiaomi_cloud_map_extractor"
 SPEED_PX_PER_S = 34
 TICK_S = 0.25
 LANE_PX = 16
@@ -61,6 +68,8 @@ class Robot:
         self.cleaned_area = 0.0
         self.cleaning_time = 0.0
         self.version = 1
+        # The map version the extractor last downloaded (`floorplan.render`'s `revision`).
+        self.map_revision = 1
         self._task: asyncio.Task | None = None
         self._listeners: list[Callable[[], None]] = []
 
@@ -208,7 +217,7 @@ class Robot:
             return render(floor, None, [])
         robot = (self.x, self.y, self.heading)
         path = self.path if self.activity != "docked" else []
-        return render(floor, robot, path)
+        return render(floor, robot, path, self.map_revision)
 
 
 class MapImageView(HomeAssistantView):
@@ -257,4 +266,21 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     for platform in ("camera", "vacuum"):
         hass.async_create_task(async_load_platform(hass, platform, DOMAIN, {}, config))
+    hass.async_create_task(_attach_extractor(hass, robot))
     return True
+
+
+async def _attach_extractor(hass: HomeAssistant, robot: Robot) -> None:
+    """Makes the ground-floor map the fake extractor's camera, pressed as v1.0.12 is.
+
+    The factory is registered before the extractor's config entry exists, so its camera platform
+    always finds it."""
+    from .camera import extractor_cameras
+
+    hass.data[f"{EXTRACTOR}_camera_factory"] = lambda coordinator, device: extractor_cameras(
+        robot, coordinator, device
+    )
+    await hass.config_entries.flow.async_init(EXTRACTOR, context={"source": SOURCE_IMPORT}, data={})
+    await hass.services.async_call(
+        EXTRACTOR, "e2e_next_download", {"result": "new_map", "extractor_version": "1.0.12"}, blocking=True
+    )

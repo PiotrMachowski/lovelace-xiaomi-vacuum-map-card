@@ -1,13 +1,18 @@
-"""One map camera per floor, shaped like a map-extractor camera."""
+"""One map camera per floor, shaped like a map-extractor camera.
+
+The ground floor's camera is created by the fake Xiaomi Cloud Map Extractor (`extractor_cameras`,
+see `__init__.py`), so it belongs to the extractor's device next to its "Force map update" button;
+the first floor's is a plain camera of this integration."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from homeassistant.components.camera import Camera
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN, Robot
 from .floorplan import FLOORS, Floor
@@ -20,7 +25,12 @@ async def async_setup_platform(
     discovery_info: DiscoveryInfoType | None = None,
 ) -> None:
     robot: Robot = hass.data[DOMAIN]
-    async_add_entities([FloorMapCamera(robot, floor) for floor in FLOORS.values()])
+    async_add_entities([FloorMapCamera(robot, floor) for floor in FLOORS.values() if floor is not robot.floor])
+
+
+def extractor_cameras(robot: Robot, coordinator: Any, device: dict) -> list[Camera]:
+    """The fake extractor's camera factory: the robot's floor, as the extractor's map camera."""
+    return [ExtractorFloorMapCamera(robot, robot.floor, coordinator, device)]
 
 
 class FloorMapCamera(Camera):
@@ -60,3 +70,37 @@ class FloorMapCamera(Camera):
 
     async def async_camera_image(self, width: int | None = None, height: int | None = None) -> bytes | None:
         return await self.hass.async_add_executor_job(self._robot.image, self._floor)
+
+
+class ExtractorFloorMapCamera(CoordinatorEntity, FloorMapCamera):
+    """The floor map as the extractor's camera: on its device, with its download timestamps, and
+    drawn as the map version the extractor's last download brought."""
+
+    def __init__(self, robot: Robot, floor: Floor, coordinator: Any, device: dict) -> None:
+        CoordinatorEntity.__init__(self, coordinator)
+        FloorMapCamera.__init__(self, robot, floor)
+        self._attr_device_info = device
+        # On a device, Home Assistant would prefix the device's name; the dashboard names the floor map.
+        self.entity_id = f"camera.{floor.key}_floor_map"
+        robot.map_revision = coordinator.data.map_version
+
+    # CoordinatorEntity.async_added_to_hass subscribes to the coordinator and, through super(), runs
+    # FloorMapCamera's, which follows the robot.
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._robot.map_revision = self.coordinator.data.map_version
+        self.async_write_ha_state()
+
+    @property
+    def entity_picture(self) -> str:
+        return f"{super().entity_picture}&map={self._robot.map_revision}"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        return {
+            **super().extra_state_attributes,
+            "last_update_timestamp": data.last_update_timestamp,
+            "last_successful_update_timestamp": data.last_successful_update_timestamp,
+        }

@@ -45,6 +45,12 @@ class Room:
     door_inside: tuple[int, int]
     door_outside: tuple[int, int]
     furniture: list[tuple[int, int, int, int]] = field(default_factory=list)
+    # Where the furniture is on every other map version: each "Force map update" moves it, so every
+    # recording's refresh visibly changes the map, also on an instance that was recorded before.
+    moved_furniture: list[tuple[int, int, int, int]] | None = None
+
+    def furniture_at(self, revision: int) -> list[tuple[int, int, int, int]]:
+        return self.moved_furniture if revision % 2 == 0 and self.moved_furniture is not None else self.furniture
 
     def contains(self, x: float, y: float) -> bool:
         return any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in self.rects)
@@ -108,6 +114,7 @@ GROUND = Floor(
             door_inside=(312, 230),
             door_outside=(360, 230),
             furniture=[(50, 50, 80, 170), (130, 150, 230, 175), (200, 330, 228, 398)],
+            moved_furniture=[(90, 40, 230, 70), (60, 165, 160, 195), (200, 330, 228, 398)],
         ),
         Room(
             "17",
@@ -152,6 +159,7 @@ GROUND = Floor(
             door_inside=(570, 300),
             door_outside=(525, 300),
             furniture=[(600, 380, 700, 470)],
+            moved_furniture=[(636, 346, 726, 486)],
         ),
     ],
     doors=[
@@ -202,8 +210,16 @@ def _robot(draw: ImageDraw.ImageDraw, x: float, y: float, heading: float) -> Non
     draw.line((x, y, tip[0], tip[1]), fill=(40, 44, 52, 255), width=2 * RENDER_SCALE)
 
 
-def render(floor: Floor, robot: tuple[float, float, float] | None, path: list[tuple[float, float]]) -> bytes:
-    """Draws the floor as a PNG: walls, rooms, doors, furniture, the cleaned path and the robot."""
+def render(
+    floor: Floor,
+    robot: tuple[float, float, float] | None,
+    path: list[tuple[float, float]],
+    revision: int = 1,
+) -> bytes:
+    """Draws the floor as a PNG: walls, rooms, doors, furniture, the cleaned path and the robot.
+
+    `revision` is the map version the extractor last downloaded; in every even one the furniture of
+    some rooms has moved, so a refreshed map visibly differs."""
     scale = RENDER_SCALE
     width, height = floor.size
     image = Image.new("RGBA", (width * scale, height * scale), (0, 0, 0, 0))
@@ -222,7 +238,7 @@ def render(floor: Floor, robot: tuple[float, float, float] | None, path: list[tu
     for rect in floor.doors:
         draw.rectangle(box(rect), fill=DOOR)
     for room in floor.rooms:
-        for rect in room.furniture:
+        for rect in room.furniture_at(revision):
             draw.rounded_rectangle(box(rect), radius=4 * scale, fill=FURNITURE)
 
     if floor.dock:

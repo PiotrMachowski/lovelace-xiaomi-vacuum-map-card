@@ -29,7 +29,12 @@ The test-only service `xiaomi_cloud_map_extractor.e2e_next_download` sets what t
 bring (`result`: `new_map`, `same_map`, `download_error`, `update_failed`, or `hang`: a cloud that
 takes `HANG_SECONDS` and brings the same map) and which extractor version the press behaves as.
 
-It exists only for `test/e2e`; it is never part of the released card.
+The README demo video (`scripts/demo-video`) mounts this same component into its instance: its
+`demo_robot` integration registers a camera factory under `CAMERA_FACTORY` before it creates the
+config entry, so its floor map is the camera of this coordinator and device, and switches the press
+to v1.0.12.
+
+It exists only for `test/e2e` and the demo video; it is never part of the released card.
 """
 
 from __future__ import annotations
@@ -54,6 +59,9 @@ PLATFORMS = [Platform.BUTTON, Platform.CAMERA]
 CONFIG_SCHEMA = vol.Schema({DOMAIN: vol.Any(None, dict)}, extra=vol.ALLOW_EXTRA)
 DATA_COORDINATOR = f"{DOMAIN}_coordinator"
 DATA_SETTINGS = f"{DOMAIN}_settings"
+# `hass.data[CAMERA_FACTORY](coordinator, device_info)` returns the camera entities to add instead of
+# the apartment camera (the demo video's floor map).
+CAMERA_FACTORY = f"{DOMAIN}_camera_factory"
 DID = "e2e_extractor"
 DOWNLOAD_SECONDS = 1.5
 RESULTS = ("new_map", "same_map", "download_error", "update_failed", "hang")

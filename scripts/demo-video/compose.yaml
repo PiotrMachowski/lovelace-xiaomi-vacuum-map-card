@@ -11,5 +11,7 @@ services:
       - "${DEMO_HA_PORT:-8130}:8123"
     volumes:
       - ./ha/config:/config
+      # The e2e suite's fake extractor: the ground-floor map's Force map update button (demo_robot).
+      - ../../test/e2e/ha/config/custom_components/xiaomi_cloud_map_extractor:/config/custom_components/xiaomi_cloud_map_extractor:ro
     environment:
       TZ: UTC

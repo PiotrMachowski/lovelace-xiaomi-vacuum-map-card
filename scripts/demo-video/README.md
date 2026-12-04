@@ -18,6 +18,13 @@ without a real robot or a real home.
   `xiaomi_miio.vacuum_clean_segment`, `vacuum_clean_zone` and `vacuum_goto` services and the
   `script.vacuum_follow_path` script drive the simulated robot around the map. Its path and position
   are drawn into the map image.
+- **The map refresh control.** `compose.yaml` mounts the e2e suite's fake Xiaomi Cloud Map
+  Extractor (`test/e2e/ha/config/custom_components/xiaomi_cloud_map_extractor`, read-only; not a
+  copy) into the instance. `demo_robot` registers the ground-floor camera as that extractor's
+  camera, on the device of its "Force map update" button, and sets its press to v1.0.12, so the card
+  shows its refresh control there. Each press downloads for 1.5 s and brings a map in which some
+  furniture has moved (or moved back), so the recording ends the tap with "Map updated" and a
+  visibly new map on every run. The first floor has no extractor and no control.
 
 ## Recording
 

@@ -218,13 +218,20 @@ async function main() {
     });
     await sleep(1200);
 
-    // 1. Rooms come from the map: tap three, see them as pills, start.
+    // 1. Refresh the map: the extractor downloads it now, and the furniture has moved in it.
+    const refresh = page.locator(`${CARD} .map-refresh-button`);
+    await clickOn(refresh, 0);
+    await moveTo(pointer.x - 60, pointer.y + 70, 450); // off the control, so its words show
+    await refresh.filter({ hasText: "Map updated" }).waitFor({ timeout: 15_000 });
+    await sleep(1400);
+
+    // 2. Rooms come from the map: tap three, see them as pills, start.
     await click(...Object.values(await mapPoint(150, 300)));
     await click(...Object.values(await mapPoint(385, 160)));
     await click(...Object.values(await mapPoint(480, 425)), 900);
     await clickOn(runButton, 2600);
 
-    // 2. Zoom, pan and a two-finger twist while the robot drives; then reset the view.
+    // 3. Zoom, pan and a two-finger twist while the robot drives; then reset the view.
     const zoomAt = await mapPoint(220, 280);
     await moveTo(zoomAt.x, zoomAt.y, 700);
     for (let i = 0; i < 2; i++) {
@@ -263,7 +270,7 @@ async function main() {
     await sleep(1800);
     await clickOn(page.locator(`${CARD} .map-zoom-icons ha-icon[icon="mdi:image-filter-center-focus"]`), 1600);
 
-    // 3. Zones: add one, move it and resize it.
+    // 4. Zones: add one, move it and resize it.
     await selectMode("Zone cleanup");
     await clickOn(
         page.locator(`${CARD} .map-actions-item`).filter({ has: page.locator('ha-icon[icon="mdi:plus"]') }),
@@ -278,11 +285,11 @@ async function main() {
     await drag(handle, { x: handle.x + 30, y: handle.y + 45 }, 700);
     await sleep(900);
 
-    // 4. Send the robot to a spot.
+    // 5. Send the robot to a spot.
     await selectMode("Pin & Go");
     await click(...Object.values(await mapPoint(330, 400)), 1200);
 
-    // 5. Draw a path for it to follow.
+    // 6. Draw a path for it to follow.
     await selectMode("Path");
     for (const [x, y] of [
         [90, 120],
@@ -295,8 +302,8 @@ async function main() {
     }
     await sleep(900);
 
-    // 6. The other floor: a second map whose rooms are detected the same way. The run started in
-    // step 1 belongs to the ground floor, so its rooms can be picked while the robot cleans.
+    // 7. The other floor: a second map whose rooms are detected the same way. The run started in
+    // step 2 belongs to the ground floor, so its rooms can be picked while the robot cleans.
     await clickOn(page.locator(`${CARD} .preset-selector-icon-wrapper`).last(), 1800);
     await click(...Object.values(await mapPoint(240, 210)));
     await click(...Object.values(await mapPoint(450, 100)), 2200);

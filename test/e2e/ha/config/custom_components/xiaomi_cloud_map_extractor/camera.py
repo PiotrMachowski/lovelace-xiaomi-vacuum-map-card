@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import DATA_COORDINATOR, DID, FakeExtractorCoordinator, device_info
+from . import CAMERA_FACTORY, DATA_COORDINATOR, DID, FakeExtractorCoordinator, device_info
 
 
 async def async_setup_entry(
@@ -18,7 +18,9 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    async_add_entities([ExtractorCamera(hass.data[DATA_COORDINATOR])])
+    coordinator = hass.data[DATA_COORDINATOR]
+    factory = hass.data.get(CAMERA_FACTORY)
+    async_add_entities(factory(coordinator, device_info()) if factory else [ExtractorCamera(coordinator)])
 
 
 class ExtractorCamera(CoordinatorEntity[FakeExtractorCoordinator], Camera):

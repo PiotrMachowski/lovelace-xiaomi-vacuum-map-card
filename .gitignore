@@ -43,3 +43,5 @@ __pycache__/
 /scripts/demo-video/ha/config/*
 !/scripts/demo-video/ha/config/configuration.yaml
 !/scripts/demo-video/ha/config/custom_components/
+# The mount point of test/e2e's fake extractor (scripts/demo-video/compose.yaml).
+/scripts/demo-video/ha/config/custom_components/xiaomi_cloud_map_extractor/
