@@ -9,12 +9,29 @@ import {
     FORCE_UPDATE_TRANSLATION_KEY,
     MAP_EXTRACTOR_PLATFORMS,
     MAP_REFRESH_BUTTON_TIMEOUT_MS,
-    MAP_REFRESH_DEFERRED_PRESS_MS,
-    MAP_REFRESH_SETTLE_MS,
+    MAP_REFRESH_DEFERRED_ANSWER_MS,
+    MAP_REFRESH_FAILURE_MS,
+    MAP_REFRESH_RESULT_MS,
+    MAP_REFRESH_RESUME_MS,
 } from "../model/map-refresh-button";
-import { callServiceReported } from "./run";
+import { cameraRefreshKey } from "../model/map-refresh-policy";
+import {
+    ControlFeedback,
+    feedbackClasses,
+    feedbackColours,
+    FeedbackMessage,
+    renderFeedbackContent,
+    renderFeedbackStatus,
+} from "./control-feedback";
+import { callServiceForReason } from "./run";
 
-export { MAP_REFRESH_BUTTON_TIMEOUT_MS, MAP_REFRESH_SETTLE_MS };
+export {
+    MAP_REFRESH_BUTTON_TIMEOUT_MS,
+    MAP_REFRESH_DEFERRED_ANSWER_MS,
+    MAP_REFRESH_FAILURE_MS,
+    MAP_REFRESH_RESULT_MS,
+    MAP_REFRESH_RESUME_MS,
+};
 
 /**
  * The map refresh control on the map (`map_source.refresh_button`).
@@ -28,6 +45,10 @@ export { MAP_REFRESH_BUTTON_TIMEOUT_MS, MAP_REFRESH_SETTLE_MS };
  * The control is drawn only while the button has a state in `hass.states`. Without one (an older
  * extractor, or a user who disabled the entity on purpose) there is nothing to press and the card
  * draws nothing: no set-up state, no hint.
+ *
+ * Everything it has to say, it says on itself, where the user tapped (never in Home Assistant's
+ * notification at the bottom of the window): it grows into a pill that says it is refreshing, then
+ * says how it went, and shrinks back to the icon once that has been on screen long enough to read.
  */
 
 export type MapRefreshButton =
@@ -46,6 +67,8 @@ interface DownloadTimestamps {
 
 /** A press in flight: the camera's state when it went out, and how far the press has got. */
 export interface MapRefreshBusy {
+    /** The pressed entity. */
+    entity: string;
     signature: string;
     timestamps: DownloadTimestamps;
     since: number;
@@ -54,14 +77,34 @@ export interface MapRefreshBusy {
      * download is done. Any other entity (an `input_button` driving a script) answers at once.
      */
     answersWhenDone: boolean;
+    /** When the pressed button's new state (written by Home Assistant just before the press) arrived. */
+    pressSeenAt?: number;
     /** The press has answered. */
     answered: boolean;
-    /** When a press that downloaded answered; the map is up to date unless the camera says otherwise. */
-    downloadedAt?: number;
+    /** The press answered after a download: the map on the card is the newest there is. */
+    downloaded: boolean;
 }
 
-/** How a press ended, as the notification says it. */
+/** How a press ended, as the control says it. */
 export type MapRefreshOutcome = "updated" | "up_to_date" | "no_new_map" | "failed" | "timed_out";
+
+/** How the last press ended, while the control still shows it (`card.mapRefreshFeedback`). */
+export interface MapRefreshResult {
+    outcome: MapRefreshOutcome;
+    /** The message on the control for it: the result is current only while that message is shown. */
+    message: FeedbackMessage;
+    /** The camera when it was shown: a new map after "up to date" turns it into "updated". */
+    signature: string;
+}
+
+/** The control's result and its way back to rest; one per card. */
+export function createMapRefreshFeedback(card: XiaomiVacuumMapCard): ControlFeedback {
+    return new ControlFeedback(card, {
+        result: MAP_REFRESH_RESULT_MS,
+        failure: MAP_REFRESH_FAILURE_MS,
+        resume: MAP_REFRESH_RESUME_MS,
+    });
+}
 
 /**
  * The entity the control presses, whether or not it has a state: `refresh_button.entity`, or the
@@ -104,22 +147,33 @@ export function resolveMapRefreshButton(
  * Whether the card must render for the control: the button is not one of the config's watched
  * entities, so its state appearing, changing (unavailable while the extractor reloads, back
  * afterwards) or going would otherwise not render the card.
+ *
+ * It also notes when a press's own button state arrives: Home Assistant writes the button's state
+ * (the time it was pressed) right before it calls the press, which is what a deferred press's
+ * answer is measured against (`MAP_REFRESH_DEFERRED_ANSWER_MS`).
  */
 export function mapRefreshButtonChanged(card: XiaomiVacuumMapCard, oldHass: HomeAssistantFixed | undefined): boolean {
+    const busy = card.mapRefreshBusy;
+    if (busy && busy.pressSeenAt === undefined && oldHass?.states[busy.entity] !== card.hass?.states[busy.entity]) {
+        busy.pressSeenAt = Date.now();
+    }
     const entity = card.mapRefreshButtonEntity;
     return !!entity && !!oldHass && oldHass.states[entity] !== card.hass?.states[entity];
 }
 
 // ---------------------------------------------------------------------------------------------
-// Pressing, the spinner and how a press ended
+// Pressing and how a press ended
 //
 // The extractor's press (`coordinator.force_update_data`) asks Home Assistant's coordinator for a
-// refresh and answers when the download is done. A download that brings the same map writes no
-// camera state at all (the coordinator's `always_update=False`), so the answer is the only sign of
-// it. A new map writes the camera's state before the press answers; a failed download leaves the
-// camera `unavailable`, or moves `last_update_timestamp` but not `last_successful_update_timestamp`.
-// A press within 10 s of another refresh is deferred by the coordinator's debouncer and answers at
-// once, before any download: that answer proves nothing, so the card keeps waiting for the camera.
+// refresh and answers when the download is done (Better Xiaomi Cloud Map Extractor from v1.0.12
+// always; the others unless their debouncer deferred it). A download that brings the same map writes
+// no camera state at all (the coordinator's `always_update=False`), so the answer is the only sign
+// of it and the card says "up to date" the moment it arrives. A new map writes the camera's state
+// before the press answers, and the card says "updated" once that map is on screen. A failed
+// download fails the press with the extractor's reason (from v1.0.12), leaves the camera
+// `unavailable`, or moves `last_update_timestamp` but not `last_successful_update_timestamp`. A
+// deferred press answers before any download: that answer proves nothing, so the card keeps waiting
+// for the camera.
 
 /**
  * The camera's state without the parts Home Assistant rotates on its own: the access token (every
@@ -139,9 +193,9 @@ function downloadTimestamps(camera: HassEntity | undefined): DownloadTimestamps 
     };
 }
 
-function currentCameraState(card: XiaomiVacuumMapCard): HassEntity | undefined {
-    const camera = card._getCurrentPreset()?.map_source?.camera;
-    return camera ? card.hass?.states[camera] : undefined;
+function currentCamera(card: XiaomiVacuumMapCard): { id?: string; state?: HassEntity } {
+    const id = card._getCurrentPreset()?.map_source?.camera;
+    return { id, state: id ? card.hass?.states[id] : undefined };
 }
 
 /** Whether the entity is an extractor's force_update button, whose press answers after the download. */
@@ -177,9 +231,15 @@ function timestampMs(value: unknown): number | undefined {
 const DOWNLOAD_TIMESTAMPS_TOLERANCE_MS = 1_000;
 
 /** What the camera says about the press so far: undefined while it says nothing new. */
-function cameraOutcome(busy: MapRefreshBusy, camera: HassEntity | undefined): MapRefreshOutcome | undefined {
+function cameraOutcome(
+    card: XiaomiVacuumMapCard,
+    busy: MapRefreshBusy,
+    camera: HassEntity | undefined,
+): { outcome: MapRefreshOutcome; reason?: string } | undefined {
     if (cameraSignature(camera) === busy.signature) return undefined;
-    if (!camera || camera.state === "unavailable") return "failed";
+    if (!camera || camera.state === "unavailable") {
+        return { outcome: "failed", reason: card._localize("map_refresh.camera_unavailable") };
+    }
     const now = downloadTimestamps(camera);
     const attempt = timestampMs(now.attempt);
     const success = timestampMs(now.success);
@@ -188,51 +248,80 @@ function cameraOutcome(busy: MapRefreshBusy, camera: HassEntity | undefined): Ma
         attempt !== undefined &&
         success !== undefined &&
         attempt - success > DOWNLOAD_TIMESTAMPS_TOLERANCE_MS;
-    return lastAttemptFailed ? "failed" : "updated";
-}
-
-const OUTCOME_TOASTS: Record<MapRefreshOutcome, [string, string, boolean]> = {
-    updated: ["map_refresh.updated", "mdi:check", true],
-    up_to_date: ["map_refresh.up_to_date", "mdi:check", true],
-    no_new_map: ["map_refresh.no_new_map", "mdi:information-outline", true],
-    failed: ["map_refresh.failed", "mdi:alert", false],
-    timed_out: ["map_refresh.timed_out", "mdi:timer-sand", false],
-};
-
-function endBusy(card: XiaomiVacuumMapCard, busy: MapRefreshBusy, outcome?: MapRefreshOutcome): void {
-    if (card.mapRefreshBusy !== busy) return;
-    card.mapRefreshBusy = undefined;
-    if (outcome) {
-        const [text, icon, successful] = OUTCOME_TOASTS[outcome];
-        card._showToast(text, icon, successful);
-        forwardHaptic(successful ? "success" : "failure");
-    }
-    card.requestUpdate();
+    return lastAttemptFailed
+        ? { outcome: "failed", reason: card._localize("map_refresh.download_failed") }
+        : { outcome: "updated" };
 }
 
 /**
- * Whether a press is still running. Ends it, and says how it ended, as soon as that is known: the
- * camera reports a new map or a failure; a press that downloaded answered and the camera stayed the
- * same; or the timeout passed.
+ * Whether the card shows the camera's current map: the snapshot for the camera's current state has
+ * been requested and has finished loading. "Map updated" is said once the new map is on screen,
+ * not while the old one is still there.
+ */
+function currentMapShown(card: XiaomiVacuumMapCard): boolean {
+    const { id, state } = currentCamera(card);
+    if (!id || !state) return true;
+    const liveKey = cameraRefreshKey({
+        cameraId: id,
+        lastUpdated: state.last_updated ?? state.last_changed,
+        entityPicture: state.attributes?.entity_picture,
+    });
+    return card.mapRefreshState?.cameraKey === liveKey && card.mapImageLoadingSince === undefined;
+}
+
+const OUTCOME_HAPTICS: Record<MapRefreshOutcome, "success" | "warning" | "failure"> = {
+    updated: "success",
+    up_to_date: "success",
+    no_new_map: "warning",
+    failed: "failure",
+    timed_out: "warning",
+};
+
+function finishPress(card: XiaomiVacuumMapCard, busy: MapRefreshBusy, outcome: MapRefreshOutcome, reason?: string) {
+    if (card.mapRefreshBusy !== busy) return;
+    card.mapRefreshBusy = undefined;
+    const message = outcomeMessage(card, outcome, reason);
+    card.mapRefreshResult = { outcome, message, signature: cameraSignature(currentCamera(card).state) };
+    card.mapRefreshFeedback.show(message);
+    forwardHaptic(OUTCOME_HAPTICS[outcome]);
+}
+
+/**
+ * Whether a press is still running. Ends it, and shows how it ended, as soon as that is known: the
+ * press answered after a download and the camera stayed the same (up to date); the camera reports a
+ * new map and the card shows it (updated); the press or the camera reports a failure; or the
+ * timeout passed.
  */
 export function isMapRefreshBusy(card: XiaomiVacuumMapCard): boolean {
     const busy = card.mapRefreshBusy;
     if (!busy) return false;
-    const camera = currentCameraState(card);
-    let outcome = cameraOutcome(busy, camera);
-    const now = Date.now();
-    if (!outcome && busy.downloadedAt !== undefined && now - busy.downloadedAt >= MAP_REFRESH_SETTLE_MS) {
-        outcome = !camera || camera.state === "unavailable" ? "failed" : "up_to_date";
+    const camera = currentCamera(card).state;
+    const expired = Date.now() - busy.since >= MAP_REFRESH_BUTTON_TIMEOUT_MS;
+    const seen = cameraOutcome(card, busy, camera);
+    if (seen?.outcome === "updated") {
+        // A new map always ends the press as "updated", whatever its answer said; it is said once
+        // the map is on screen (a hidden tab loads nothing, so the timeout says it instead).
+        if (!currentMapShown(card) && !expired) return true;
+        finishPress(card, busy, "updated");
+        return false;
     }
-    if (!outcome && now - busy.since >= MAP_REFRESH_BUTTON_TIMEOUT_MS) {
+    if (seen) {
+        // From v1.0.12 a failed download fails the press itself, with the extractor's reason: the
+        // failure the camera shows first waits for that answer.
+        if (busy.answersWhenDone && !busy.answered && !expired) return true;
+        finishPress(card, busy, seen.outcome, seen.reason);
+        return false;
+    }
+    if (busy.downloaded) {
+        finishPress(card, busy, "up_to_date");
+        return false;
+    }
+    if (expired) {
         // An extractor press that never answered is stuck; any other press may simply have changed nothing.
-        outcome = busy.answersWhenDone && !busy.answered ? "timed_out" : "no_new_map";
+        finishPress(card, busy, busy.answersWhenDone && !busy.answered ? "timed_out" : "no_new_map");
+        return false;
     }
-    // From v1.0.12 a failed download fails the press itself, with the extractor's reason: the
-    // failure the camera shows first waits for that answer.
-    if (!outcome || (outcome === "failed" && busy.answersWhenDone && !busy.answered)) return true;
-    endBusy(card, busy, outcome);
-    return false;
+    return true;
 }
 
 /** Re-checks a press after a delay with no new state to render. */
@@ -242,77 +331,154 @@ function checkLater(card: XiaomiVacuumMapCard, ms: number): void {
     }, ms);
 }
 
-/** The control's tap or key press. */
+/** Lets the frontend apply what came with the press's answer before the card decides from its state. */
+function nextTask(): Promise<void> {
+    return new Promise(resolve => window.setTimeout(resolve, 0));
+}
+
+/** Presses the button and follows the press to its outcome. */
 export async function activateMapRefreshButton(card: XiaomiVacuumMapCard): Promise<void> {
     const button = resolveMapRefreshButton(card);
     if (!button || button.kind === "unavailable" || isMapRefreshBusy(card)) return;
-    const camera = currentCameraState(card);
+    card.mapRefreshFeedback.dismiss();
+    const camera = currentCamera(card).state;
     const busy: MapRefreshBusy = {
+        entity: button.entity,
         signature: cameraSignature(camera),
         timestamps: downloadTimestamps(camera),
         since: Date.now(),
         answersWhenDone: answersWhenDone(card, button.entity),
         answered: false,
+        downloaded: false,
     };
     card.mapRefreshBusy = busy;
     card.requestUpdate();
     forwardHaptic("light");
     checkLater(card, MAP_REFRESH_BUTTON_TIMEOUT_MS);
     const domain = button.entity.split(".")[0];
-    const accepted = await callServiceReported(card, domain, "press", { entity_id: button.entity });
+    const failure = await callServiceForReason(card, domain, "press", { entity_id: button.entity });
+    const answeredAt = Date.now();
     if (card.mapRefreshBusy !== busy) return;
-    if (!accepted) {
-        // The failure notification, with Home Assistant's reason, is already on screen.
-        endBusy(card, busy);
+    // Home Assistant sends the camera's new state (and the button's) before the answer, but both can
+    // arrive in one websocket frame, and then this continuation runs before the card has them.
+    await nextTask();
+    if (card.mapRefreshBusy !== busy) return;
+    busy.answered = true;
+    if (failure !== undefined) {
+        finishPress(card, busy, "failed", failure);
+        card.requestUpdate();
         return;
     }
-    busy.answered = true;
-    if (busy.answersWhenDone && Date.now() - busy.since >= MAP_REFRESH_DEFERRED_PRESS_MS) {
-        busy.downloadedAt = Date.now();
-        checkLater(card, MAP_REFRESH_SETTLE_MS);
-    }
+    const deferred = busy.pressSeenAt !== undefined && answeredAt - busy.pressSeenAt < MAP_REFRESH_DEFERRED_ANSWER_MS;
+    busy.downloaded = busy.answersWhenDone && !deferred;
     if (!isMapRefreshBusy(card)) card.requestUpdate();
+}
+
+// ---------------------------------------------------------------------------------------------
+// The result on the control
+
+const OUTCOME_MESSAGES: Record<MapRefreshOutcome, Omit<FeedbackMessage, "reason">> = {
+    updated: { icon: "mdi:check", title: "map_refresh.updated", tone: "success" },
+    // Green means the map changed: an unchanged map keeps the control's own surface.
+    up_to_date: { icon: "mdi:check", title: "map_refresh.up_to_date", tone: "neutral" },
+    no_new_map: { icon: "mdi:information-outline", title: "map_refresh.no_new_map", tone: "neutral" },
+    failed: { icon: "mdi:alert-circle-outline", title: "map_refresh.failed", tone: "failure" },
+    timed_out: { icon: "mdi:timer-sand", title: "map_refresh.timed_out", tone: "neutral" },
+};
+
+function outcomeMessage(card: XiaomiVacuumMapCard, outcome: MapRefreshOutcome, reason?: string): FeedbackMessage {
+    const message = OUTCOME_MESSAGES[outcome];
+    return { ...message, title: card._localize(message.title), reason };
+}
+
+/** The result the control shows, while it shows it. */
+function currentResult(card: XiaomiVacuumMapCard): MapRefreshResult | undefined {
+    const result = card.mapRefreshResult;
+    return result && card.mapRefreshFeedback.message === result.message ? result : undefined;
+}
+
+/**
+ * A result that said nothing changed or nothing came yet, while the camera then shows a new map (a
+ * deferred or slow download that did come, or the extractor's own update): the map did change, so
+ * the control says so.
+ */
+function followCamera(card: XiaomiVacuumMapCard): void {
+    const result = currentResult(card);
+    if (!result || result.outcome === "updated" || result.outcome === "failed") return;
+    const camera = currentCamera(card).state;
+    if (!camera || camera.state === "unavailable" || cameraSignature(camera) === result.signature) return;
+    const message = outcomeMessage(card, "updated");
+    card.mapRefreshResult = { outcome: "updated", message, signature: cameraSignature(camera) };
+    card.mapRefreshFeedback.update(message);
+}
+
+/** A tap or key press: refreshes at rest; on a result, opens its reason or dismisses it. */
+function activate(card: XiaomiVacuumMapCard): void {
+    if (card.mapRefreshFeedback.activate()) return;
+    void activateMapRefreshButton(card);
 }
 
 /**
  * The control, in the map overlay to the left of the lock. It stays while the map is locked: the
  * lock stops panning and zooming, and a refresh does neither.
+ *
+ * At rest it is a round icon button. A press grows it to the left into a pill that says it is
+ * refreshing (with the run button's spinner), then what came of it: "Map updated" on the success
+ * colour, "Already up to date" on its own surface, a failure on the error colour with its reason
+ * one tap away. It shrinks back once that has been on screen long enough to read, or at a tap. The
+ * pill's name is the words it shows, and a polite live region says them to a screen reader
+ * (`control-feedback.ts`).
  */
 export function renderMapRefreshButton(card: XiaomiVacuumMapCard): TemplateResult | typeof nothing {
     card.mapRefreshButtonEntity = mapRefreshButtonEntity(card);
     const button = resolveMapRefreshButton(card, card.mapRefreshButtonEntity);
+    const feedback = card.mapRefreshFeedback;
     if (!button) {
         card.mapRefreshBusy = undefined;
+        feedback.reset();
         return nothing;
     }
-    const busy = button.kind === "ready" && isMapRefreshBusy(card);
-    const label = card._localize(
-        button.kind === "unavailable"
-            ? "map_refresh.unavailable"
-            : busy
-              ? "map_refresh.refreshing"
-              : "map_refresh.refresh",
-    );
-    const inert = button.kind === "unavailable";
-    const activate = (): void => void activateMapRefreshButton(card);
+    // A failed update makes the button unavailable together with the camera (both are entities of
+    // the extractor's coordinator): the press that is running, and how it ended, still show. Only
+    // the control at rest is greyed, as it cannot be pressed until the extractor is back.
+    const busy = isMapRefreshBusy(card);
+    if (!busy) followCamera(card);
+    const message: FeedbackMessage | undefined = busy
+        ? { tone: "busy", icon: "mdi:loading", title: card._localize("map_refresh.refreshing") }
+        : feedback.message;
+    const inert = button.kind === "unavailable" && !message;
+    const expanded = !busy && feedback.expanded;
+    const label = inert
+        ? card._localize("map_refresh.unavailable")
+        : ControlFeedback.spoken(message) || card._localize("map_refresh.refresh");
+    const classes = [
+        "standalone-icon-on-map",
+        "map-refresh-button",
+        inert ? "unavailable" : "",
+        feedbackClasses(message, expanded),
+        busy ? "busy" : "",
+        inert || busy ? "" : "clickable ripple",
+    ];
     return html`
         <div
-            class="standalone-icon-on-map map-refresh-button ${button.kind} ${busy ? "busy" : ""} ${
-                inert ? "" : "clickable ripple"
-            }"
+            class="${classes.filter(Boolean).join(" ")}"
+            style="${feedbackColours(card.shadowRoot?.querySelector("ha-card"), message?.tone ?? "rest")}"
             role="button"
             tabindex="${inert ? "-1" : "0"}"
             title="${label}"
             aria-label="${label}"
-            aria-disabled="${inert ? "true" : "false"}"
+            aria-disabled="${inert || busy ? "true" : "false"}"
             aria-busy="${busy ? "true" : "false"}"
-            @click="${activate}"
+            @click="${() => activate(card)}"
+            @pointerenter="${(e: PointerEvent) => feedback.pointerEnter(e)}"
+            @pointerleave="${(e: PointerEvent) => feedback.pointerLeave(e)}"
             @keydown="${(e: KeyboardEvent): void => {
                 if (e.key !== "Enter" && e.key !== " ") return;
                 e.preventDefault();
-                activate();
+                activate(card);
             }}">
-            <ha-icon class="map-refresh-icon" icon="mdi:refresh"></ha-icon>
+            ${renderFeedbackContent(message, "mdi:refresh", expanded)}
         </div>
+        ${renderFeedbackStatus(message)}
     `;
 }

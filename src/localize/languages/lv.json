@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "Atsvaidzināt karti",
         "refreshing": "Atsvaidzina karti…",
-        "unavailable": "Kartes atsvaidzināšana nav pieejama"
+        "unavailable": "Kartes atsvaidzināšana nav pieejama",
+        "camera_unavailable": "Kartes kamera nav pieejama.",
+        "download_failed": "Lejupielāde neizdevās; tiek saglabāta pēdējā karte."
     }
 }

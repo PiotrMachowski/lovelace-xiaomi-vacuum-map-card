@@ -220,9 +220,10 @@ async function sendSelection(
 /**
  * Calls a Home Assistant service and resolves to whether it was accepted. A rejection, or a
  * `callService` that throws before returning a promise, shows the failure toast and never rejects,
- * so no caller can drop the error on the floor. Every service call the card makes goes through it.
- * Home Assistant's own failure notification is turned off (`notifyOnError`), so a failure is
- * reported once, with Home Assistant's translated message when the error carries one.
+ * so no caller can drop the error on the floor. Every service call the card makes goes through it
+ * or through `callServiceForReason`. Home Assistant's own failure notification is turned off
+ * (`notifyOnError`), so a failure is reported once, with Home Assistant's translated message when
+ * the error carries one.
  */
 export async function callServiceReported(
     card: XiaomiVacuumMapCard,
@@ -231,14 +232,31 @@ export async function callServiceReported(
     serviceData?: Record<string, unknown>,
     target?: Record<string, unknown>,
 ): Promise<boolean> {
+    const failure = await callServiceForReason(card, domain, service, serviceData, target);
+    if (failure === undefined) return true;
+    card._showToast("popups.failed", "mdi:close", false, failure);
+    forwardHaptic("failure");
+    return false;
+}
+
+/**
+ * Calls a Home Assistant service for a control that reports its own outcome on itself. Resolves to
+ * undefined when the call was accepted, or to the reason it failed (Home Assistant's translated
+ * message when the error carries one); never rejects, and shows nothing.
+ */
+export async function callServiceForReason(
+    card: XiaomiVacuumMapCard,
+    domain: string,
+    service: string,
+    serviceData?: Record<string, unknown>,
+    target?: Record<string, unknown>,
+): Promise<string | undefined> {
     try {
         await (card.hass.callService as CallServiceWithNotify)(domain, service, serviceData, target, false);
-        return true;
+        return undefined;
     } catch (e) {
         console.error(`Service call ${domain}.${service} failed`, serviceData, e);
-        card._showToast("popups.failed", "mdi:close", false, await serviceErrorMessage(card, e));
-        forwardHaptic("failure");
-        return false;
+        return await serviceErrorMessage(card, e);
     }
 }
 

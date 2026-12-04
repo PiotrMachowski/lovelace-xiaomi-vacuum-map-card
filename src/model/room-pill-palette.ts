@@ -71,7 +71,7 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
 }
 
 /** `preferred` when it reads on `background`, otherwise black or white, whichever reads better. */
-function readableOn(background: Rgb, preferred: Rgb | undefined): Rgb {
+export function readableOn(background: Rgb, preferred: Rgb | undefined): Rgb {
     if (preferred && contrastRatio(preferred, background) >= WCAG_AA_TEXT_CONTRAST) return preferred;
     // One of black and white always reaches at least 4.58:1 on any colour.
     return contrastRatio(BLACK, background) >= contrastRatio(WHITE, background) ? BLACK : WHITE;
@@ -104,7 +104,7 @@ export interface RoomPillPalette {
  * otherwise the same hue darkened just enough. A white glyph on a vivid badge is the look the
  * vendor app goes for; deepening keeps that look without the unreadable light-blue badge.
  */
-function deepenForWhite(badge: Rgb): Rgb {
+export function deepenForWhite(badge: Rgb): Rgb {
     for (let factor = 1; factor >= 0; factor -= 0.01) {
         const shade = badge.map(channel => Math.round(channel * factor)) as Rgb;
         if (contrastRatio(WHITE, shade) >= WCAG_AA_TEXT_CONTRAST) return shade;

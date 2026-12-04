@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "Uppfæra kort",
         "refreshing": "Uppfæri kort…",
-        "unavailable": "Kortauppfærsla ekki tiltæk"
+        "unavailable": "Kortauppfærsla ekki tiltæk",
+        "camera_unavailable": "Kortamyndavélin er ekki tiltæk.",
+        "download_failed": "Niðurhal mistókst; síðasta kortið er geymt."
     }
 }

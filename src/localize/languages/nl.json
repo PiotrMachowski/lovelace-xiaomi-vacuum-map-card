@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "Kaart vernieuwen",
         "refreshing": "Kaart wordt vernieuwd…",
-        "unavailable": "Kaart vernieuwen niet beschikbaar"
+        "unavailable": "Kaart vernieuwen niet beschikbaar",
+        "camera_unavailable": "De kaartcamera is niet beschikbaar.",
+        "download_failed": "Het downloaden is mislukt; de laatste kaart blijft staan."
     }
 }

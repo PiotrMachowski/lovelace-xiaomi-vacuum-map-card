@@ -82,7 +82,8 @@ Its own card type, upstream-compatible YAML: [switching takes a minute](#coming-
 - **Light on your system.** The map image reloads when the camera changes, at most about every five
   seconds, and stops while the tab is in the background.
 - **Refresh the map from the card.** With Xiaomi Cloud Map Extractor, a refresh button on the map
-  downloads the map at once, so changes you made in the vendor app show while the robot is docked.
+  downloads the map at once, so changes you made in the vendor app show while the robot is docked;
+  the button itself says when it is done and whether the map changed.
   See [refreshing the map](docs/configuration.md#refreshing-the-map).
 - **Fits any theme.** Room labels stay readable on every colour, and a white map background can be
   made transparent for dark dashboards.

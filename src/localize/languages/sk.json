@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "Obnoviť mapu",
         "refreshing": "Obnovujem mapu…",
-        "unavailable": "Obnovenie mapy nie je dostupné"
+        "unavailable": "Obnovenie mapy nie je dostupné",
+        "camera_unavailable": "Kamera mapy nie je dostupná.",
+        "download_failed": "Stiahnutie zlyhalo; zostáva posledná mapa."
     }
 }

@@ -9,8 +9,10 @@ import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
  * hiding it changes the pixels inside its own box, it never covers the lock or the zoom group, and
  * it stays inside the map at phone and desktop widths, in both layouts, zoomed and rotated, and
  * while the map is locked. A disabled button (absent from `hass.entities` and `hass.states`, an
- * admin viewing) paints nothing beside the lock, exactly as `refresh_button: false`. No baselines
- * are taken.
+ * admin viewing) paints nothing beside the lock, exactly as `refresh_button: false`. A press grows
+ * the control into a pill that says it is refreshing and then how it went: each of those is painted
+ * in place, left of the lock and inside the map at every width, zoom and rotation, with words that
+ * read at 4.5:1 on its fill. No baselines are taken.
  */
 
 const CARD = "better-xiaomi-vacuum-map-card";
@@ -25,6 +27,7 @@ interface HarnessWindow {
             entities: Record<string, Record<string, unknown>>;
             states: Record<string, unknown>;
             callWS: (message: Record<string, unknown>) => Promise<unknown>;
+            callService: (...args: unknown[]) => Promise<unknown>;
         };
         mount: (config: XiaomiVacuumMapCardConfig) => Promise<boolean>;
         setZoom: (scale: number, anchor?: { x: number; y: number }) => Promise<unknown>;
@@ -237,3 +240,100 @@ test("a disabled button paints nothing beside the lock: no set-up control or hin
     expect(disabled.equals(hidden), "a disabled button paints exactly what refresh_button: false paints").toBe(true);
     expect(disabled.equals(ready), "the region would show the control if one were drawn").toBe(false);
 });
+
+/** The states a press passes through, as the control shows them. */
+const STATES = ["busy", "updated", "up_to_date", "failed", "failed+open"] as const;
+type PressState = (typeof STATES)[number];
+
+const MESSAGES: Record<Exclude<PressState, "busy" | "failed+open">, Record<string, string>> = {
+    updated: { tone: "success", icon: "mdi:check", title: "Map updated" },
+    up_to_date: { tone: "neutral", icon: "mdi:check", title: "Already up to date" },
+    failed: {
+        tone: "failure",
+        icon: "mdi:alert-circle-outline",
+        title: "Couldn't refresh the map",
+        reason: "The map could not be downloaded from the cloud because the vacuum is offline.",
+    },
+};
+
+/**
+ * Puts the control into a state. Busy is a real press whose answer never comes; a result goes
+ * through the card's feedback, held so the screenshots never race its way back to rest.
+ */
+async function showState(page: Page, state: PressState): Promise<void> {
+    if (state === "busy") {
+        await page.evaluate(() => {
+            (window as unknown as HarnessWindow).visualHarness.hass.callService = () => new Promise(() => undefined);
+        });
+        await page.locator(CARD).evaluate((card: Element) => {
+            (card.shadowRoot!.querySelector(".map-refresh-button") as HTMLElement).click();
+        });
+    } else {
+        const message = MESSAGES[state === "failed+open" ? "failed" : state];
+        await page.locator(CARD).evaluate(
+            (card: Element, input: { message: Record<string, string>; open: boolean }) => {
+                const feedback = (card as unknown as { mapRefreshFeedback: Record<string, unknown> })
+                    .mapRefreshFeedback as unknown as {
+                    durations: Record<string, number>;
+                    show(message: unknown): void;
+                    activate(): boolean;
+                };
+                feedback.durations = { result: 1e9, failure: 1e9, resume: 1e9 };
+                feedback.show(input.message);
+                if (input.open) feedback.activate();
+            },
+            { message, open: state === "failed+open" },
+        );
+    }
+    await expect
+        .poll(() => page.locator(CARD).evaluate((card: Element) => !!card.shadowRoot!.querySelector(".feedback-text")))
+        .toBe(true);
+    await page.waitForTimeout(300);
+}
+
+/** The contrast of the pill's words on its fill, from the colours the browser resolved. */
+async function wordsContrast(page: Page): Promise<number> {
+    return page.locator(CARD).evaluate((card: Element) => {
+        const control = card.shadowRoot!.querySelector(".map-refresh-button") as HTMLElement;
+        const words = control.querySelector(".feedback-title") as HTMLElement;
+        const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const luminance = (value: string) => {
+            const [r, g, b] = rgb(value).map(c => {
+                const v = c / 255;
+                return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const a = luminance(getComputedStyle(control).backgroundColor);
+        const b = luminance(getComputedStyle(words).color);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+}
+
+for (const state of STATES) {
+    for (const width of [320, 800]) {
+        test(`a press's ${state} state is painted beside the lock at ${width} px`, async ({ page }) => {
+            await mount(page, config(), { width });
+            await showState(page, state);
+            await expectPlacedBesideTheLock(page, `${state} at ${width} px`);
+            await expectPaintedInPlace(
+                page,
+                ".map-refresh-button .feedback-title",
+                `${state} at ${width} px, its words`,
+            );
+            expect(await wordsContrast(page), `${state} at ${width} px: words read at 4.5:1`).toBeGreaterThanOrEqual(
+                4.5,
+            );
+        });
+    }
+}
+
+for (const state of ["busy", "failed+open"] as const) {
+    test(`a press's ${state} state stays beside the lock on a zoomed, rotated map`, async ({ page }) => {
+        await mount(page, config({ map_rotation: 90 }));
+        await page.evaluate(() => (window as unknown as HarnessWindow).visualHarness.setZoom(2.5));
+        await page.waitForTimeout(400);
+        await showState(page, state);
+        await expectPlacedBesideTheLock(page, `${state}, zoom 2.5, rotation 90`);
+    });
+}

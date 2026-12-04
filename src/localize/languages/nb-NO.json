@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "Oppdater kart",
         "refreshing": "Oppdaterer kart…",
-        "unavailable": "Kartoppdatering utilgjengelig"
+        "unavailable": "Kartoppdatering utilgjengelig",
+        "camera_unavailable": "Kartkameraet er utilgjengelig.",
+        "download_failed": "Nedlastingen mislyktes; det siste kartet beholdes."
     }
 }

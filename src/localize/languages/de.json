@@ -297,6 +297,8 @@
         "up_to_date": "Die Karte ist bereits aktuell",
         "no_new_map": "Keine neue Karte erhalten",
         "failed": "Karte konnte nicht aktualisiert werden",
-        "timed_out": "Die Kartenaktualisierung dauert zu lange"
+        "timed_out": "Die Kartenaktualisierung dauert zu lange",
+        "camera_unavailable": "Die Kartenkamera ist nicht verfügbar.",
+        "download_failed": "Der Download ist fehlgeschlagen; die letzte Karte bleibt erhalten."
     }
 }

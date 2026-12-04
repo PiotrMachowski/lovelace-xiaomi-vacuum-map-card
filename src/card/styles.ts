@@ -11,6 +11,7 @@ import { DropdownMenu } from "../components/dropdown-menu";
 import { TilesWrapper } from "../components/tiles-wrapper";
 import { IconsWrapper } from "../components/icons-wrapper";
 import { PresetSelector } from "../components/preset-selector";
+import { controlFeedbackStyles } from "./control-feedback";
 import { livePathStyles } from "./live-path";
 
 /**
@@ -625,10 +626,36 @@ export const cardStyles = css`
         }
 
         /* The lock and, to its left, the map refresh control. Left to right in an RTL page too,
-           like the zoom group, so the lock keeps its corner. */
+           like the zoom group, so the lock keeps its corner. The row spans the map's top edge so
+           the refresh control's message can be capped against the map's width; only the controls
+           in it take pointer events, the map under the rest of the row stays usable. */
         .map-overlay-top-right {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
             display: flex;
             direction: ltr;
+            justify-content: flex-end;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+
+        .map-overlay-top-right > * {
+            pointer-events: auto;
+        }
+
+        .map-overlay-top-right > ha-icon {
+            flex: none;
+        }
+
+        /* The refresh control: a round icon button at rest. A press grows it to the left into a
+           pill that says what it does and then how it went (control-feedback.ts). It never takes
+           more of the map's width than what is left beside the lock, with a margin to the map's
+           edge; a long message wraps in it. */
+        .map-refresh-button {
+            flex: 0 1 auto;
+            max-width: min(320px, calc(100% - 66px));
         }
 
         .map-refresh-button.unavailable {
@@ -639,17 +666,6 @@ export const cardStyles = css`
         .map-refresh-button:focus-visible {
             outline: 2px solid var(--map-card-internal-primary-color);
             outline-offset: 1px;
-        }
-
-        .map-refresh-button.busy .map-refresh-icon {
-            animation: run-spin 1s linear infinite;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .map-refresh-button.busy .map-refresh-icon {
-                animation: none;
-                opacity: 0.6;
-            }
         }
 
         .map-zoom-icons {
@@ -797,4 +813,5 @@ export const cardStyles = css`
         ${TilesWrapper.styles}
         ${DropdownMenu.styles}
         ${ToastRenderer.styles}
+        ${controlFeedbackStyles}
     `;

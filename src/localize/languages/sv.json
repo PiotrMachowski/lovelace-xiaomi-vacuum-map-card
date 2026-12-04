@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "Uppdatera karta",
         "refreshing": "Uppdaterar karta…",
-        "unavailable": "Kartuppdatering inte tillgänglig"
+        "unavailable": "Kartuppdatering inte tillgänglig",
+        "camera_unavailable": "Kartkameran är inte tillgänglig.",
+        "download_failed": "Nedladdningen misslyckades; den senaste kartan behålls."
     }
 }

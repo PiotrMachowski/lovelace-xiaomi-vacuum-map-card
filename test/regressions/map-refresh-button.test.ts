@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { MAP_REFRESH_BUTTON_TIMEOUT_MS, MAP_REFRESH_SETTLE_MS } from "../../src/card/map-refresh-button";
-import type { CardHandle, MockEntityRegistryEntry, MockHass } from "../harness";
+import {
+    MAP_REFRESH_BUTTON_TIMEOUT_MS,
+    MAP_REFRESH_FAILURE_MS,
+    MAP_REFRESH_RESULT_MS,
+    MAP_REFRESH_RESUME_MS,
+} from "../../src/card/map-refresh-button";
+import type { CardHandle, HarnessClock, MockEntityRegistryEntry, MockHass } from "../harness";
 import {
     fixtureConfig,
     fixtureHass,
@@ -80,8 +85,10 @@ function makeHass(setup: Setup): MockHass {
     return hass;
 }
 
+let clock: HarnessClock;
+
 async function mount(setup: Setup = {}): Promise<CardHandle> {
-    useHarnessClock();
+    clock = useHarnessClock();
     const base = fixtureConfig(loadSyntheticFixture());
     const config: XiaomiVacuumMapCardConfig = {
         ...base,
@@ -97,13 +104,37 @@ async function mount(setup: Setup = {}): Promise<CardHandle> {
     return card;
 }
 
-/** A press that answers when the test says: the extractor's press answers once its download is done. */
-function deferredPress(hass: MockHass): { resolve: () => void } {
-    let resolve: () => void = () => undefined;
-    (hass.callService as ReturnType<typeof vi.fn>).mockImplementationOnce(
-        () => new Promise<void>(done => (resolve = done)),
-    );
-    return { resolve: () => resolve() };
+/**
+ * Home Assistant's press: it writes the button's state (the time it was pressed) and then calls the
+ * extractor, whose answer comes when the test says. The extractor's press answers once its download
+ * is done; a debounced press within 10 s of another refresh answers at once.
+ */
+function pressing(card: CardHandle): { answer: () => void; fail: (error: unknown) => void } {
+    let answer: () => void = () => undefined;
+    let fail: (error: unknown) => void = () => undefined;
+    (card.hass.callService as ReturnType<typeof vi.fn>).mockImplementationOnce(() => {
+        const next = withState(card.hass, BUTTON, {
+            state: new Date().toISOString(),
+            last_changed: new Date().toISOString(),
+            last_updated: new Date().toISOString(),
+        }).hass;
+        card.element.hass = next;
+        card.hass = next;
+        return new Promise<void>((ok, ko) => {
+            answer = () => ok();
+            fail = ko;
+        });
+    });
+    return { answer: () => answer(), fail: error => fail(error) };
+}
+
+/**
+ * A failed update, as Home Assistant shows it: the camera and the "Force map update" button are both
+ * entities of the extractor's coordinator, so both go `unavailable` until an update succeeds again.
+ */
+function coordinatorFailed(hass: MockHass): MockHass {
+    const failed = withState(hass, CAMERA, { state: "unavailable" }).hass;
+    return withState(failed, BUTTON, buttonState(BUTTON, "unavailable")).hass;
 }
 
 /** The camera as the extractor writes it after a download: when it tried, and when it last succeeded. */
@@ -122,21 +153,59 @@ function withExtractorTimestamps(hass: MockHass, attempt: string, success: strin
 const refreshControl = (card: CardHandle): HTMLElement | null =>
     card.shadowRoot.querySelector<HTMLElement>(".map-refresh-button");
 
+/** What the control shows: busy or not, its words (title and opened reason), its tone and what it says aloud. */
+function shown(card: CardHandle) {
+    const control = refreshControl(card)!;
+    return {
+        busy: control.getAttribute("aria-busy") === "true",
+        title: control.querySelector(".feedback-title")?.textContent?.trim() ?? "",
+        reason: control.querySelector(".feedback-reason")?.textContent?.trim() ?? "",
+        tone: [...control.classList].find(name => name.startsWith("feedback-tone-"))?.slice("feedback-tone-".length),
+        icon: control.querySelector(".feedback-icon")?.getAttribute("icon"),
+        label: control.getAttribute("aria-label"),
+        /** The small trailing chevron of a result with a reason: down while folded, up while open. */
+        trailing: control.querySelector(".feedback-trailing")?.getAttribute("icon"),
+        status: card.shadowRoot.querySelector(".feedback-status")?.textContent?.trim() ?? "",
+    };
+}
+
 async function tap(card: CardHandle): Promise<void> {
     refreshControl(card)!.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
     await settle(card.element, 0);
+}
+
+/**
+ * Lets an answered press finish: the card lets the frontend apply what came with the answer (one
+ * task) before it decides. One millisecond on the harness clock.
+ */
+async function afterAnswer(card: CardHandle): Promise<void> {
+    await settle(card.element, 1);
+}
+
+/**
+ * The control must never fall back to Home Assistant's notification (the snackbar at the bottom
+ * of the window): every outcome is on the control (maintainer, 2026-12-03).
+ */
+function watchNotifications(card: CardHandle): { toasts: () => number } {
+    const showToast = vi.spyOn(card.element, "_showToast");
+    let events = 0;
+    card.element.addEventListener("hass-notification", () => events++);
+    return { toasts: () => showToast.mock.calls.length + events };
 }
 
 function searchCalls(hass: MockHass): Record<string, unknown>[] {
     return hass.wsCalls.filter(call => call.type === "search/related").map(call => call.message);
 }
 
+const extractor = (config?: Partial<XiaomiVacuumMapCardConfig>): Setup => ({
+    registry: [extractorCamera(), forceUpdateButton()],
+    buttonStates: { [BUTTON]: "unknown" },
+    config,
+});
+
 describe("map refresh control: the extractor's force_update button", () => {
     it("is shown on the map and presses the button found on the camera's device", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
+        const card = await mount(extractor());
         const control = refreshControl(card);
         expect(control).not.toBeNull();
         // It sits in the map overlay with the lock, not in the controls below the map.
@@ -144,6 +213,8 @@ describe("map refresh control: the extractor's force_update button", () => {
         expect(control!.getAttribute("aria-label")).toBe("Refresh map");
         expect(control!.getAttribute("role")).toBe("button");
         expect(control!.getAttribute("aria-disabled")).toBe("false");
+        expect(shown(card).icon).toBe("mdi:refresh");
+        expect(shown(card).title).toBe("");
 
         await tap(card);
 
@@ -177,64 +248,78 @@ describe("map refresh control: the extractor's force_update button", () => {
     });
 
     it("stays on the map while the map is locked", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-            config: { map_locked: true },
-        });
+        const card = await mount(extractor({ map_locked: true }));
         const control = refreshControl(card)!;
         expect(control).not.toBeNull();
         expect(getComputedStyle(control).visibility).not.toBe("hidden");
         expect(control.closest(".map-zoom-icons")).toBeNull();
     });
 
-    // Maintainer report 2026-12-03 (v1.18.1 + extractor v1.0.11): a press of an unchanged map spun
-    // for 30 s and ended with nothing. The extractor's press returns once its download is done, and
-    // an unchanged map writes no camera state at all (`always_update=False`), so the card waited
-    // for a change that never came. The press's own answer is the end of the download.
+    // Maintainer verdict on v1.18.2 (2026-12-03): the outcome went to Home Assistant's snackbar, the
+    // control only spun its icon, and "up to date" came a second after the answer. The control now
+    // says everything on itself, at once.
 
-    it("ends when a slow press returns with the map unchanged, and says it is up to date", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        const press = deferredPress(card.hass);
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("says it is refreshing on the control itself, and ignores taps meanwhile", async () => {
+        const card = await mount(extractor());
+        const notifications = watchNotifications(card);
+        pressing(card);
         await tap(card);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        expect(refreshControl(card)!.classList.contains("busy")).toBe(true);
-
-        // A repeated tap while it downloads presses nothing.
+        expect(shown(card)).toMatchObject({
+            busy: true,
+            title: "Refreshing map…",
+            icon: "mdi:loading",
+            tone: "busy",
+            label: "Refreshing map…",
+            status: "Refreshing map…",
+        });
+        expect(refreshControl(card)!.getAttribute("aria-disabled")).toBe("true");
         await tap(card);
         expect(card.hass.callService).toHaveBeenCalledTimes(1);
-
-        // The extractor downloads (a few seconds) and finds the same map: no state is written.
-        await settle(card.element, 2_500);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        press.resolve();
-        // The frontend gets a moment for a state written just before the answer.
-        await settle(card.element, MAP_REFRESH_SETTLE_MS - 100);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        await settle(card.element, 200);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.up_to_date", "mdi:check", true);
-
-        await tap(card);
-        expect(card.hass.callService).toHaveBeenCalledTimes(2);
+        expect(notifications.toasts()).toBe(0);
     });
 
-    it("ends with 'map updated' when the camera reports the new map, ignoring an access-token rotation", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
+    it("says 'Already up to date' on the control as soon as a download that changed nothing answers", async () => {
+        const card = await mount(extractor());
+        const notifications = watchNotifications(card);
+        const press = pressing(card);
+        await tap(card);
+        // The extractor downloads (a few seconds) and finds the same map: no camera state is written.
+        await settle(card.element, 2_500);
+        expect(shown(card).busy).toBe(true);
+        press.answer();
+        await afterAnswer(card);
+        expect(shown(card)).toMatchObject({
+            busy: false,
+            title: "Already up to date",
+            icon: "mdi:check",
+            // Green means the map changed; an unchanged map keeps the control's own surface.
+            tone: "neutral",
+            label: "Already up to date",
+            status: "Already up to date",
         });
-        const press = deferredPress(card.hass);
-        const showToast = vi.spyOn(card.element, "_showToast");
+        expect(notifications.toasts()).toBe(0);
+    });
+
+    it("says 'Already up to date' after a download that took under a second, not after a 20 s wait", async () => {
+        // Users' logs: a forced download takes 0.6 to 4 s. v1.18.2 took any answer under 1 s for a
+        // deferred press and spun until its 20 s timeout, then said no new map arrived.
+        const card = await mount(extractor());
+        const press = pressing(card);
+        await tap(card);
+        await settle(card.element, 600);
+        press.answer();
+        await afterAnswer(card);
+        expect(shown(card)).toMatchObject({ busy: false, title: "Already up to date" });
+    });
+
+    it("says 'Map updated' once the new map is on screen, ignoring an access-token rotation", async () => {
+        const card = await mount(extractor());
+        const notifications = watchNotifications(card);
+        const press = pressing(card);
         await tap(card);
 
         // Home Assistant rotates the camera's access token every few minutes: a new picture URL and
-        // last_updated, but no new map. That must not end the spinner.
+        // last_updated, but no new map. That must not end the press.
         const camera = card.hass.states[CAMERA];
         const rotated = withState(card.hass, CAMERA, {
             attributes: {
@@ -245,152 +330,188 @@ describe("map refresh control: the extractor's force_update button", () => {
             last_updated: "2026-11-01T10:00:02.000Z",
         }).hass;
         await card.updateHass(rotated);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        await card.fireMapLoad();
+        expect(shown(card).busy).toBe(true);
 
         // The download: the extractor writes the new map with both timestamps, then answers.
         // Both are `datetime.now()` a few ms apart, without a zone: the attempt is set last.
         await card.updateHass(
             withExtractorTimestamps(rotated, "2026-11-01T10:00:04.106481", "2026-11-01T10:00:04.101207"),
         );
-        press.resolve();
-        await settle(card.element, 0);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
+        press.answer();
+        await afterAnswer(card);
+        // The new snapshot is still loading: the old map is on screen, so it is not "updated" yet.
+        expect(shown(card)).toMatchObject({ busy: true, title: "Refreshing map…" });
+        await card.fireMapLoad();
+        expect(shown(card)).toMatchObject({
+            busy: false,
+            title: "Map updated",
+            icon: "mdi:check",
+            tone: "success",
+            status: "Map updated",
+        });
+        expect(notifications.toasts()).toBe(0);
     });
 
-    it("says it failed when the download did not succeed", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
+    it("says why it failed when the download did not succeed, behind a tap, and stays while open", async () => {
+        const card = await mount(extractor());
         const before = withExtractorTimestamps(card.hass, "2026-11-01T09:00:00.000400", "2026-11-01T09:00:00.000100");
         await card.updateHass(before);
-        const press = deferredPress(card.hass);
-        const showToast = vi.spyOn(card.element, "_showToast");
+        const notifications = watchNotifications(card);
+        const press = pressing(card);
         await tap(card);
         await settle(card.element, 1_500);
         // A download error the extractor keeps the old map for: the attempt moves, the success does
         // not. The success it reports is newer than the one the card saw: an hourly check in between
         // found the same map and wrote no state, so only its success time travelled with this state.
         await card.updateHass(
-            withExtractorTimestamps(before, "2026-11-01T10:00:02.512000", "2026-11-01T09:45:00.104000"),
+            withExtractorTimestamps(card.hass, "2026-11-01T10:00:02.512000", "2026-11-01T09:45:00.104000"),
         );
-        press.resolve();
-        await settle(card.element, 0);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.failed", "mdi:alert", false);
+        press.answer();
+        await afterAnswer(card);
+        const reason = "The download failed; the last map is kept.";
+        expect(shown(card)).toMatchObject({
+            busy: false,
+            title: "Couldn't refresh the map",
+            icon: "mdi:alert-circle-outline",
+            tone: "failure",
+            // Collapsed, the reason is one tap away; a screen reader hears it at once.
+            reason: "",
+            trailing: "mdi:chevron-down",
+            label: `Couldn't refresh the map: ${reason}`,
+            status: `Couldn't refresh the map: ${reason}`,
+        });
+
+        // The first tap opens the reason, presses nothing, and the result stays while it is open.
+        await tap(card);
+        expect(shown(card)).toMatchObject({ reason, trailing: "mdi:chevron-up" });
+        await settle(card.element, 30_000);
+        expect(shown(card).reason).toBe(reason);
+        // The next tap takes it away; still nothing pressed.
+        await tap(card);
+        expect(shown(card)).toMatchObject({ title: "", icon: "mdi:refresh", tone: "rest", label: "Refresh map" });
+        expect(card.hass.callService).toHaveBeenCalledTimes(1);
+        expect(notifications.toasts()).toBe(0);
     });
 
-    it("says it failed when the camera became unavailable", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        const press = deferredPress(card.hass);
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("says the camera is unavailable when the update failed (no reason from the extractor)", async () => {
+        const card = await mount(extractor());
+        const press = pressing(card);
         await tap(card);
         await settle(card.element, 1_500);
-        await card.updateHass(withState(card.hass, CAMERA, { state: "unavailable" }).hass);
-        press.resolve();
-        await settle(card.element, MAP_REFRESH_SETTLE_MS);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.failed", "mdi:alert", false);
+        await card.updateHass(coordinatorFailed(card.hass));
+        // The button went unavailable with the camera; the press is still running.
+        expect(shown(card)).toMatchObject({ busy: true, title: "Refreshing map…" });
+        press.answer();
+        await afterAnswer(card);
+        expect(shown(card)).toMatchObject({
+            title: "Couldn't refresh the map",
+            tone: "failure",
+            label: "Couldn't refresh the map: The map camera is unavailable.",
+        });
+        // Not greyed: it is a message, and it can be opened and dismissed.
+        expect(refreshControl(card)!.classList.contains("unavailable")).toBe(false);
+        expect(refreshControl(card)!.getAttribute("aria-disabled")).toBe("false");
+        // Its reason opens although the button cannot be pressed now, and nothing is pressed.
+        await tap(card);
+        expect(shown(card).reason).toBe("The map camera is unavailable.");
+        await tap(card);
+        expect(card.hass.callService).toHaveBeenCalledTimes(1);
+        // Back at rest, the control is greyed until the extractor is back.
+        const control = refreshControl(card)!;
+        expect(control.classList.contains("unavailable")).toBe(true);
+        expect(control.getAttribute("aria-label")).toBe("Map refresh unavailable");
     });
 
-    it("shows only the extractor's reason when the press fails after the camera did (v1.0.12)", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        let reject: (error: unknown) => void = () => undefined;
-        (card.hass.callService as ReturnType<typeof vi.fn>).mockImplementationOnce(
-            () => new Promise<void>((_, fail) => (reject = fail)),
-        );
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("keeps a failure on screen for its full time while the button is unavailable", async () => {
+        const card = await mount(extractor());
+        const press = pressing(card);
         await tap(card);
         await settle(card.element, 1_500);
-        // The failed update reaches the card before the press's answer.
-        await card.updateHass(withState(card.hass, CAMERA, { state: "unavailable" }).hass);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        reject({ code: "home_assistant_error", message: "The map could not be downloaded from the cloud" });
-        await settle(card.element, MAP_REFRESH_SETTLE_MS);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith(
-            "popups.failed",
-            "mdi:close",
-            false,
-            "The map could not be downloaded from the cloud",
-        );
+        await card.updateHass(coordinatorFailed(card.hass));
+        press.answer();
+        await afterAnswer(card);
+        await settle(card.element, MAP_REFRESH_FAILURE_MS - 100);
+        expect(shown(card).tone).toBe("failure");
+        await settle(card.element, 200);
+        expect(shown(card)).toMatchObject({ tone: "rest", label: "Map refresh unavailable" });
     });
 
-    it("waits for the deferred download when the press answers at once, and claims nothing it did not see", async () => {
-        // A press within 10 s of another refresh: Home Assistant's debouncer defers the download and
-        // the press answers before it ran. Answering this fast is no proof of an unchanged map.
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("shows the extractor's own reason when the press fails after the camera did (v1.0.12)", async () => {
+        const card = await mount(extractor());
+        const notifications = watchNotifications(card);
+        const press = pressing(card);
         await tap(card);
-        await settle(card.element, MAP_REFRESH_SETTLE_MS + 500);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        expect(showToast).not.toHaveBeenCalled();
+        await settle(card.element, 1_500);
+        // The failed update reaches the card before the press's answer: it waits for the reason.
+        await card.updateHass(coordinatorFailed(card.hass));
+        expect(shown(card).busy).toBe(true);
+        press.fail({ code: "home_assistant_error", message: "The map could not be downloaded from the cloud" });
+        await afterAnswer(card);
+        expect(shown(card)).toMatchObject({
+            busy: false,
+            tone: "failure",
+            label: "Couldn't refresh the map: The map could not be downloaded from the cloud",
+        });
+        await tap(card);
+        expect(shown(card).reason).toBe("The map could not be downloaded from the cloud");
+        expect(notifications.toasts()).toBe(0);
+    });
+
+    it("shows Home Assistant's reason on the control when it rejects the press", async () => {
+        const card = await mount(extractor());
+        const notifications = watchNotifications(card);
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
+        await tap(card);
+        await afterAnswer(card);
+        expect(shown(card)).toMatchObject({ busy: false, tone: "failure", label: "Couldn't refresh the map: boom" });
+        expect(notifications.toasts()).toBe(0);
+    });
+
+    it("waits for a deferred download when the press answers with its own button state, and says what it brings", async () => {
+        // A debounced press (the upstream extractor, or this one before v1.0.12) within 10 s of
+        // another refresh: Home Assistant writes the button's state and the press answers at once,
+        // before any download. That answer proves nothing, so the card keeps waiting for the camera.
+        const card = await mount(extractor());
+        const press = pressing(card);
+        await tap(card);
+        press.answer();
+        await afterAnswer(card);
+        await settle(card.element, 1_500);
+        expect(shown(card)).toMatchObject({ busy: true, title: "Refreshing map…" });
 
         // The deferred download brings a new map.
         await card.updateHass(withExtractorTimestamps(card.hass, "2026-11-01T10:00:08", "2026-11-01T10:00:08"));
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
+        await card.fireMapLoad();
+        expect(shown(card)).toMatchObject({ busy: false, title: "Map updated", tone: "success" });
     });
 
-    it("says no new map came when a quick press brings no change before the timeout", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("says no new map came yet when a deferred press brings no change before the timeout", async () => {
+        const card = await mount(extractor());
+        const press = pressing(card);
         await tap(card);
-        await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS - 100);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
-        await settle(card.element, 200);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.no_new_map", "mdi:information-outline", true);
+        press.answer();
+        await afterAnswer(card);
+        await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS - 200);
+        expect(shown(card).busy).toBe(true);
+        await settle(card.element, 300);
+        expect(shown(card)).toMatchObject({ busy: false, title: "No new map yet", tone: "neutral" });
+
+        // If the deferred download then does bring a new map, the control says so.
+        await card.updateHass(withExtractorTimestamps(card.hass, "2026-11-01T10:00:21", "2026-11-01T10:00:21"));
+        expect(shown(card)).toMatchObject({ title: "Map updated", tone: "success" });
     });
 
-    it("says the refresh is taking too long when the press does not answer in time", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        const press = deferredPress(card.hass);
-        const showToast = vi.spyOn(card.element, "_showToast");
+    it("says the refresh is taking long when the press does not answer in time", async () => {
+        const card = await mount(extractor());
+        const press = pressing(card);
         await tap(card);
         await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS + 100);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(showToast).toHaveBeenCalledWith("map_refresh.timed_out", "mdi:timer-sand", false);
-        // A late answer says nothing more.
-        press.resolve();
-        await settle(card.element, MAP_REFRESH_SETTLE_MS * 2);
-        expect(showToast).toHaveBeenCalledTimes(1);
-    });
-
-    it("stops spinning and reports a press Home Assistant rejected", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
-        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
-        const showToast = vi.spyOn(card.element, "_showToast");
-        await tap(card);
-        await settle(card.element);
-        expect(showToast).toHaveBeenCalledWith("popups.failed", "mdi:close", false, "boom");
-        expect(showToast).toHaveBeenCalledTimes(1);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
+        expect(shown(card)).toMatchObject({ busy: false, title: "Refresh is taking long", icon: "mdi:timer-sand" });
+        // A late answer that brought nothing says nothing more.
+        press.answer();
+        await afterAnswer(card);
+        expect(shown(card).title).toBe("Refresh is taking long");
     });
 
     it("is greyed and inert while the button is unavailable, and comes back with it", async () => {
@@ -410,14 +531,21 @@ describe("map refresh control: the extractor's force_update button", () => {
         expect(refreshControl(card)!.getAttribute("aria-disabled")).toBe("false");
     });
 
-    it("can be pressed with the keyboard", async () => {
-        const card = await mount({
-            registry: [extractorCamera(), forceUpdateButton()],
-            buttonStates: { [BUTTON]: "unknown" },
-        });
+    it("can be pressed, opened and dismissed with the keyboard", async () => {
+        const card = await mount(extractor());
         expect(refreshControl(card)!.getAttribute("tabindex")).toBe("0");
-        refreshControl(card)!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-        await settle(card.element, 0);
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
+        const key = async (name: string): Promise<void> => {
+            refreshControl(card)!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+            await afterAnswer(card);
+        };
+        await key("Enter");
+        expect(card.hass.callService).toHaveBeenCalledTimes(1);
+        expect(shown(card).tone).toBe("failure");
+        await key(" ");
+        expect(shown(card).reason).toBe("boom");
+        await key("Enter");
+        expect(shown(card).tone).toBe("rest");
         expect(card.hass.callService).toHaveBeenCalledTimes(1);
     });
 
@@ -428,6 +556,128 @@ describe("map refresh control: the extractor's force_update button", () => {
             mapSource: { camera: CAMERA, refresh_button: false },
         });
         expect(refreshControl(card)).toBeNull();
+    });
+});
+
+describe("map refresh control: how long a result stays", () => {
+    async function upToDate(): Promise<CardHandle> {
+        const card = await mount(extractor());
+        const press = pressing(card);
+        await tap(card);
+        await settle(card.element, 1_200);
+        press.answer();
+        await afterAnswer(card);
+        expect(shown(card).title).toBe("Already up to date");
+        return card;
+    }
+
+    it("returns to rest after a result has been on screen long enough to read", async () => {
+        const card = await upToDate();
+        await settle(card.element, MAP_REFRESH_RESULT_MS - 100);
+        expect(shown(card).title).toBe("Already up to date");
+        await settle(card.element, 200);
+        expect(shown(card)).toMatchObject({ title: "", tone: "rest", label: "Refresh map", status: "" });
+    });
+
+    it("dismisses a result at a tap without starting another download", async () => {
+        const card = await upToDate();
+        await tap(card);
+        expect(shown(card).tone).toBe("rest");
+        expect(card.hass.callService).toHaveBeenCalledTimes(1);
+        // At rest, the next tap refreshes again.
+        await tap(card);
+        expect(card.hass.callService).toHaveBeenCalledTimes(2);
+    });
+
+    it("holds a result while a mouse rests on it", async () => {
+        const card = await upToDate();
+        const control = refreshControl(card)!;
+        // The mouse comes when the result has almost run out.
+        await settle(card.element, MAP_REFRESH_RESULT_MS - 500);
+        control.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+        await settle(card.element, MAP_REFRESH_RESULT_MS * 3);
+        expect(shown(card).title).toBe("Already up to date");
+        control.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+        // Once it leaves, the result still stays long enough to finish reading it.
+        await settle(card.element, MAP_REFRESH_RESUME_MS - 100);
+        expect(shown(card).title).toBe("Already up to date");
+        await settle(card.element, 200);
+        expect(shown(card).tone).toBe("rest");
+    });
+
+    it("keeps a result's time when a mouse that never rested on it leaves", async () => {
+        // A pointer that entered before the result was drawn, or slid off the pill as it grew, sends a
+        // leave with no enter for this result: it must not cut a 10 s failure down to the resume time.
+        const card = await mount(extractor());
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
+        await tap(card);
+        await afterAnswer(card);
+        expect(shown(card).tone).toBe("failure");
+        refreshControl(card)!.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+        await settle(card.element, MAP_REFRESH_FAILURE_MS - 100);
+        expect(shown(card).tone).toBe("failure");
+        await settle(card.element, 200);
+        expect(shown(card).tone).toBe("rest");
+    });
+
+    it("holds a result that appears under a resting mouse, and keeps what was left of it", async () => {
+        const card = await mount(extractor());
+        const control = refreshControl(card)!;
+        // The mouse rests on the control from the tap on: the result that comes is held at once.
+        control.dispatchEvent(new PointerEvent("pointerenter", { pointerType: "mouse" }));
+        const press = pressing(card);
+        await tap(card);
+        await settle(card.element, 1_200);
+        press.answer();
+        await afterAnswer(card);
+        await settle(card.element, MAP_REFRESH_RESULT_MS * 3);
+        expect(shown(card).title).toBe("Already up to date");
+        control.dispatchEvent(new PointerEvent("pointerleave", { pointerType: "mouse" }));
+        // Held from its start, it still had its full time when the mouse left.
+        await settle(card.element, MAP_REFRESH_RESULT_MS - 100);
+        expect(shown(card).title).toBe("Already up to date");
+        await settle(card.element, 200);
+        expect(shown(card).tone).toBe("rest");
+    });
+
+    it("stops counting while the tab is hidden, and goes on with what was left once it is shown", async () => {
+        const card = await mount(extractor());
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
+        await tap(card);
+        await afterAnswer(card);
+        await settle(card.element, 4_000);
+        // The user switches to another tab with the failure on screen, and comes back much later.
+        await clock.setDocumentHidden(true);
+        await settle(card.element, 15_000);
+        await clock.setDocumentHidden(false);
+        expect(shown(card).tone).toBe("failure");
+        await settle(card.element, MAP_REFRESH_FAILURE_MS - 4_000 - 100);
+        expect(shown(card).tone).toBe("failure");
+        await settle(card.element, 200);
+        expect(shown(card).tone).toBe("rest");
+    });
+
+    it("keeps a failure longer, and a result that came in a hidden tab until the tab is shown", async () => {
+        const card = await mount(extractor());
+        (card.hass.callService as ReturnType<typeof vi.fn>).mockRejectedValueOnce({ code: "x", message: "boom" });
+        await tap(card);
+        await afterAnswer(card);
+        await settle(card.element, MAP_REFRESH_FAILURE_MS - 100);
+        expect(shown(card).tone).toBe("failure");
+        await settle(card.element, 200);
+        expect(shown(card).tone).toBe("rest");
+
+        await clock.setDocumentHidden(true);
+        const press = pressing(card);
+        await tap(card);
+        await settle(card.element, 1_200);
+        press.answer();
+        await afterAnswer(card);
+        await settle(card.element, MAP_REFRESH_RESULT_MS * 5);
+        expect(shown(card).title).toBe("Already up to date");
+        await clock.setDocumentHidden(false);
+        await settle(card.element, MAP_REFRESH_RESULT_MS + 100);
+        expect(shown(card).tone).toBe("rest");
     });
 });
 
@@ -515,20 +765,21 @@ describe("map refresh control: refresh_button.entity", () => {
             buttonStates: { "input_button.refresh_map": "unknown" },
             mapSource: { camera: CAMERA, refresh_button: { entity: "input_button.refresh_map" } },
         });
-        const showToast = vi.spyOn(card.element, "_showToast");
+        const notifications = watchNotifications(card);
         await tap(card);
         await settle(card.element, 5_000);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("true");
+        expect(shown(card)).toMatchObject({ busy: true, title: "Refreshing map…" });
         await card.updateHass(
             withState(card.hass, CAMERA, { attributes: { ...card.hass.states[CAMERA].attributes, version: 2 } }).hass,
         );
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenCalledWith("map_refresh.updated", "mdi:check", true);
+        await card.fireMapLoad();
+        expect(shown(card)).toMatchObject({ busy: false, title: "Map updated" });
 
         await tap(card);
+        await tap(card);
         await settle(card.element, MAP_REFRESH_BUTTON_TIMEOUT_MS + 100);
-        expect(refreshControl(card)!.getAttribute("aria-busy")).toBe("false");
-        expect(showToast).toHaveBeenLastCalledWith("map_refresh.no_new_map", "mdi:information-outline", true);
+        expect(shown(card)).toMatchObject({ busy: false, title: "No new map yet", icon: "mdi:information-outline" });
+        expect(notifications.toasts()).toBe(0);
     });
 
     it("takes precedence over the discovered extractor button", async () => {

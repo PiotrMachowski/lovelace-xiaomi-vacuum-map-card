@@ -288,6 +288,8 @@
         "up_to_date": "Mapa jest już aktualna",
         "no_new_map": "Nie przyszła nowa mapa",
         "failed": "Nie udało się odświeżyć mapy",
-        "timed_out": "Odświeżanie mapy trwa zbyt długo"
+        "timed_out": "Odświeżanie mapy trwa zbyt długo",
+        "camera_unavailable": "Kamera mapy jest niedostępna.",
+        "download_failed": "Pobieranie nie powiodło się; zostaje ostatnia mapa."
     }
 }

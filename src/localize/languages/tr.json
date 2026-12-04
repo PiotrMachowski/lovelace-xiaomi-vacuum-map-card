@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "Haritayı yenile",
         "refreshing": "Harita yenileniyor…",
-        "unavailable": "Harita yenileme kullanılamıyor"
+        "unavailable": "Harita yenileme kullanılamıyor",
+        "camera_unavailable": "Harita kamerası kullanılamıyor.",
+        "download_failed": "İndirme başarısız oldu; son harita korunuyor."
     }
 }

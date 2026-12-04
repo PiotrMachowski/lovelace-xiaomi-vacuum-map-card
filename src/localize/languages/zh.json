@@ -233,6 +233,8 @@
     "map_refresh": {
         "refresh": "刷新地图",
         "refreshing": "正在刷新地图…",
-        "unavailable": "地图刷新不可用"
+        "unavailable": "地图刷新不可用",
+        "camera_unavailable": "地图摄像头不可用。",
+        "download_failed": "下载失败，保留上一张地图。"
     }
 }

@@ -349,9 +349,11 @@
         "refreshing": "Refreshing map…",
         "unavailable": "Map refresh unavailable",
         "updated": "Map updated",
-        "up_to_date": "The map is already up to date",
-        "no_new_map": "No new map arrived",
-        "failed": "Could not refresh the map",
-        "timed_out": "The map refresh is taking too long"
+        "up_to_date": "Already up to date",
+        "no_new_map": "No new map yet",
+        "failed": "Couldn't refresh the map",
+        "timed_out": "Refresh is taking long",
+        "camera_unavailable": "The map camera is unavailable.",
+        "download_failed": "The download failed; the last map is kept."
     }
 }

@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "Päivitä kartta",
         "refreshing": "Päivitetään karttaa…",
-        "unavailable": "Kartan päivitys ei käytettävissä"
+        "unavailable": "Kartan päivitys ei käytettävissä",
+        "camera_unavailable": "Kartan kamera ei ole käytettävissä.",
+        "download_failed": "Lataus epäonnistui; viimeisin kartta säilytetään."
     }
 }

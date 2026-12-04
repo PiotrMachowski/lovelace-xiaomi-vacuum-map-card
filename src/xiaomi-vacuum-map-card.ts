@@ -1,5 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { mapRefreshButtonChanged, MapRefreshBusy, renderMapRefreshButton } from "./card/map-refresh-button";
+import {
+    createMapRefreshFeedback,
+    mapRefreshButtonChanged,
+    MapRefreshBusy,
+    MapRefreshResult,
+    renderMapRefreshButton,
+} from "./card/map-refresh-button";
 import { CSSResultGroup, html, LitElement, nothing, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, query, queryAll, state } from "lit/decorators.js";
 import { forwardHaptic, LovelaceCardEditor } from "custom-card-helpers";
@@ -195,6 +201,10 @@ export class XiaomiVacuumMapCard extends LitElement {
     watchedEntities: string[] = [];
     /** A map refresh press waiting for its map (`map_source.refresh_button`). */
     mapRefreshBusy?: MapRefreshBusy;
+    /** How the last map refresh ended, while the control shows it. */
+    mapRefreshResult?: MapRefreshResult;
+    /** The refresh control's result on screen and its way back to rest. */
+    readonly mapRefreshFeedback = createMapRefreshFeedback(this);
     /** The entity the drawn map refresh control presses or sets up; its state changes render. */
     mapRefreshButtonEntity?: string;
     selectedManualRectangles: ManualRectangle[] = [];
@@ -456,6 +466,8 @@ export class XiaomiVacuumMapCard extends LitElement {
         window.removeEventListener("pagehide", this._flushMapView);
         disconnectActiveRun(this);
         detachAreaMapping(this);
+        // Its timer would outlive the card; a re-attached card starts with the control at rest.
+        this.mapRefreshFeedback.reset();
         this.mapResizeObserver?.disconnect();
         this.mapResizeObserver = undefined;
         this.observedMapCanvas = undefined;
@@ -620,6 +632,8 @@ export class XiaomiVacuumMapCard extends LitElement {
                         // `image` source keeps the same src across a detach, so this load is the
                         // only one the card will get: remember it and replay it on re-attach.
                         mapImageSettled(this);
+                        // A refresh that brought a new map says so once the map is on screen.
+                        if (this.mapRefreshBusy) this.requestUpdate();
                         if (!this.connected) {
                             this.mapImageLoadedWhileDetached = true;
                             return;
@@ -631,7 +645,11 @@ export class XiaomiVacuumMapCard extends LitElement {
                         this._restoreMapView();
                         placeDefaultRectangle(this);
                     }}"
-                    @error="${() => mapImageSettled(this)}" />
+                    @error="${() => {
+                        mapImageSettled(this);
+                        // A refresh that brought a new map says so once the map is on screen.
+                        if (this.mapRefreshBusy) this.requestUpdate();
+                    }}" />
                 <div
                     id="map-image-overlay"
                     @pointerdown="${this.mapTapGuard.pointerDown}"
@@ -673,7 +691,7 @@ export class XiaomiVacuumMapCard extends LitElement {
                     ${mapZoomerContent}
                 </better-pinch-zoom>
                 <div id="map-zoomer-overlay">
-                    <div class="map-overlay-top-right" style="right: 0; top: 0; position: absolute;">
+                    <div class="map-overlay-top-right">
                         ${renderMapRefreshButton(this)}
                         <ha-icon
                             icon="${this.mapLocked ? "mdi:lock" : "mdi:lock-open"}"
@@ -874,7 +892,10 @@ export class XiaomiVacuumMapCard extends LitElement {
         return Promise.all([iconsPromise, tilesPromise]);
     }
 
-    readonly _handleVisibilityChange = (): void => handleVisibilityChange(this);
+    readonly _handleVisibilityChange = (): void => {
+        handleVisibilityChange(this);
+        this.mapRefreshFeedback.visibilityChanged();
+    };
     readonly _handleActiveRoomRunChanged = (event: Event): void => handleActiveRoomRunChanged(this, event);
     readonly _handleActiveRoomRunStorage = (event: StorageEvent): void => handleActiveRoomRunStorage(this, event);
 

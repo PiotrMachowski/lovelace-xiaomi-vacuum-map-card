@@ -226,6 +226,8 @@
     "map_refresh": {
         "refresh": "Opdater kort",
         "refreshing": "Opdaterer kort…",
-        "unavailable": "Kortopdatering ikke tilgængelig"
+        "unavailable": "Kortopdatering ikke tilgængelig",
+        "camera_unavailable": "Kortkameraet er ikke tilgængeligt.",
+        "download_failed": "Download mislykkedes; det seneste kort bevares."
     }
 }

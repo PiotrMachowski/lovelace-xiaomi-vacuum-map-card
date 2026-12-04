@@ -354,18 +354,30 @@ Cameras differ in what they publish: Xiaomi Cloud Map Extractor and Dreame repor
 
 Map extractors skip downloading the map while the vacuum is docked, so a change you made in the
 vendor app (renamed, split or merged rooms, new no-go zones) only showed up after the next cleaning.
-The refresh control on the map, to the left of the lock, downloads the map at once. It spins while
-the extractor downloads (usually a few seconds), then a short notification says how it went: **Map
-updated**, **The map is already up to date**, or **Could not refresh the map**. Pressed again
-within 10 seconds of a download, the extractor runs it a few seconds later; the control keeps
-spinning until that download and says **No new map arrived** when it brought none. After 20 seconds
-without an answer it stops and says **The map refresh is taking too long**. It stays available
-while the map is locked.
+The refresh control on the map, to the left of the lock, downloads the map at once. When you tap
+it, it grows into a pill that says **Refreshing map…** while the extractor downloads (usually a
+second or two). Then the pill itself says how it went, the moment the extractor answers:
+
+- **Map updated** (green), once the new map is on screen;
+- **Already up to date**, when the download brought the same map;
+- **Couldn't refresh the map** (red), with a small arrow: tap the pill to read why, for example
+  that the map camera is unavailable or the extractor's own reason;
+- **No new map yet**, when the extractor postponed the download (pressed again within 10 seconds
+  of one) and the postponed download brought nothing new;
+- **Refresh is taking long**, after 20 seconds without an answer. If the download comes later and
+  brings a new map, the pill still turns into **Map updated**.
+
+A result stays for 3 seconds (a failure for 10) and goes back to the refresh icon; tap it to clear
+it sooner. It waits while you read an opened reason, while the mouse rests on it, or while the
+browser tab is in the background. Tapping a result never starts another download. A screen reader
+hears each step, and the spinner stops when the system asks for reduced motion. The control stays
+available while the map is locked.
 
 The clearest feedback needs Better Xiaomi Cloud Map Extractor `v1.0.12` or later: it downloads on
 every press, even one right after another, and a failed download fails the press with the
-extractor's reason, which the notification shows. Older versions still end the spinner and say how
-the press went, but without the reason.
+extractor's reason, which the pill shows; `v1.0.13` also notices an unchanged map sooner, so
+**Already up to date** comes faster. Older versions still say how the press went, but without the
+extractor's reason.
 
 With [Xiaomi Cloud Map Extractor](https://github.com/PiotrMachowski/Home-Assistant-custom-components-Xiaomi-Cloud-Map-Extractor)
 or [Better Xiaomi Cloud Map Extractor](https://github.com/Igloczek/better-xiaomi-cloud-map-extractor),

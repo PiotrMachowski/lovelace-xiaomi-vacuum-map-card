@@ -254,6 +254,8 @@
     "map_refresh": {
         "refresh": "Reîmprospătează harta",
         "refreshing": "Se reîmprospătează harta…",
-        "unavailable": "Reîmprospătarea hărții nu este disponibilă"
+        "unavailable": "Reîmprospătarea hărții nu este disponibilă",
+        "camera_unavailable": "Camera hărții nu este disponibilă.",
+        "download_failed": "Descărcarea a eșuat; se păstrează ultima hartă."
     }
 }

@@ -231,6 +231,8 @@
     "map_refresh": {
         "refresh": "重新整理地圖",
         "refreshing": "正在重新整理地圖…",
-        "unavailable": "無法重新整理地圖"
+        "unavailable": "無法重新整理地圖",
+        "camera_unavailable": "地圖攝影機無法使用。",
+        "download_failed": "下載失敗，保留上一張地圖。"
     }
 }

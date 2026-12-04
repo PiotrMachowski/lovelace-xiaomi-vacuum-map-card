@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "Atualizar mapa",
         "refreshing": "A atualizar o mapa…",
-        "unavailable": "Atualização do mapa indisponível"
+        "unavailable": "Atualização do mapa indisponível",
+        "camera_unavailable": "A câmara do mapa não está disponível.",
+        "download_failed": "A transferência falhou; o último mapa foi mantido."
     }
 }

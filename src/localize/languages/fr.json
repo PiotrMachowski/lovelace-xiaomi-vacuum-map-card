@@ -278,6 +278,8 @@
     "map_refresh": {
         "refresh": "Actualiser la carte",
         "refreshing": "Actualisation de la carte…",
-        "unavailable": "Actualisation de la carte indisponible"
+        "unavailable": "Actualisation de la carte indisponible",
+        "camera_unavailable": "La caméra de la carte n'est pas disponible.",
+        "download_failed": "Le téléchargement a échoué ; la dernière carte est conservée."
     }
 }

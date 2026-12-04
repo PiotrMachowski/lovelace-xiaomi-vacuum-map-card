@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "Térkép frissítése",
         "refreshing": "Térkép frissítése…",
-        "unavailable": "A térkép frissítése nem érhető el"
+        "unavailable": "A térkép frissítése nem érhető el",
+        "camera_unavailable": "A térkép kamerája nem érhető el.",
+        "download_failed": "A letöltés nem sikerült; az utolsó térkép marad."
     }
 }

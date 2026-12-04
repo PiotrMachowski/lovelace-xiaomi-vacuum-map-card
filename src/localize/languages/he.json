@@ -269,6 +269,8 @@
     "map_refresh": {
         "refresh": "רענון מפה",
         "refreshing": "מרענן מפה…",
-        "unavailable": "רענון המפה אינו זמין"
+        "unavailable": "רענון המפה אינו זמין",
+        "camera_unavailable": "מצלמת המפה אינה זמינה.",
+        "download_failed": "ההורדה נכשלה; המפה האחרונה נשמרת."
     }
 }
