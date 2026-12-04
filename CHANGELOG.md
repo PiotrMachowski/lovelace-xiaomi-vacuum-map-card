@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.19.0
+
+### Changed
+
+- The card no longer sends messages to Home Assistant's notification at the bottom of the window,
+  which was easy to miss on a tall dashboard or a phone. What came of an action now shows on the
+  card, next to the control you tapped.
+- When the run button cannot start, it grows into a pill that says why: a neutral "Select
+  something on the map first" hint, or a red "Vacuum unavailable, nothing sent", "Selected rooms
+  aren't on the map" or "Couldn't send". After "Couldn't send", tap the pill to read Home
+  Assistant's reason. While a command is being sent, the button is labelled "Sending…" and a
+  second tap is ignored.
+- When an icon or tile action fails, the icon or tile turns red and a bubble beside it says what
+  failed ("Couldn't run Start") and why.
+- Map taps that run straight away, and preset activation, report how they went in a pill in the
+  map's corner.
+- When generating icons and tiles fails, the card shows a warning that stays until a generation
+  succeeds.
+- Messages never cover the map's controls, only one shows at a time, and they go away on Esc, a
+  tap or scroll elsewhere, or a change of selection. Tapping a message, or the control it belongs
+  to, shows the reason or closes it; it never repeats the action. Screen readers announce each
+  message.
+
+### Fixed
+
+- Failures that were only reported in the window notification, such as a failed tile action or
+  icon generation, are no longer missed.
+
 ## 1.18.3
 
 ### Fixed
