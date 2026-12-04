@@ -247,7 +247,19 @@
         "action_failed": "No se pudo ejecutar {0}",
         "action_failed_unnamed": "No se pudo ejecutar",
         "activation_failed": "No se pudo activar {0}",
-        "toggle_failed": "No se pudo cambiar la selección"
+        "toggle_failed": "No se pudo cambiar la selección",
+        "working": "En curso…",
+        "working_named": "{0}: en curso…",
+        "done": "Hecho",
+        "done_named": "{0}: hecho",
+        "sent": "Enviado",
+        "still_waiting": "Esperando aún a Home Assistant",
+        "still_waiting_named": "{0}: esperando aún a Home Assistant",
+        "still_running": "Todavía en marcha en Home Assistant",
+        "still_running_named": "{0}: todavía en marcha en Home Assistant",
+        "unavailable_unchanged": "{0} no disponible, no ha cambiado nada",
+        "not_found_unchanged": "{0} no encontrado, no ha cambiado nada",
+        "still_reports": "Home Assistant sigue indicando {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Generar configuración estática",
             "config_set": "¡Configuración establecida!\nAbre el editor de configuración para ajustarla.",
             "config_set_failed": "Error al actualizar la configuración.",
+            "copy_failed": "El navegador bloqueó el portapapeles. Copia el texto de abajo a mano.",
+            "preview_not_ready": "La vista previa de la tarjeta no está lista",
+            "entity_info_failed": "No se pudieron leer las entidades del robot",
             "generate_rooms_config": "Generar la configuración de habitaciones",
             "copy_service_call": "Copiar la llamada al servicio"
         },

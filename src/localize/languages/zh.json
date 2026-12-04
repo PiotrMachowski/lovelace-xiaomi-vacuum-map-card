@@ -223,7 +223,19 @@
         "action_failed": "无法运行 {0}",
         "action_failed_unnamed": "无法运行",
         "activation_failed": "无法激活 {0}",
-        "toggle_failed": "无法更改选择"
+        "toggle_failed": "无法更改选择",
+        "working": "处理中…",
+        "working_named": "{0}：处理中…",
+        "done": "完成",
+        "done_named": "{0}：完成",
+        "sent": "已发送",
+        "still_waiting": "仍在等待 Home Assistant",
+        "still_waiting_named": "{0}：仍在等待 Home Assistant",
+        "still_running": "仍在 Home Assistant 中运行",
+        "still_running_named": "{0}：仍在 Home Assistant 中运行",
+        "unavailable_unchanged": "{0} 不可用，未作任何更改",
+        "not_found_unchanged": "未找到 {0}，未作任何更改",
+        "still_reports": "Home Assistant 仍报告 {0}"
     },
     "editor": {
         "description": {

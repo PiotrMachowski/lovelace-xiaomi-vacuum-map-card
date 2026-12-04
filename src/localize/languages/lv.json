@@ -247,7 +247,19 @@
         "action_failed": "Neizdevās izpildīt {0}",
         "action_failed_unnamed": "Neizdevās izpildīt",
         "activation_failed": "Neizdevās aktivizēt {0}",
-        "toggle_failed": "Neizdevās mainīt atlasi"
+        "toggle_failed": "Neizdevās mainīt atlasi",
+        "working": "Notiek…",
+        "working_named": "{0}: notiek…",
+        "done": "Gatavs",
+        "done_named": "{0}: gatavs",
+        "sent": "Nosūtīts",
+        "still_waiting": "Joprojām gaida Home Assistant",
+        "still_waiting_named": "{0}: joprojām gaida Home Assistant",
+        "still_running": "Joprojām darbojas Home Assistant",
+        "still_running_named": "{0}: joprojām darbojas Home Assistant",
+        "unavailable_unchanged": "{0} nav pieejams, nekas nemainījās",
+        "not_found_unchanged": "{0} nav atrasts, nekas nemainījās",
+        "still_reports": "Home Assistant joprojām rāda {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Ģenerēt statisko konfigurāciju",
             "config_set": "Konfigurācija iestatīta!\nAtveriet konfigurācijas redaktoru, lai to pielāgotu.",
             "config_set_failed": "Neizdevās atjaunināt konfigurāciju.",
+            "copy_failed": "Pārlūks bloķēja starpliktuvi. Nokopējiet tekstu zemāk manuāli.",
+            "preview_not_ready": "Kartītes priekšskatījums nav gatavs",
+            "entity_info_failed": "Neizdevās nolasīt putekļsūcēja entītijas",
             "generate_rooms_config": "Ģenerēt istabu konfigurāciju",
             "copy_service_call": "Kopēt pakalpojuma izsaukumu"
         },

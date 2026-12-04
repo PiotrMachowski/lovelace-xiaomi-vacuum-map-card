@@ -10,6 +10,9 @@ real setup showed and that the card has to survive:
 - A command sent while the robot heads home is ignored.
 - After a job the robot returns and docks.
 - `fail_next` makes the next command raise, like a device that does not answer.
+- `answer_seconds` makes every command answer that many seconds late, like a cloud robot whose
+  service call returns only once the cloud has passed the command on.
+- `locate` answers (after `answer_seconds`) and changes no state, like a robot that only beeps.
 - `available: false` makes the entity unavailable, like a polling integration losing the device.
 - It reports its segments and cleans them through Home Assistant's `vacuum.clean_area`, which maps
   each area to the segments the user assigned it (issue #120). A segment clean is recorded in
@@ -21,6 +24,7 @@ real setup showed and that the card has to survive:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 from typing import Any
@@ -60,6 +64,7 @@ class FakeVacuum(StateVacuumEntity):
         | VacuumEntityFeature.STOP
         | VacuumEntityFeature.RETURN_HOME
         | VacuumEntityFeature.SEND_COMMAND
+        | VacuumEntityFeature.LOCATE
         | VacuumEntityFeature.STATE
         | VacuumEntityFeature.CLEAN_AREA
     )
@@ -72,6 +77,7 @@ class FakeVacuum(StateVacuumEntity):
         self.room_seconds = 4.0
         self.return_seconds = 3.0
         self.fail_next = False
+        self.answer_seconds = 0.0
         self._true_activity = VacuumActivity.DOCKED
         self._job: list[str] = []
         self._cleaned: list[str] = []
@@ -116,7 +122,7 @@ class FakeVacuum(StateVacuumEntity):
 
     # Configuration from the `map_fixture.vacuum_configure` service.
     def configure(self, data: dict[str, Any]) -> None:
-        for key in ("lag", "room_seconds", "return_seconds"):
+        for key in ("lag", "room_seconds", "return_seconds", "answer_seconds"):
             if key in data:
                 setattr(self, key, float(data[key]))
         if "poll_seconds" in data:
@@ -138,6 +144,7 @@ class FakeVacuum(StateVacuumEntity):
         self._reported = self._snapshot()
         self._available = True
         self.fail_next = False
+        self.answer_seconds = 0.0
         self.async_write_ha_state()
 
     @property
@@ -222,7 +229,9 @@ class FakeVacuum(StateVacuumEntity):
         self._true_activity = VacuumActivity.DOCKED
         self._changed()
 
-    def _check_fail(self) -> None:
+    async def _check_fail(self) -> None:
+        if self.answer_seconds > 0:
+            await asyncio.sleep(self.answer_seconds)
         if self.fail_next:
             self.fail_next = False
             raise HomeAssistantError("Fake vacuum did not answer")
@@ -262,7 +271,7 @@ class FakeVacuum(StateVacuumEntity):
 
     async def async_clean_segments(self, segment_ids: list[str], **kwargs: Any) -> None:
         """`vacuum.clean_area`, after Home Assistant resolved the areas to these segments."""
-        self._check_fail()
+        await self._check_fail()
         if self._true_activity == VacuumActivity.RETURNING:
             _LOGGER.info("fake vacuum ignores a segment clean while returning")
             return
@@ -271,7 +280,7 @@ class FakeVacuum(StateVacuumEntity):
         self._start_job([room for room in rooms if room in FIXTURE_ROOMS])
 
     async def async_send_command(self, command: str, params: Any = None, **kwargs: Any) -> None:
-        self._check_fail()
+        await self._check_fail()
         if command in ("set_uploadmap", "set_zone", "set_mode"):
             self._viomi_command(command, params)
             return
@@ -285,7 +294,7 @@ class FakeVacuum(StateVacuumEntity):
         self._start_job([str(room) for room in rooms if str(room) in FIXTURE_ROOMS])
 
     async def async_start(self) -> None:
-        self._check_fail()
+        await self._check_fail()
         if self._true_activity == VacuumActivity.RETURNING:
             return
         if self._true_activity == VacuumActivity.PAUSED and self._job:
@@ -296,21 +305,24 @@ class FakeVacuum(StateVacuumEntity):
         self._start_job(list(FIXTURE_ROOMS))
 
     async def async_pause(self) -> None:
-        self._check_fail()
+        await self._check_fail()
         if self._true_activity == VacuumActivity.CLEANING:
             self._cancel_job()
             self._true_activity = VacuumActivity.PAUSED
             self._changed()
 
     async def async_stop(self, **kwargs: Any) -> None:
-        self._check_fail()
+        await self._check_fail()
         self._cancel_job()
         self._job, self._current_room = [], None
         self._true_activity = VacuumActivity.IDLE
         self._changed()
 
+    async def async_locate(self, **kwargs: Any) -> None:
+        await self._check_fail()
+
     async def async_return_to_base(self, **kwargs: Any) -> None:
-        self._check_fail()
+        await self._check_fail()
         self._job, self._current_room = [], None
         self._true_activity = VacuumActivity.RETURNING
         self._changed()

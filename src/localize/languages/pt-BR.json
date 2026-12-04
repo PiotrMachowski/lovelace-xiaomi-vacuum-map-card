@@ -185,7 +185,19 @@
         "action_failed": "Não foi possível executar {0}",
         "action_failed_unnamed": "Não foi possível executar",
         "activation_failed": "Não foi possível ativar {0}",
-        "toggle_failed": "Não foi possível alterar a seleção"
+        "toggle_failed": "Não foi possível alterar a seleção",
+        "working": "Em andamento…",
+        "working_named": "{0}: em andamento…",
+        "done": "Pronto",
+        "done_named": "{0}: pronto",
+        "sent": "Enviado",
+        "still_waiting": "Ainda aguardando o Home Assistant",
+        "still_waiting_named": "{0}: ainda aguardando o Home Assistant",
+        "still_running": "Ainda em execução no Home Assistant",
+        "still_running_named": "{0}: ainda em execução no Home Assistant",
+        "unavailable_unchanged": "{0} indisponível, nada mudou",
+        "not_found_unchanged": "{0} não encontrado, nada mudou",
+        "still_reports": "O Home Assistant ainda informa {0}"
     },
     "editor": {
         "description": {

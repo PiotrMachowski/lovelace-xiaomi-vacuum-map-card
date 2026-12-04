@@ -6,6 +6,7 @@ import { customElement, property } from "lit/decorators.js";
 import { SingleIcon } from "./single-icon";
 import { RootlessLitElement } from "./rootless-lit-element";
 import { feedbackKey } from "../card/action-feedback";
+import type { ActivityState } from "../card/control-activity";
 
 @customElement("better-xvmc-icon")
 export class Icon extends RootlessLitElement {
@@ -21,6 +22,14 @@ export class Icon extends RootlessLitElement {
     @property({ attribute: false })
     private failedKey?: string;
 
+    /** The `feedbackKey` of the icon whose message has words: its bubble is anchored to it. */
+    @property({ attribute: false })
+    private anchorKey?: string;
+
+    /** What each control shows of its call (`control-activity.ts`), by `feedbackKey`. */
+    @property({ attribute: false })
+    private activities: Readonly<Record<string, ActivityState>> = {};
+
     public override render(): TemplateResult {
         if (Array.isArray(this.config)) {
             return html`
@@ -28,7 +37,9 @@ export class Icon extends RootlessLitElement {
                     .config=${this.config}
                     .isInEditor=${this.isInEditor}
                     .onAction=${this.onAction}
-                    .failed=${this.failedKey !== undefined && this.config.some(i => feedbackKey(i) === this.failedKey)}>
+                    .failed=${this.failedKey !== undefined && this.config.some(i => feedbackKey(i) === this.failedKey)}
+                    .anchored=${this.anchorKey !== undefined && this.config.some(i => feedbackKey(i) === this.anchorKey)}
+                    .activities=${this.activities}>
                 </better-xvmc-dropdown-icon>
         `;
         }
@@ -37,7 +48,9 @@ export class Icon extends RootlessLitElement {
                 .config=${this.config}
                 .isInEditor=${this.isInEditor}
                 .onAction=${this.onAction}
-                .failed=${this.failedKey !== undefined && feedbackKey(this.config) === this.failedKey}>
+                .failed=${this.failedKey !== undefined && feedbackKey(this.config) === this.failedKey}
+                .anchored=${this.anchorKey !== undefined && feedbackKey(this.config) === this.anchorKey}
+                .activity=${this.activities?.[feedbackKey(this.config)]}>
             </better-xvmc-single-icon>
         `;
     }

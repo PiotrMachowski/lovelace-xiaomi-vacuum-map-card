@@ -28,7 +28,8 @@ export class Context {
         public readonly runImmediately: () => Promise<boolean>,
         public readonly localize: (_: TranslatableString) => string,
         public readonly getState: (_: string) => string,
-        public readonly toggleEntity: (_: string) => void,
+        /** Toggles a `state_entity`; false when it was refused and nothing was sent. */
+        public readonly toggleEntity: (_: string) => boolean | void,
         /** Room ids of the run in progress, in cleaning order; empty when no run is shown. */
         public readonly activeRoomOrder: () => string[] = () => [],
         /** True while the vacuum is working through a started run: room taps are ignored. */

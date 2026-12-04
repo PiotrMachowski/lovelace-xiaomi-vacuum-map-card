@@ -247,7 +247,19 @@
         "action_failed": "Impossibile eseguire {0}",
         "action_failed_unnamed": "Impossibile eseguire",
         "activation_failed": "Impossibile attivare {0}",
-        "toggle_failed": "Impossibile cambiare la selezione"
+        "toggle_failed": "Impossibile cambiare la selezione",
+        "working": "In corso…",
+        "working_named": "{0}: in corso…",
+        "done": "Fatto",
+        "done_named": "{0}: fatto",
+        "sent": "Inviato",
+        "still_waiting": "In attesa di Home Assistant",
+        "still_waiting_named": "{0}: in attesa di Home Assistant",
+        "still_running": "Ancora in esecuzione in Home Assistant",
+        "still_running_named": "{0}: ancora in esecuzione in Home Assistant",
+        "unavailable_unchanged": "{0} non disponibile, nulla è cambiato",
+        "not_found_unchanged": "{0} non trovato, nulla è cambiato",
+        "still_reports": "Home Assistant indica ancora {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Genera configurazione statica",
             "config_set": "Configurazione impostata!\nApri l'editor di configurazione per modificarla.",
             "config_set_failed": "Impossibile aggiornare la configurazione.",
+            "copy_failed": "Il browser ha bloccato gli appunti. Copia a mano il testo qui sotto.",
+            "preview_not_ready": "L'anteprima della scheda non è pronta",
+            "entity_info_failed": "Impossibile leggere le entità dell'aspirapolvere",
             "generate_rooms_config": "Genera configurazione delle stanze",
             "copy_service_call": "Copia chiamata di servizio"
         },

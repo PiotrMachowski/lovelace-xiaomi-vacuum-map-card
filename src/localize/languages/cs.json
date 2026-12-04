@@ -247,7 +247,19 @@
         "action_failed": "Nepodařilo se spustit {0}",
         "action_failed_unnamed": "Nepodařilo se spustit",
         "activation_failed": "Nepodařilo se aktivovat {0}",
-        "toggle_failed": "Nepodařilo se změnit výběr"
+        "toggle_failed": "Nepodařilo se změnit výběr",
+        "working": "Probíhá…",
+        "working_named": "{0}: probíhá…",
+        "done": "Hotovo",
+        "done_named": "{0}: hotovo",
+        "sent": "Odesláno",
+        "still_waiting": "Stále se čeká na Home Assistant",
+        "still_waiting_named": "{0}: stále se čeká na Home Assistant",
+        "still_running": "Stále běží v Home Assistantu",
+        "still_running_named": "{0}: stále běží v Home Assistantu",
+        "unavailable_unchanged": "{0} je nedostupné, nic se nezměnilo",
+        "not_found_unchanged": "{0} nenalezeno, nic se nezměnilo",
+        "still_reports": "Home Assistant stále hlásí {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Generovat statickou konfiguraci",
             "config_set": "Konfigurace nastavena!\nPro úpravu otevři editor kódu.",
             "config_set_failed": "Aktualizace nastavení selhala.",
+            "copy_failed": "Prohlížeč zablokoval schránku. Zkopírujte text níže ručně.",
+            "preview_not_ready": "Náhled karty není připraven",
+            "entity_info_failed": "Entity vysavače se nepodařilo načíst",
             "generate_rooms_config": "Generovat konfiguraci místností",
             "copy_service_call": "Kopírovat volání služby"
         },

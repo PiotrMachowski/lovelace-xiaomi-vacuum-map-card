@@ -27,6 +27,14 @@ export interface FeedbackMessage {
     title: string;
     /** Why it failed: one tap away on the control, and part of its accessible name from the start. */
     reason?: string;
+    /** What a screen reader hears, when it is more than the words ("Start: still waiting…"). */
+    spoken?: string;
+    /**
+     * Shown in the card's flow, as a line under its control's row, instead of floating over the
+     * rows around it: for a message that may stay while Home Assistant keeps the call, which must
+     * cover no other control (`control-activity.ts`, "still waiting").
+     */
+    inline?: boolean;
     /**
      * How long this message stays, in ms, in place of the control's duration for its tone: a
      * refusal that carries no reason needs less time than a failure with one, and an icon-only
@@ -164,7 +172,8 @@ export class ControlFeedback {
 
     /** What a screen reader hears: the words and, for a failure, why. */
     static spoken(message: FeedbackMessage | undefined): string {
-        return message ? [message.title, message.reason].filter(Boolean).join(": ") : "";
+        if (!message) return "";
+        return message.spoken ?? [message.title, message.reason].filter(Boolean).join(": ");
     }
 
     /** How long a message stays: its own duration, or the control's for its tone. */
@@ -217,7 +226,7 @@ export function renderFeedbackContent(
     restIcon: string,
     expanded = false,
 ): TemplateResult {
-    if (!message || message.tone === "rest") {
+    if (!message || message.tone === "rest" || !message.title) {
         return html`<ha-icon class="feedback-icon" icon="${message?.icon ?? restIcon}"></ha-icon>`;
     }
     return html`<ha-icon class="feedback-icon" icon="${message.icon}"></ha-icon
@@ -245,7 +254,7 @@ export function feedbackClasses(message: FeedbackMessage | undefined, expanded: 
     return [
         "feedback-control",
         `feedback-tone-${tone}`,
-        tone !== "rest" ? "feedback-expanded" : "",
+        tone !== "rest" && message?.title ? "feedback-expanded" : "",
         message?.reason ? "feedback-has-trailing" : "",
         message?.reason && expanded ? "feedback-open" : "",
     ]
@@ -278,6 +287,42 @@ export function feedbackColours(
     const fill = read(surface.background);
     if (!fill) return "";
     return `color: ${cssRgb(readableOn(fill, read(surface.text)))};`;
+}
+
+/**
+ * The success fill for a control's icon-only check (`control-activity.ts`): the theme's success
+ * colour, deepened as `feedbackColours` does so a white check reads on it. Undefined when the theme
+ * gives none.
+ */
+export function successFill(themed: Element | null | undefined): string | undefined {
+    if (!themed) return undefined;
+    const fill = parseCssColor(
+        getComputedStyle(themed).getPropertyValue("--map-card-internal-run-success-color").trim(),
+    );
+    return fill ? cssRgb(deepenForWhite(fill)) : undefined;
+}
+
+/**
+ * The glyph of a busy control: the run button's spinner, or, when the user asked for reduced motion
+ * and it would not turn, an hourglass, so a still arc never passes for an icon.
+ */
+export function busyGlyph(): string {
+    const reduced =
+        typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    return reduced ? "mdi:timer-sand" : "mdi:loading";
+}
+
+/**
+ * The ring a tile or the preset's name wears while its call is out (`control-activity.ts`): the
+ * card's primary colour, the run button's, deepened as the success fill is, so it stands out from
+ * a light card at 4.5:1 and, at that depth, from a dark one at 3:1.
+ */
+export function busyRing(themed: Element | null | undefined): string | undefined {
+    if (!themed) return undefined;
+    const primary = parseCssColor(
+        getComputedStyle(themed).getPropertyValue("--map-card-internal-primary-color").trim(),
+    );
+    return primary ? cssRgb(deepenForWhite(primary)) : undefined;
 }
 
 /** The theme properties of the surface a busy or neutral message keeps (its control's own). */

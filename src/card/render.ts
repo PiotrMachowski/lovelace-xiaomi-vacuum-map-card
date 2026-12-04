@@ -5,7 +5,7 @@ import { CARD_VERSION } from "../const";
 import { SelectionType } from "../model/map_mode/selection-type";
 import { RepeatsType } from "../model/map_mode/repeats-type";
 import { feedbackAt, RUN_PLACE } from "./action-feedback";
-import { ControlFeedback } from "./control-feedback";
+import { busyGlyph, ControlFeedback } from "./control-feedback";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import { addRectangle } from "./selection";
 import { handleRunAction } from "./run";
@@ -68,7 +68,7 @@ export function createMapControls(card: XiaomiVacuumMapCard): TemplateResult[] {
         const busy = card.serviceCallInFlight;
         const message = busy ? undefined : feedbackAt(card, RUN_PLACE);
         const feedback = busy ? "busy" : message?.tone;
-        const runIcon = busy ? "mdi:loading" : (message?.icon ?? "mdi:play");
+        const runIcon = busy ? busyGlyph() : (message?.icon ?? "mdi:play");
         const label = busy ? card._localize("feedback.sending") : ControlFeedback.spoken(message);
         controls.push(html`
             <paper-button

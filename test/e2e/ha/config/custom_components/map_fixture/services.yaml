@@ -35,6 +35,9 @@ vacuum_configure:
     return_seconds:
       description: Seconds the robot needs to dock after a job.
       example: 3
+    answer_seconds:
+      description: Seconds every command takes before it answers.
+      example: 2
     fail_next:
       description: Make the next command fail.
       example: true

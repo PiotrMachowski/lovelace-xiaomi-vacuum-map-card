@@ -1,4 +1,4 @@
-import { expect, openDashboard, shot, test, waitForCard } from "./helpers";
+import { expect, haNotification, openDashboard, shot, test, waitForCard } from "./helpers";
 
 /**
  * The real card editor on the real Home Assistant frontend.
@@ -124,6 +124,22 @@ test("card editor renders, edits the title and generates rooms", async ({ logged
         ) as HTMLElement;
         button.click();
     });
+    // The result is said at the button itself: its label reads "Config set!" with a check for 2 s,
+    // and no toast pops up anywhere else (AGENTS.md, "Feedback on the card").
+    const roomsButton = () =>
+        editor.evaluate((element: any) => {
+            const button = element.shadowRoot.querySelector('ha-button[data-control="rooms-config"]');
+            return {
+                label: (button?.textContent ?? "").replace(/\s+/g, " ").trim(),
+                check: !!button?.querySelector('ha-icon[icon="mdi:check"]'),
+            };
+        });
+    await expect.poll(roomsButton, { timeout: 30_000, intervals: [50] }).toEqual({ label: "Config set!", check: true });
+    await shot(page, "13b-editor-config-set");
+    expect(await editor.evaluate((element: any) => !!element.shadowRoot.querySelector("#editor-toast, .toast"))).toBe(
+        false,
+    );
+    expect(await haNotification(page)).toBe("");
     await expect.poll(async () => roomIds(await dialogConfig()), { timeout: 30_000 }).toEqual(["0", "1", "2"]);
 
     // A picker change must reach the same config Home Assistant's dialog holds, whichever element

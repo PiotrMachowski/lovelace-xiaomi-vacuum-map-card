@@ -247,7 +247,19 @@
         "action_failed": "Не вдалося виконати: {0}",
         "action_failed_unnamed": "Не вдалося виконати",
         "activation_failed": "Не вдалося активувати: {0}",
-        "toggle_failed": "Не вдалося змінити вибір"
+        "toggle_failed": "Не вдалося змінити вибір",
+        "working": "Виконується…",
+        "working_named": "{0}: виконується…",
+        "done": "Готово",
+        "done_named": "{0}: готово",
+        "sent": "Надіслано",
+        "still_waiting": "Досі чекаємо на Home Assistant",
+        "still_waiting_named": "{0}: досі чекаємо на Home Assistant",
+        "still_running": "Усе ще виконується в Home Assistant",
+        "still_running_named": "{0}: усе ще виконується в Home Assistant",
+        "unavailable_unchanged": "{0} недоступний, нічого не змінилося",
+        "not_found_unchanged": "{0} не знайдено, нічого не змінилося",
+        "still_reports": "Home Assistant досі повідомляє {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Згенерувати статичну конфігурацію",
             "config_set": "Конфігурація встановлена!\nВідкрийте редактор конфігурації щоб змінити.",
             "config_set_failed": "Не вдалось оновити конфігурацію.",
+            "copy_failed": "Браузер заблокував буфер обміну. Скопіюйте текст нижче вручну.",
+            "preview_not_ready": "Попередній перегляд картки не готовий",
+            "entity_info_failed": "Не вдалося прочитати сутності пилососа",
             "generate_rooms_config": "Згенерувати конфігурацію кімнат",
             "copy_service_call": "Скопіювати визов сервісу"
         },

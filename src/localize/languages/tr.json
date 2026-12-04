@@ -221,7 +221,19 @@
         "action_failed": "{0} çalıştırılamadı",
         "action_failed_unnamed": "Çalıştırılamadı",
         "activation_failed": "{0} etkinleştirilemedi",
-        "toggle_failed": "Seçim değiştirilemedi"
+        "toggle_failed": "Seçim değiştirilemedi",
+        "working": "Çalışıyor…",
+        "working_named": "{0}: çalışıyor…",
+        "done": "Tamam",
+        "done_named": "{0}: tamam",
+        "sent": "Gönderildi",
+        "still_waiting": "Hâlâ Home Assistant bekleniyor",
+        "still_waiting_named": "{0}: hâlâ Home Assistant bekleniyor",
+        "still_running": "Home Assistant'ta hâlâ çalışıyor",
+        "still_running_named": "{0}: Home Assistant'ta hâlâ çalışıyor",
+        "unavailable_unchanged": "{0} kullanılamıyor, hiçbir şey değişmedi",
+        "not_found_unchanged": "{0} bulunamadı, hiçbir şey değişmedi",
+        "still_reports": "Home Assistant hâlâ {0} bildiriyor"
     },
     "editor": {
         "description": {

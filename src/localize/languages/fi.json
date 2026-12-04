@@ -247,7 +247,19 @@
         "action_failed": "Kohteen {0} suoritus epäonnistui",
         "action_failed_unnamed": "Suoritus epäonnistui",
         "activation_failed": "Kohteen {0} aktivointi epäonnistui",
-        "toggle_failed": "Valinnan muuttaminen epäonnistui"
+        "toggle_failed": "Valinnan muuttaminen epäonnistui",
+        "working": "Käynnissä…",
+        "working_named": "{0}: käynnissä…",
+        "done": "Valmis",
+        "done_named": "{0}: valmis",
+        "sent": "Lähetetty",
+        "still_waiting": "Odotetaan yhä Home Assistantia",
+        "still_waiting_named": "{0}: odotetaan yhä Home Assistantia",
+        "still_running": "Käynnissä yhä Home Assistantissa",
+        "still_running_named": "{0}: käynnissä yhä Home Assistantissa",
+        "unavailable_unchanged": "{0} ei käytettävissä, mikään ei muuttunut",
+        "not_found_unchanged": "{0} ei löytynyt, mikään ei muuttunut",
+        "still_reports": "Home Assistant ilmoittaa yhä {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Luo staattiset asetukset",
             "config_set": "Määritykset asetettu!\nMuokkaa sitä avaamalla asetuseditori.",
             "config_set_failed": "Konfiguroinnin päivitys epäonnistui.",
+            "copy_failed": "Selain esti leikepöydän. Kopioi alla oleva teksti käsin.",
+            "preview_not_ready": "Kortin esikatselu ei ole valmis",
+            "entity_info_failed": "Imurin entiteettejä ei voitu lukea",
             "generate_rooms_config": "Luo huoneiden asetukset",
             "copy_service_call": "Kopioi palvelukutsu"
         },

@@ -247,7 +247,19 @@
         "action_failed": "Kan {0} niet uitvoeren",
         "action_failed_unnamed": "Kan niet uitvoeren",
         "activation_failed": "Kan {0} niet activeren",
-        "toggle_failed": "Kan de selectie niet wijzigen"
+        "toggle_failed": "Kan de selectie niet wijzigen",
+        "working": "Bezig…",
+        "working_named": "{0}: bezig…",
+        "done": "Klaar",
+        "done_named": "{0}: klaar",
+        "sent": "Verzonden",
+        "still_waiting": "Nog wachten op Home Assistant",
+        "still_waiting_named": "{0}: nog wachten op Home Assistant",
+        "still_running": "Loopt nog in Home Assistant",
+        "still_running_named": "{0}: loopt nog in Home Assistant",
+        "unavailable_unchanged": "{0} niet beschikbaar, niets veranderd",
+        "not_found_unchanged": "{0} niet gevonden, niets veranderd",
+        "still_reports": "Home Assistant meldt nog steeds {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Statische configuratie aanmaken",
             "config_set": "Configuratie ingesteld!\nOpen de configuratie-editor om deze aan te passen.",
             "config_set_failed": "Bijwerken van de configuratie mislukt",
+            "copy_failed": "De browser blokkeerde het klembord. Kopieer de tekst hieronder met de hand.",
+            "preview_not_ready": "Het kaartvoorbeeld is niet klaar",
+            "entity_info_failed": "De entiteiten van de stofzuiger konden niet worden gelezen",
             "generate_rooms_config": "Kamer-configuratie aanmaken",
             "copy_service_call": "Service Call kopiëren"
         },

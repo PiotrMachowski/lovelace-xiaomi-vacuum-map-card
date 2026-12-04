@@ -9,6 +9,7 @@ import {
     VariablesStorage,
 } from "../types/types";
 import { RootlessLitElement } from "./rootless-lit-element";
+import type { ActivityState } from "../card/control-activity";
 import { HomeAssistantFixed } from "../types/fixes";
 import { areConditionsMet } from "../utils";
 import { Icon } from "./icon";
@@ -30,13 +31,27 @@ export class IconsWrapper extends RootlessLitElement {
     @property({ attribute: false })
     private failedKey?: string;
 
+    /** The `feedbackKey` of the icon whose message has words: its bubble is anchored to it. */
+    @property({ attribute: false })
+    private anchorKey?: string;
+
+    /** What each control shows of its call (`control-activity.ts`), by `feedbackKey`. */
+    @property({ attribute: false })
+    private activities: Readonly<Record<string, ActivityState>> = {};
+
+    /** The icon that has the keyboard focus, and its place in the list. */
+    private focused?: { element: Element; index: number };
+
     public override render(): TemplateResult | void {
         if ((this.icons?.length ?? 0) === 0) {
             return;
         }
         return html`
             <div class="icons-wrapper">
-                <div class="icons-list">
+                <div
+                    class="icons-list"
+                    @focusin=${(e: FocusEvent) => this.rememberFocus(e)}
+                    @focusout=${(e: FocusEvent) => this.forgetFocus(e)}>
                     ${this.icons?.map(
                         icon => html`
                                             <better-xvmc-icon
@@ -44,12 +59,51 @@ export class IconsWrapper extends RootlessLitElement {
                                                 .isInEditor=${this.isInEditor}
                                                 .onAction=${this.onAction}
                                                 .failedKey=${this.failedKey}
+                                                .anchorKey=${this.anchorKey}
+                                                .activities=${this.activities}
                                             ></better-xvmc-icon>
                                         `,
                     )}
                 </div>
             </div>
         `;
+    }
+
+    private items(): Element[] {
+        return [...this.querySelectorAll(".icons-list > better-xvmc-icon")];
+    }
+
+    private rememberFocus(event: FocusEvent): void {
+        const target = event.target as Element;
+        const index = this.items().findIndex(item => item.contains(target));
+        this.focused = index >= 0 ? { element: target, index } : undefined;
+    }
+
+    private forgetFocus(event: FocusEvent): void {
+        const next = event.relatedTarget as Node | null;
+        if (next && !this.contains(next)) this.focused = undefined;
+    }
+
+    /**
+     * The icon set follows the vacuum (Start gives way to Pause, Stop and Home once it cleans): when
+     * the focused icon is gone, the focus moves to the icon in its place, or to the first one,
+     * instead of falling to the page, so a keyboard user stays on the controls.
+     */
+    protected override updated(): void {
+        // The icons render after this list; look once they have.
+        if (this.focused) window.setTimeout(() => this.restoreFocus(), 0);
+    }
+
+    private restoreFocus(): void {
+        const focused = this.focused;
+        if (!focused || focused.element.isConnected) return;
+        const items = this.items();
+        const item = items[focused.index] ?? items[0];
+        const control = item?.querySelector<HTMLElement>(".single-icon, .dropdown-menu-button-button, [tabindex]");
+        this.focused = undefined;
+        if (!control) return;
+        control.focus();
+        this.focused = { element: control, index: items.indexOf(item) };
     }
 
     public static override get styles(): CSSResultGroup {

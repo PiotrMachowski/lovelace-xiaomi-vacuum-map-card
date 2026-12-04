@@ -247,7 +247,19 @@
         "action_failed": "לא ניתן להפעיל את {0}",
         "action_failed_unnamed": "לא ניתן להפעיל",
         "activation_failed": "לא ניתן להפעיל את {0}",
-        "toggle_failed": "לא ניתן לשנות את הבחירה"
+        "toggle_failed": "לא ניתן לשנות את הבחירה",
+        "working": "מתבצע…",
+        "working_named": "{0}: מתבצע…",
+        "done": "בוצע",
+        "done_named": "{0}: בוצע",
+        "sent": "נשלח",
+        "still_waiting": "עדיין ממתין ל-Home Assistant",
+        "still_waiting_named": "{0}: עדיין ממתין ל-Home Assistant",
+        "still_running": "עדיין פועל ב-Home Assistant",
+        "still_running_named": "{0}: עדיין פועל ב-Home Assistant",
+        "unavailable_unchanged": "{0} לא זמין, דבר לא השתנה",
+        "not_found_unchanged": "{0} לא נמצא, דבר לא השתנה",
+        "still_reports": "Home Assistant עדיין מדווח {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "יצירת תצורה סטטית",
             "config_set": "תצורה הוגדרה!\nיש לפתוח את עורך התצורה כדי להתאים אותו.",
             "config_set_failed": "עדכון התצורה נכשל.",
+            "copy_failed": "הדפדפן חסם את הלוח. העתק את הטקסט שלמטה ידנית.",
+            "preview_not_ready": "תצוגה מקדימה של הכרטיס אינה מוכנה",
+            "entity_info_failed": "לא ניתן לקרוא את הישויות של השואב",
             "generate_rooms_config": "יצירת תצורת חדרים",
             "copy_service_call": "העתקת קריאת שירות"
         },

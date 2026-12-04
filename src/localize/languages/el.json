@@ -296,7 +296,19 @@
         "action_failed": "Αποτυχία εκτέλεσης {0}",
         "action_failed_unnamed": "Αποτυχία εκτέλεσης",
         "activation_failed": "Αποτυχία ενεργοποίησης {0}",
-        "toggle_failed": "Αποτυχία αλλαγής επιλογής"
+        "toggle_failed": "Αποτυχία αλλαγής επιλογής",
+        "working": "Σε εξέλιξη…",
+        "working_named": "{0}: σε εξέλιξη…",
+        "done": "Έγινε",
+        "done_named": "{0}: έγινε",
+        "sent": "Στάλθηκε",
+        "still_waiting": "Αναμονή ακόμη για το Home Assistant",
+        "still_waiting_named": "{0}: αναμονή ακόμη για το Home Assistant",
+        "still_running": "Εκτελείται ακόμα στο Home Assistant",
+        "still_running_named": "{0}: εκτελείται ακόμα στο Home Assistant",
+        "unavailable_unchanged": "{0} μη διαθέσιμο, δεν άλλαξε τίποτα",
+        "not_found_unchanged": "{0} δεν βρέθηκε, δεν άλλαξε τίποτα",
+        "still_reports": "Το Home Assistant αναφέρει ακόμη {0}"
     },
     "editor": {
         "description": {
@@ -319,6 +331,9 @@
             "set_static_config": "Δημιουργία στατικών ρυθμίσεων",
             "config_set": "Ρύθμιση παραμέτρων!\nΑνοίξτε τον επεξεργαστή παραμέτρων για να τον προσαρμόσετε.",
             "config_set_failed": "Απέτυχε η ενημέρωση των ρυθμίσεων.",
+            "copy_failed": "Το πρόγραμμα περιήγησης μπλόκαρε το πρόχειρο. Αντιγράψτε το κείμενο παρακάτω χειροκίνητα.",
+            "preview_not_ready": "Η προεπισκόπηση της κάρτας δεν είναι έτοιμη",
+            "entity_info_failed": "Δεν ήταν δυνατή η ανάγνωση των οντοτήτων της σκούπας",
             "generate_rooms_config": "Δημιουργία παραμέτρων δωματίων",
             "copy_service_call": "Αντιγραφή κλήσης υπηρεσίας"
         },

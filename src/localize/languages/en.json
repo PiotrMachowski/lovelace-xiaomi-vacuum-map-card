@@ -321,7 +321,19 @@
         "action_failed": "Couldn't run {0}",
         "action_failed_unnamed": "Couldn't run that",
         "activation_failed": "Couldn't activate {0}",
-        "toggle_failed": "Couldn't change the selection"
+        "toggle_failed": "Couldn't change the selection",
+        "working": "Working…",
+        "working_named": "{0}: working…",
+        "done": "Done",
+        "done_named": "{0}: done",
+        "sent": "Sent",
+        "still_waiting": "Still waiting for Home Assistant",
+        "still_waiting_named": "{0}: still waiting for Home Assistant",
+        "still_running": "Still running in Home Assistant",
+        "still_running_named": "{0}: still running in Home Assistant",
+        "unavailable_unchanged": "{0} unavailable, nothing changed",
+        "not_found_unchanged": "{0} not found, nothing changed",
+        "still_reports": "Home Assistant still reports {0}"
     },
     "editor": {
         "description": {
@@ -344,6 +356,9 @@
             "set_static_config": "Generate static config",
             "config_set": "Config set!\nOpen config editor to adjust it.",
             "config_set_failed": "Failed to update config.",
+            "copy_failed": "The browser blocked the clipboard. Copy the text below by hand.",
+            "preview_not_ready": "The card preview isn't ready",
+            "entity_info_failed": "Couldn't read the vacuum's entities",
             "generate_rooms_config": "Generate rooms config",
             "copy_service_call": "Copy service call",
             "copy_entity_info": "Copy vacuum entities info"

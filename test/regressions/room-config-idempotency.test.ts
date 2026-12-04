@@ -30,9 +30,12 @@ function rooms(prefix: string): RoomConfig[] {
 }
 
 function findGenerateButton(root: ShadowRoot): HTMLElement {
-    const button = Array.from(root.querySelectorAll("ha-button")).find(candidate =>
-        (candidate.textContent ?? "").includes("Generate rooms config"),
-    );
+    // By its control, not its words: for 2 s after a generation the button says "Config set!".
+    const button =
+        root.querySelector('ha-button[data-control="rooms-config"]') ??
+        Array.from(root.querySelectorAll("ha-button")).find(candidate =>
+            (candidate.textContent ?? "").includes("Generate rooms config"),
+        );
     if (!button) throw new Error("editor did not render the Generate rooms config button");
     return button as HTMLElement;
 }

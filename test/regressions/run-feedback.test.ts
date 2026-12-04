@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RUN_FEEDBACK_MS } from "../../src/card/run";
-import { isInsideHomeAssistant } from "../../src/renderers/toast-renderer";
 import type { MapModeConfig, XiaomiVacuumMapCardConfig } from "../../src/types/types";
 import type { CardHandle, MockHass } from "../harness";
 import {
@@ -103,23 +102,6 @@ async function tapRun(card: CardHandle): Promise<void> {
 
 const pillTitle = (card: CardHandle): string =>
     (card.shadowRoot.querySelector(".run-feedback .feedback-title")?.textContent ?? "").trim();
-
-describe("isInsideHomeAssistant", () => {
-    it("finds the <home-assistant> root across shadow roots, and nothing in a plain page", () => {
-        const ha = document.createElement("home-assistant");
-        document.body.appendChild(ha);
-        const inner = document.createElement("div");
-        ha.attachShadow({ mode: "open" }).appendChild(inner);
-        const deeper = document.createElement("span");
-        inner.attachShadow({ mode: "open" }).appendChild(deeper);
-        expect(isInsideHomeAssistant(deeper)).toBe(true);
-        const plain = document.createElement("div");
-        document.body.appendChild(plain);
-        expect(isInsideHomeAssistant(plain)).toBe(false);
-        ha.remove();
-        plain.remove();
-    });
-});
 
 describe("the run button shows the outcome where the user tapped", () => {
     it("shows a spinner while the call is out, then a check, then the play icon again", async () => {

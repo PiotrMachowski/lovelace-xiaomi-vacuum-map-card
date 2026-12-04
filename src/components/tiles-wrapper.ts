@@ -5,6 +5,7 @@ import { HomeAssistantFixed } from "../types/fixes";
 import { RootlessLitElement } from "./rootless-lit-element";
 import { Tile } from "./tile";
 import { feedbackKey } from "../card/action-feedback";
+import type { ActivityState } from "../card/control-activity";
 
 @customElement("better-xvmc-tiles-wrapper")
 export class TilesWrapper extends RootlessLitElement {
@@ -27,6 +28,14 @@ export class TilesWrapper extends RootlessLitElement {
     @property({ attribute: false })
     private failedKey?: string;
 
+    /** The `feedbackKey` of the tile whose message has words: its bubble is anchored to it. */
+    @property({ attribute: false })
+    private anchorKey?: string;
+
+    /** What each control shows of its call (`control-activity.ts`), by `feedbackKey`. */
+    @property({ attribute: false })
+    private activities: Readonly<Record<string, ActivityState>> = {};
+
     protected override render(): TemplateResult | void {
         if ((this.tiles?.length ?? 0) === 0) {
             return;
@@ -42,6 +51,8 @@ export class TilesWrapper extends RootlessLitElement {
                             .onAction=${this.onAction}
                             .internalVariables=${this.internalVariables}
                             .failed=${this.failedKey !== undefined && feedbackKey(tile) === this.failedKey}
+                            .anchored=${this.anchorKey !== undefined && feedbackKey(tile) === this.anchorKey}
+                            .activity=${this.activities?.[feedbackKey(tile)]}
                         ></better-xvmc-tile>
                     `,
                     )}

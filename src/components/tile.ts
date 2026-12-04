@@ -14,6 +14,8 @@ import { computeAttributeNameDisplay } from "../localize/hass/compute_attribute_
 import { blankBeforePercent } from "../localize/hass/blank_before_percent";
 import { formatNumber } from "../localize/hass/format_number";
 import { RootlessLitElement } from "./rootless-lit-element";
+import type { ActivityState } from "../card/control-activity";
+import { busyGlyph } from "../card/control-feedback";
 
 @customElement("better-xvmc-tile")
 export class Tile extends RootlessLitElement {
@@ -36,13 +38,26 @@ export class Tile extends RootlessLitElement {
     @property({ attribute: false })
     private failed = false;
 
+    /** It shows a message with words (a failure, or "nothing changed"): the bubble points at it. */
+    @property({ attribute: false })
+    private anchored = false;
+
+    /**
+     * Its call is out (a small spinner in its icon's place, or at its inline-end top corner when it
+     * has no icon) or was just accepted (a success ring and a check there), `control-activity.ts`.
+     */
+    @property({ attribute: false })
+    private activity?: ActivityState;
+
     protected override render(): TemplateResult | void {
         if (!this.config || !this.hass || !this.onAction || !this.internalVariables) {
             return;
         }
+        const activity = this.activity === "busy" || this.activity === "success" ? this.activity : undefined;
         this.className = `tile-wrapper clickable ripple ${this.config.tile_id ? `tile-${this.config.tile_id}-wrapper` : ""}${
-            this.failed ? " feedback-failure feedback-anchor" : ""
-        }`;
+            this.failed ? " feedback-failure" : ""
+        }${this.failed || this.anchored ? " feedback-anchor" : ""}${activity ? ` activity-${activity}` : ""}`;
+        const activityIcon = activity === "busy" ? busyGlyph() : "mdi:check";
         const stateObj = this.config.entity ? this.hass.states[this.config.entity] : undefined;
         const title = this.getTileLabel(stateObj);
         const value = this.getTileValue(stateObj);
@@ -52,6 +67,7 @@ export class Tile extends RootlessLitElement {
         return html`
             <div
                 .title="${this.isInEditor ? `tile_id: ${this.config.tile_id}` : (this.config.tooltip ?? "")}"
+                aria-busy="${activity === "busy" ? "true" : "false"}"
                 @action="${this.onAction(this.config)}"
                 .actionHandler="${actionHandler({
                     hasHold: hasAction(this.config?.hold_action),
@@ -60,7 +76,13 @@ export class Tile extends RootlessLitElement {
                 <div class="tile-title">${title}</div>
                 <div class="tile-value-wrapper">
                     ${conditional(
-                        icon !== "",
+                        icon !== "" && activity !== undefined,
+                        () => html`<div class="tile-icon tile-activity">
+                            <ha-icon icon="${activityIcon}"></ha-icon>
+                        </div>`,
+                    )}
+                    ${conditional(
+                        icon !== "" && activity === undefined,
                         () =>
                             html`
                             <div class="tile-icon">
@@ -74,6 +96,12 @@ export class Tile extends RootlessLitElement {
                     )}
                     <div class="tile-value">${value}</div>
                 </div>
+                ${conditional(
+                    icon === "" && activity !== undefined,
+                    () => html`<div class="tile-activity tile-activity-corner">
+                        <ha-icon icon="${activityIcon}"></ha-icon>
+                    </div>`,
+                )}
             </div>
         `;
     }

@@ -270,7 +270,19 @@
         "action_failed": "{0} konnte nicht ausgeführt werden",
         "action_failed_unnamed": "Konnte nicht ausgeführt werden",
         "activation_failed": "{0} konnte nicht aktiviert werden",
-        "toggle_failed": "Auswahl konnte nicht geändert werden"
+        "toggle_failed": "Auswahl konnte nicht geändert werden",
+        "working": "Wird ausgeführt…",
+        "working_named": "{0}: wird ausgeführt…",
+        "done": "Erledigt",
+        "done_named": "{0}: erledigt",
+        "sent": "Gesendet",
+        "still_waiting": "Warte noch auf Home Assistant",
+        "still_waiting_named": "{0}: warte noch auf Home Assistant",
+        "still_running": "Läuft noch in Home Assistant",
+        "still_running_named": "{0}: läuft noch in Home Assistant",
+        "unavailable_unchanged": "{0} nicht verfügbar, nichts geändert",
+        "not_found_unchanged": "{0} nicht gefunden, nichts geändert",
+        "still_reports": "Home Assistant meldet weiterhin {0}"
     },
     "editor": {
         "description": {
@@ -293,6 +305,9 @@
             "set_static_config": "Erstelle statische Konfiguration",
             "config_set": "Konfiguration abgespeichert!\nÖffne Konfigurationseditor zum Ändern.",
             "config_set_failed": "Update der Konfiguration fehlgeschlagen.",
+            "copy_failed": "Der Browser hat die Zwischenablage blockiert. Kopiere den Text unten von Hand.",
+            "preview_not_ready": "Die Kartenvorschau ist nicht bereit",
+            "entity_info_failed": "Die Entitäten des Saugers konnten nicht gelesen werden",
             "generate_rooms_config": "Erstelle Raumkonfiguration",
             "copy_service_call": "Kopiere Service-Aufruf"
         },

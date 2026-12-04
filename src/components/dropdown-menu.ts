@@ -27,6 +27,14 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
     @property({ attribute: false })
     private additionalClasses: string[] = [];
 
+    /** Shown on the trigger in place of the current value's icon (a dropdown icon's spinner). */
+    @property({ attribute: false })
+    private triggerIcon?: string;
+
+    /** Whether the trigger is busy, for a screen reader (`aria-busy`). */
+    @property({ attribute: false })
+    private busy = false;
+
     @query(".dropdown-menu")
     private menu: HaDropdown | undefined;
 
@@ -35,8 +43,8 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
         return html`
             <ha-dropdown distance="-50" class="dropdown-menu ${this.additionalClasses.join(" ")}" fixed="true" activatable>
                 <div class="dropdown-menu-button clickable" slot="trigger" alt="bottom align">
-                    <paper-button class="dropdown-menu-button-button">
-                        <ha-icon icon="${currentValue.icon}" class="dropdown-icon"></ha-icon>
+                    <paper-button class="dropdown-menu-button-button" aria-busy="${this.busy ? "true" : "false"}">
+                        <ha-icon icon="${this.triggerIcon ?? currentValue.icon}" class="dropdown-icon"></ha-icon>
                     </paper-button>
                     ${conditional(
                         this.renderNameCollapsed,

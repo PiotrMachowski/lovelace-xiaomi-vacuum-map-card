@@ -235,7 +235,19 @@
         "action_failed": "Nu s-a putut rula {0}",
         "action_failed_unnamed": "Nu s-a putut rula",
         "activation_failed": "Nu s-a putut activa {0}",
-        "toggle_failed": "Nu s-a putut schimba selecția"
+        "toggle_failed": "Nu s-a putut schimba selecția",
+        "working": "În curs…",
+        "working_named": "{0}: în curs…",
+        "done": "Gata",
+        "done_named": "{0}: gata",
+        "sent": "Trimis",
+        "still_waiting": "Încă se așteaptă Home Assistant",
+        "still_waiting_named": "{0}: încă se așteaptă Home Assistant",
+        "still_running": "Încă rulează în Home Assistant",
+        "still_running_named": "{0}: încă rulează în Home Assistant",
+        "unavailable_unchanged": "{0} indisponibil, nu s-a schimbat nimic",
+        "not_found_unchanged": "{0} negăsit, nu s-a schimbat nimic",
+        "still_reports": "Home Assistant încă raportează {0}"
     },
     "editor": {
         "description": {
@@ -258,6 +270,9 @@
             "set_static_config": "Generează config static",
             "config_set": "Configurare setată!\nDeschide editorul de configurare pentru a-l ajusta.",
             "config_set_failed": "Nu s-a putut actualiza configurația.",
+            "copy_failed": "Browserul a blocat clipboardul. Copiați manual textul de mai jos.",
+            "preview_not_ready": "Previzualizarea cardului nu este gata",
+            "entity_info_failed": "Entitățile aspiratorului nu au putut fi citite",
             "generate_rooms_config": "Generați configurația camerelor",
             "copy_service_call": "Copiere apel de serviciu"
         }

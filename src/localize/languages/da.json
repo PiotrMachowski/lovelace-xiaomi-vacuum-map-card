@@ -216,7 +216,19 @@
         "action_failed": "Kunne ikke køre {0}",
         "action_failed_unnamed": "Kunne ikke køre",
         "activation_failed": "Kunne ikke aktivere {0}",
-        "toggle_failed": "Kunne ikke ændre valget"
+        "toggle_failed": "Kunne ikke ændre valget",
+        "working": "Arbejder…",
+        "working_named": "{0}: arbejder…",
+        "done": "Færdig",
+        "done_named": "{0}: færdig",
+        "sent": "Sendt",
+        "still_waiting": "Venter stadig på Home Assistant",
+        "still_waiting_named": "{0}: venter stadig på Home Assistant",
+        "still_running": "Kører stadig i Home Assistant",
+        "still_running_named": "{0}: kører stadig i Home Assistant",
+        "unavailable_unchanged": "{0} utilgængelig, intet ændret",
+        "not_found_unchanged": "{0} blev ikke fundet, intet ændret",
+        "still_reports": "Home Assistant melder stadig {0}"
     },
     "editor": {
         "description": {

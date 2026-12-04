@@ -90,6 +90,22 @@ const actionFeedbackStyles = css`
         bottom: -5px;
     }
 
+    /* A message that may stay long ("still waiting") is a line in the card's flow under its
+       control's row: it moves the rows below down rather than covering them. */
+    .inline-feedback-row {
+        display: flex;
+        justify-content: center;
+        padding: 0 8px 8px;
+    }
+
+    .inline-feedback.feedback-control {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        border-radius: 18px;
+        background-color: var(--map-card-internal-secondary-color);
+    }
+
     /* A tap on the map answers in the map's bottom-left corner, clear of the zoom group (three
        36 px controls and their margins) on the right; it grows upward when its words wrap. */
     .map-feedback {
@@ -119,6 +135,118 @@ const actionFeedbackStyles = css`
     .preset-label-wrapper.feedback-failure .preset-label {
         text-decoration: underline wavy var(--map-card-internal-run-failure-color);
         text-underline-offset: 4px;
+    }
+
+    /* A control whose call is out takes the run button's working look: an icon or a menu's trigger
+       fills with the run button's colours under its spinner, a tile wears a ring in that colour and
+       the preset's name a tint of it, with the spinner in the icon's place. An accepted call turns the same
+       fill, ring or tint to the success colour, with a check (control-activity.ts). All of it stays inside
+       the control's box: nothing is drawn over its neighbours or clipped by the controls column. */
+    .single-icon.activity-busy ha-icon,
+    .dropdown-icon.activity-busy .dropdown-menu-button-button ha-icon,
+    .tile-wrapper.activity-busy .tile-activity ha-icon,
+    .preset-label-wrapper.activity-busy .preset-activity ha-icon {
+        animation: run-spin 1s linear infinite;
+    }
+
+    .single-icon.activity-success,
+    .dropdown-icon.activity-success .dropdown-menu-button-button {
+        background-color: var(
+            --map-card-internal-activity-success-fill,
+            var(--map-card-internal-run-success-color)
+        );
+        color: #fff;
+        transition: background-color var(--map-card-internal-transitions-duration);
+    }
+
+    .single-icon.activity-busy,
+    .dropdown-icon.activity-busy .dropdown-menu-button-button {
+        background-color: var(--map-card-internal-primary-color);
+        color: var(--map-card-internal-primary-text-color);
+        cursor: progress;
+        transition: background-color var(--map-card-internal-transitions-duration);
+    }
+
+    .tile-wrapper {
+        position: relative;
+    }
+
+    .tile-wrapper.activity-busy {
+        box-shadow: inset 0 0 0 2px
+            var(--map-card-internal-activity-busy-ring, var(--map-card-internal-primary-color));
+        cursor: progress;
+    }
+
+    .tile-wrapper.activity-busy .tile-activity {
+        color: var(--map-card-internal-activity-busy-ring, var(--map-card-internal-primary-color));
+    }
+
+    /* The tint is a pill drawn behind the name and its glyph, 6 px clear of both: the name row's
+       inline-end gutter holds the glyph (preset-selector.ts), so the pill starts 6 px before the name
+       and ends 6 px after the glyph. A pseudo-element takes no room: the name and the preset dots
+       below it do not move. */
+    .preset-label-wrapper.activity-busy .preset-name-row,
+    .preset-label-wrapper.activity-success .preset-name-row {
+        isolation: isolate;
+    }
+
+    .preset-label-wrapper.activity-busy .preset-name-row::before,
+    .preset-label-wrapper.activity-success .preset-name-row::before {
+        content: "";
+        position: absolute;
+        inset-block: -2px;
+        inset-inline-start: 18px;
+        inset-inline-end: -2px;
+        border-radius: 999px;
+        z-index: -1;
+        background-color: color-mix(
+            in srgb,
+            var(--map-card-internal-activity-busy-ring, var(--map-card-internal-primary-color)) 24%,
+            transparent
+        );
+    }
+
+    .preset-label-wrapper.activity-success .preset-name-row::before {
+        background-color: color-mix(
+            in srgb,
+            var(--map-card-internal-activity-success-fill, var(--map-card-internal-run-success-color)) 24%,
+            transparent
+        );
+    }
+
+    .preset-label-wrapper.activity-busy {
+        cursor: progress;
+    }
+
+    .preset-label-wrapper.activity-busy .preset-activity {
+        color: var(--map-card-internal-activity-busy-ring, var(--map-card-internal-primary-color));
+    }
+
+    .tile-wrapper.activity-success {
+        box-shadow: inset 0 0 0 2px
+            var(--map-card-internal-activity-success-fill, var(--map-card-internal-run-success-color));
+    }
+
+    .tile-wrapper.activity-success .tile-activity,
+    .preset-label-wrapper.activity-success .preset-activity {
+        color: var(--map-card-internal-activity-success-fill, var(--map-card-internal-run-success-color));
+    }
+
+    .tile-activity-corner {
+        position: absolute;
+        top: 8px;
+        inset-inline-end: 8px;
+        display: flex;
+        --mdc-icon-size: 18px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .single-icon.activity-busy ha-icon,
+        .dropdown-icon.activity-busy .dropdown-menu-button-button ha-icon,
+        .tile-wrapper.activity-busy .tile-activity ha-icon,
+        .preset-label-wrapper.activity-busy .preset-activity ha-icon {
+            animation: none;
+        }
     }
 `;
 import { livePathStyles } from "./live-path";
@@ -424,14 +552,6 @@ export const cardStyles = css`
                 var(--map-card-internal-primary-color)
             );
             --map-card-internal-room-pill-badge-text-color: var(--map-card-room-pill-badge-text-color,);
-            --map-card-internal-toast-successful-icon-color: var(
-                --map-card-toast-successful-icon-color,
-                rgb(0, 255, 0)
-            );
-            --map-card-internal-toast-unsuccessful-icon-color: var(
-                --map-card-toast-unsuccessful-icon-color,
-                rgb(255, 0, 0)
-            );
             --map-card-internal-transitions-duration: var(--map-card-transitions-duration, 200ms);
             --map-card-internal-run-success-color: var(
                 --map-card-run-success-color,

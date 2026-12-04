@@ -21,12 +21,13 @@ import {
     showActionFeedback,
 } from "./action-feedback";
 import { getUsableSelectedRooms } from "./selection";
+import { ACTIVITY_SUCCESS_MS, ActivityHandle, beginActivity } from "./control-activity";
 import { getUnsendableRoomIds } from "./rooms";
 import { selectionChanged } from "./selection";
 import { setCurrentMode } from "./selection";
 
-/** How long the run button keeps its icon-only success (a check), in ms. */
-export const RUN_FEEDBACK_MS = 2000;
+/** How long the run button keeps its icon-only success (a check), in ms: every control's. */
+export const RUN_FEEDBACK_MS = ACTIVITY_SUCCESS_MS;
 
 /**
  * Where a run's result is shown: on the run button, or, in a `run_immediately` mode (which has no
@@ -137,10 +138,14 @@ export async function runSelection(card: XiaomiVacuumMapCard, debug: boolean): P
         // Showing the call (hold, `debug`) sends nothing, so it works while the vacuum is offline.
         if (!showOnly && refuseUnavailableVacuum(card)) return;
         const place = runPlace(card);
+        // A run_immediately tap has no run button: the map's pill says "Sending…" past the busy
+        // delay and "Sent" once accepted, the run button's words (`control-activity.ts`).
+        let activity: ActivityHandle | undefined;
         if (!showOnly) {
             card.serviceCallInFlight = true;
             // The spinner replaces an older message on the run button.
             dismissFeedbackAt(card, place);
+            if (place.kind === "map") activity = beginActivity(card, place, { variant: "run" });
         }
         let sent = false;
         try {
@@ -148,10 +153,14 @@ export async function runSelection(card: XiaomiVacuumMapCard, debug: boolean): P
         } finally {
             if (!showOnly) card.serviceCallInFlight = false;
         }
-        if (!sent) return;
-        // Accepted: an icon-only check on the run button for a moment (nothing on the map for a
-        // run_immediately tap, whose run is on the map already). It replaces an older refusal.
-        if (!showOnly) {
+        if (!sent) {
+            activity?.failed();
+            return;
+        }
+        // Accepted: an icon-only check on the run button for a moment. It replaces an older refusal.
+        if (activity) {
+            activity.accepted();
+        } else if (!showOnly) {
             showActionFeedback(card, place, {
                 tone: "success",
                 icon: "mdi:check",

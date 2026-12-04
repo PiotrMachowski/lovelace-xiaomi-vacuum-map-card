@@ -102,6 +102,21 @@ the narrow horizontal layout (also with a warning, which stays uncovered), 800 p
 and 390 px (also right to left and with no icons or tiles) and path mode. A failed preset activation
 is said in the map's pill, clear of the zoom group and the lock, with the preset name marked.
 
+Its busy and success block drives each control's call through a `callService` that stays out until
+the test answers it, with a stub `ha-icon` that draws the spinner and the check: an icon, a dropdown
+icon's trigger, a tile with and without an icon and the preset's name, at 320 and 390 px, rotated,
+right to left, dark, the narrow horizontal layout and a long preset name. Each glyph lies inside its
+control and the card, clear of the map and of its neighbours' words (a tile's title and value, the
+preset's name and arrows), painted where it is laid out; a busy icon is filled with the run button's
+colours, a tile's ring stands out from the card at 3:1 busy and done, the preset's name is tinted, a
+glyph on the card reaches 3:1, and a success fill keeps its white check at 3:1. A `run_immediately`
+tap's "Sending…" and "Sent" and a `state_entity` toggle's spinner are drawn in the map's pill, inside
+the map and clear of the zoom group and the lock. A call still out at 15 s says so by its control's
+name in a line under the control's row: at every variant above, with the icons' row last and for a
+tile, the line lies inside the card (and in view in the horizontal layout's scrolling column),
+overlaps no icon, menu trigger, tile, the mode's row, the preset's row or the map, and is painted
+where it is laid out.
+
 `default-zone.spec.ts` also runs in Chromium and WebKit, with no baselines. For `MANUAL_RECTANGLE` and
 `MANUAL_ROTATABLE_RECTANGLE`, at rotation 0 and 90, the zone mode opens with one zone inside the map
 and painted there (its pixels change when it is hidden); real mouse input then moves and resizes it,

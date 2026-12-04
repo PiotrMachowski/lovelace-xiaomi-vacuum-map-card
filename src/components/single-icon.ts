@@ -1,10 +1,12 @@
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import { css, CSSResultGroup, html, nothing, TemplateResult } from "lit";
 import { hasAction } from "custom-card-helpers";
 
 import { actionHandler } from "../action-handler-directive";
 import { ActionHandlerFunctionCreator, IconActionConfig } from "../types/types";
 import { customElement, property } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
+import type { ActivityState } from "../card/control-activity";
+import { busyGlyph } from "../card/control-feedback";
 
 @customElement("better-xvmc-single-icon")
 export class SingleIcon extends RootlessLitElement {
@@ -21,17 +23,41 @@ export class SingleIcon extends RootlessLitElement {
     @property({ attribute: false })
     private failed = false;
 
+    /** It shows a message with words (a failure, or "nothing changed"): the bubble points at it. */
+    @property({ attribute: false })
+    private anchored = false;
+
+    /**
+     * Its call is out (busy: the run button's spinner) or was just accepted (success: a white check
+     * on the success fill), `control-activity.ts`. Its name stays; the card's live region says it.
+     */
+    @property({ attribute: false })
+    private activity?: ActivityState;
+
     public override render(): TemplateResult {
+        const classes = [
+            "single-icon clickable ripple",
+            this.failed ? "feedback-failure" : "",
+            this.failed || this.anchored ? "feedback-anchor" : "",
+            this.activity === "busy" || this.activity === "success" ? `activity-${this.activity}` : "",
+        ].join(" ");
+        const glyph =
+            this.activity === "busy" ? busyGlyph() : this.activity === "success" ? "mdi:check" : this.config.icon;
+        const name = this.config.tooltip ?? this.config.label;
         return html`
             <paper-button
-                class="single-icon clickable ripple ${this.failed ? "feedback-failure feedback-anchor" : ""}"
+                class="${classes}"
+                role="button"
+                tabindex="0"
+                aria-label="${name || nothing}"
+                aria-busy="${this.activity === "busy" ? "true" : "false"}"
                 .title=${this.isInEditor ? `icon_id: ${this.config.icon_id}` : (this.config.tooltip ?? "")}
                 @action=${this.onAction(this.config)}
                 .actionHandler=${actionHandler({
                     hasHold: hasAction(this.config?.hold_action),
                     hasDoubleClick: hasAction(this.config?.double_tap_action),
                 })}>
-                <ha-icon icon="${this.config.icon}"></ha-icon>
+                <ha-icon icon="${glyph}"></ha-icon>
             </paper-button>
         `;
     }

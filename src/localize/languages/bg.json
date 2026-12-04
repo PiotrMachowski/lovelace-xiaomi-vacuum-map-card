@@ -247,7 +247,19 @@
         "action_failed": "Неуспешно изпълнение на {0}",
         "action_failed_unnamed": "Неуспешно изпълнение",
         "activation_failed": "Неуспешно активиране на {0}",
-        "toggle_failed": "Неуспешна промяна на избора"
+        "toggle_failed": "Неуспешна промяна на избора",
+        "working": "Изпълнява се…",
+        "working_named": "{0}: изпълнява се…",
+        "done": "Готово",
+        "done_named": "{0}: готово",
+        "sent": "Изпратено",
+        "still_waiting": "Все още се чака Home Assistant",
+        "still_waiting_named": "{0}: все още се чака Home Assistant",
+        "still_running": "Все още се изпълнява в Home Assistant",
+        "still_running_named": "{0}: все още се изпълнява в Home Assistant",
+        "unavailable_unchanged": "{0} е недостъпен, нищо не се промени",
+        "not_found_unchanged": "{0} не е намерен, нищо не се промени",
+        "still_reports": "Home Assistant все още отчита {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Генериране на статична конфигурация",
             "config_set": "Конфигурирано!\nОтворете редактора на конфигурация за промяна.",
             "config_set_failed": "Грешка при създаване на конфигурация.",
+            "copy_failed": "Браузърът блокира клипборда. Копирайте текста по-долу ръчно.",
+            "preview_not_ready": "Прегледът на картата не е готов",
+            "entity_info_failed": "Обектите на прахосмукачката не могат да бъдат прочетени",
             "generate_rooms_config": "Генериране на конфигурация за стаи",
             "copy_service_call": "Копиране на service call"
         },

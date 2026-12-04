@@ -247,7 +247,19 @@
         "action_failed": "Nem sikerült futtatni: {0}",
         "action_failed_unnamed": "Nem sikerült futtatni",
         "activation_failed": "Nem sikerült aktiválni: {0}",
-        "toggle_failed": "Nem sikerült módosítani a kijelölést"
+        "toggle_failed": "Nem sikerült módosítani a kijelölést",
+        "working": "Folyamatban…",
+        "working_named": "{0}: folyamatban…",
+        "done": "Kész",
+        "done_named": "{0}: kész",
+        "sent": "Elküldve",
+        "still_waiting": "Még várakozás a Home Assistantra",
+        "still_waiting_named": "{0}: még várakozás a Home Assistantra",
+        "still_running": "Még fut a Home Assistantban",
+        "still_running_named": "{0}: még fut a Home Assistantban",
+        "unavailable_unchanged": "{0} nem érhető el, semmi sem változott",
+        "not_found_unchanged": "{0} nem található, semmi sem változott",
+        "still_reports": "A Home Assistant még mindig ezt jelzi: {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Statikus konfiguráció generálása",
             "config_set": "Konfiguráció beállítva!\nNyissa meg a konfiguráció szerkesztőt a beállítások módosításához.",
             "config_set_failed": "Nem sikerült a konfigurációt frissíteni.",
+            "copy_failed": "A böngésző letiltotta a vágólapot. Másold ki kézzel az alábbi szöveget.",
+            "preview_not_ready": "A kártya előnézete nem áll készen",
+            "entity_info_failed": "A porszívó entitásait nem sikerült beolvasni",
             "generate_rooms_config": "Szobák konfigurációjának generálása",
             "copy_service_call": "Szolgáltatáshívás másolása"
         },

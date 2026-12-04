@@ -221,7 +221,19 @@
         "action_failed": "無法執行 {0}",
         "action_failed_unnamed": "無法執行",
         "activation_failed": "無法啟用 {0}",
-        "toggle_failed": "無法變更選擇"
+        "toggle_failed": "無法變更選擇",
+        "working": "處理中…",
+        "working_named": "{0}：處理中…",
+        "done": "完成",
+        "done_named": "{0}：完成",
+        "sent": "已傳送",
+        "still_waiting": "仍在等待 Home Assistant",
+        "still_waiting_named": "{0}：仍在等待 Home Assistant",
+        "still_running": "仍在 Home Assistant 中執行",
+        "still_running_named": "{0}：仍在 Home Assistant 中執行",
+        "unavailable_unchanged": "{0} 無法使用，未作任何變更",
+        "not_found_unchanged": "找不到 {0}，未作任何變更",
+        "still_reports": "Home Assistant 仍回報 {0}"
     },
     "editor": {
         "description": {

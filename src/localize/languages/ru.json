@@ -247,7 +247,19 @@
         "action_failed": "Не удалось выполнить: {0}",
         "action_failed_unnamed": "Не удалось выполнить",
         "activation_failed": "Не удалось активировать: {0}",
-        "toggle_failed": "Не удалось изменить выбор"
+        "toggle_failed": "Не удалось изменить выбор",
+        "working": "Выполняется…",
+        "working_named": "{0}: выполняется…",
+        "done": "Готово",
+        "done_named": "{0}: готово",
+        "sent": "Отправлено",
+        "still_waiting": "Всё ещё ждём Home Assistant",
+        "still_waiting_named": "{0}: всё ещё ждём Home Assistant",
+        "still_running": "Всё ещё выполняется в Home Assistant",
+        "still_running_named": "{0}: всё ещё выполняется в Home Assistant",
+        "unavailable_unchanged": "{0} недоступно, ничего не изменилось",
+        "not_found_unchanged": "{0} не найдено, ничего не изменилось",
+        "still_reports": "Home Assistant по-прежнему сообщает {0}"
     },
     "editor": {
         "description": {
@@ -270,6 +282,9 @@
             "set_static_config": "Создать статическую конфигурацию",
             "config_set": "Конфигурация установлена!\nОткройте редактор конфигурации, чтобы настроить его.",
             "config_set_failed": "Не удалось обновить конфигурацию.",
+            "copy_failed": "Браузер заблокировал буфер обмена. Скопируйте текст ниже вручную.",
+            "preview_not_ready": "Предпросмотр карточки не готов",
+            "entity_info_failed": "Не удалось прочитать сущности пылесоса",
             "generate_rooms_config": "Сгенерировать конфигурацию комнат",
             "copy_service_call": "Копировать вызов службы"
         },

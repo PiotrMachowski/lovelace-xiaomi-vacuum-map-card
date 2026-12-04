@@ -13,8 +13,9 @@ import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import { getConfiguredRotation } from "./map-view";
 import { selectionChanged } from "./selection";
 import { captureCurrentSelection, clearPresetSelection, clearRoomSelection, setCurrentMode } from "./selection";
-import { callServiceReported } from "./run";
-import { PRESET_PLACE } from "./action-feedback";
+import { callServiceForReason } from "./run";
+import { PRESET_PLACE, reportFailure } from "./action-feedback";
+import { beginActivity, isActivityRunning, unchangedTitle } from "./control-activity";
 
 export function getCalibration(card: XiaomiVacuumMapCard, config: CardPresetConfig): CalibrationPoint[] | undefined {
     if (config.calibration_source?.identity) {
@@ -243,26 +244,44 @@ export function refreshDefaultModes(card: XiaomiVacuumMapCard): void {
     if (!hadModes) setCurrentMode(card, 0, false);
 }
 
-export function executePresetsActivation(card: XiaomiVacuumMapCard) {
-    if (card.currentPreset.activate) {
-        const schema = new ServiceCallSchema(card.currentPreset.activate);
-        const serviceCall = schema.apply(card.currentPreset.entity, [], 0, {});
-        void callServiceReported(
+/**
+ * Runs the preset's `activate` call. The preset's name shows it is working past the busy delay and
+ * a check once it was accepted (`control-activity.ts`); a failure is said in the map's pill and marks
+ * the name (#148). A tap while the activation is still out is ignored.
+ */
+export function executePresetsActivation(card: XiaomiVacuumMapCard): void {
+    if (!card.currentPreset.activate || isActivityRunning(card, PRESET_PLACE, "tap")) return;
+    const schema = new ServiceCallSchema(card.currentPreset.activate);
+    const serviceCall = schema.apply(card.currentPreset.entity, [], 0, {});
+    const name = card.currentPreset.preset_name ?? "";
+    const unchanged = unchangedTitle(card, serviceCall.domain, serviceCall.serviceData, serviceCall.target);
+    const activity = beginActivity(card, PRESET_PLACE, {
+        variant: "control",
+        action: "tap",
+        name: name || undefined,
+        runs: serviceCall.domain === "script",
+    });
+    void callServiceForReason(
+        card,
+        serviceCall.domain,
+        serviceCall.service,
+        serviceCall.serviceData,
+        serviceCall.target,
+    ).then(failure => {
+        if (failure === undefined) {
+            activity.accepted(unchanged);
+            return;
+        }
+        activity.failed();
+        reportFailure(
             card,
             {
                 place: PRESET_PLACE,
-                title: card._localize(["feedback.activation_failed", "{0}", card.currentPreset.preset_name ?? ""] as [
-                    string,
-                    string,
-                    string,
-                ]),
+                title: card._localize(["feedback.activation_failed", "{0}", name] as [string, string, string]),
             },
-            serviceCall.domain,
-            serviceCall.service,
-            serviceCall.serviceData,
-            serviceCall.target,
-        ).then(accepted => accepted && forwardHaptic("success"));
-    }
+            failure,
+        );
+    });
 }
 
 export function setPreset(card: XiaomiVacuumMapCard, config: CardPresetConfig): void {

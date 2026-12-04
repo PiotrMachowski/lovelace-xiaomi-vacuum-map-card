@@ -113,8 +113,15 @@ check when Home Assistant accepts a run. When a run is refused or fails, the but
 that says why, on `--map-card-run-failure-color` (default: the theme's `--error-color`) with a cross,
 and Home Assistant's reason is one tap away. "Select something on the map first" is a hint, so it
 keeps the button's own colour. A failed icon, tile or preset action turns that control the failure
-colour and says why beside it. The `--map-card-toast-*` colours apply only to the card editor's
-messages shown outside Home Assistant.
+colour and says why beside it.
+
+Icons, tiles, the preset's name and the map's taps show the same care while their service call is
+out: past 300 ms an icon fills with the run button's colours (`--map-card-primary-color` under
+`--map-card-primary-text-color`) under its spinner, a tile wears a ring and the preset's name a tint
+of the primary colour (deepened so it stands out from the card), and an accepted call turns the
+same fill, ring or tint to the success colour with a check for 2 s. The success colour is
+`--map-card-run-success-color`, deepened when needed so the check stays readable. In the card editor, `--map-card-toast-successful-icon-color` and
+`--map-card-toast-unsuccessful-icon-color` colour the icons of the results shown below its buttons.
 
 Every map label is a pill coloured by the `--map-card-room-pill-*` variables; the
 `*-label-font-size` variables set the size of each kind of label. The room label outline variables

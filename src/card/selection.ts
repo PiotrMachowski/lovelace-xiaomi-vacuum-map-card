@@ -31,8 +31,15 @@ import { getStaleRoomIds } from "./rooms";
 import { captureSelection, restoreSelection, SelectionSnapshot } from "../model/selection-rebuild";
 import { getWatchedEntitiesForMapMode } from "../utils";
 import { isCameraRoomsKnown, isEntitySourceKnown } from "../model/source-availability";
-import { callServiceReported, runSelection } from "./run";
-import { MAP_PLACE, selectionChangedFeedback } from "./action-feedback";
+import { callServiceForReason, runSelection } from "./run";
+import {
+    ACTION_REFUSAL_MS,
+    MAP_PLACE,
+    reportFailure,
+    selectionChangedFeedback,
+    showActionFeedback,
+} from "./action-feedback";
+import { beginActivity, unavailableTitle } from "./control-activity";
 
 export function createContext(card: XiaomiVacuumMapCard): Context {
     return new Context(
@@ -52,15 +59,9 @@ export function createContext(card: XiaomiVacuumMapCard): Context {
         property => card._getCssProperty(property),
         () => runImmediately(card),
         string => card._localize(string),
-        entity => card._hass.states[entity].state,
-        entity =>
-            void callServiceReported(
-                card,
-                { place: MAP_PLACE, title: card._localize("feedback.toggle_failed") },
-                "homeassistant",
-                "toggle",
-                { entity_id: entity },
-            ),
+        // A missing entity reads as unavailable instead of throwing: its toggle is refused.
+        entity => card._hass.states[entity]?.state ?? "unavailable",
+        entity => toggleStateEntity(card, entity),
         () => getActiveRoomOrder(card),
         () => isActiveRoomRunShownLocked(card),
         () => dismissActiveRoomRun(card),
@@ -501,6 +502,37 @@ export function getSelection(
             break;
     }
     return { selection: mode.repeatSelection(selection, card.repeats), variables };
+}
+
+/**
+ * Toggles a selection's `state_entity` (the object's selection lives in it). Returns false, with
+ * nothing sent, when the entity is unavailable or gone: Home Assistant would skip the toggle, so the
+ * object must not flip; the map's pill says nothing changed. Otherwise the object flips at the tap,
+ * the map's pill spins past the busy delay with no success mark (the flip already shows it), and a
+ * failure gives the selection back to the entity's state and says why.
+ */
+export function toggleStateEntity(card: XiaomiVacuumMapCard, entity: string): boolean {
+    const state = card._hass?.states?.[entity];
+    if (!state || state.state === "unavailable") {
+        showActionFeedback(card, MAP_PLACE, {
+            tone: "neutral",
+            icon: "mdi:information-outline",
+            title: unavailableTitle(card, entity),
+            duration: ACTION_REFUSAL_MS,
+        });
+        return false;
+    }
+    const activity = beginActivity(card, MAP_PLACE, { variant: "toggle" });
+    void callServiceForReason(card, "homeassistant", "toggle", { entity_id: entity }).then(failure => {
+        if (failure === undefined) {
+            activity.accepted();
+            return;
+        }
+        activity.failed();
+        rebuildSelection(card);
+        reportFailure(card, { place: MAP_PLACE, title: card._localize("feedback.toggle_failed") }, failure);
+    });
+    return true;
 }
 
 export async function runImmediately(card: XiaomiVacuumMapCard): Promise<boolean> {

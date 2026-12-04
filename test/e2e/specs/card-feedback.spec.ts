@@ -5,10 +5,12 @@ import {
     cardMessage,
     clickRoom,
     expect,
+    getDashboardConfig,
     haNotification,
     login,
     nextFrames,
     openDashboard,
+    saveDashboardConfig,
     serviceCall,
     shot,
     test,
@@ -219,5 +221,107 @@ test.describe("the card says what came of an action, on the card", () => {
         await shot(page, `card-feedback-icon-failed-open-390-${browserName}`);
         await page.waitForTimeout(1500);
         expect(await shownState(page)).toBe("docked");
+    });
+    test("an icon spins while Home Assistant has not answered, then shows a check, and says nothing changed when the vacuum is unavailable", async ({
+        page,
+        browserName,
+    }) => {
+        await resetVacuum();
+        // A Locate icon for this test: the robot only beeps, so the icon stays and shows its result
+        // (Start gives way to Pause once the vacuum cleans, and that new icon is the result).
+        const saved = await getDashboardConfig("e2e-run");
+        const runCard = saved.views[0].cards[0];
+        await saveDashboardConfig("e2e-run", {
+            ...saved,
+            views: [
+                {
+                    ...saved.views[0],
+                    cards: [
+                        {
+                            ...runCard,
+                            icons: [
+                                {
+                                    icon: "mdi:map-marker",
+                                    icon_id: "locate",
+                                    tooltip: "Locate",
+                                    tap_action: {
+                                        action: "call-service",
+                                        service: "vacuum.locate",
+                                        service_data: { entity_id: VACUUM },
+                                    },
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+        try {
+            // Every command answers 2 s late, like a cloud robot.
+            await configure({ answer_seconds: 2 });
+            const target = await openRunCard(page, 390);
+            // The only icon on the card for this test.
+            const icon = "better-xvmc-icons-wrapper .single-icon";
+            const iconState = () =>
+                target.evaluate((element: any, sel: string) => {
+                    const control = element.shadowRoot.querySelector(sel);
+                    return {
+                        busy: control.classList.contains("activity-busy"),
+                        success: control.classList.contains("activity-success"),
+                        glyph: control.querySelector("ha-icon")?.getAttribute("icon"),
+                        ariaBusy: control.getAttribute("aria-busy"),
+                    };
+                }, icon);
+            await clickCentre(page, (await boxOf(target, icon))!);
+
+            // Past the 300 ms threshold the icon spins in its own glyph's place, with no words.
+            await expect
+                .poll(iconState, { timeout: 1500, intervals: [50] })
+                .toEqual({ busy: true, success: false, glyph: "mdi:loading", ariaBusy: "true" });
+            expect(await cardMessage(target)).toBeUndefined();
+            // The icon itself changes, not only its glyph: it is filled like the run button (once
+            // its colour transition has run).
+            const fills = () =>
+                target.evaluate((element: any, sel: string) => {
+                    const root = element.shadowRoot;
+                    const icon = getComputedStyle(root.querySelector(sel)).backgroundColor;
+                    const run = getComputedStyle(root.querySelector(".map-actions-item.main")).backgroundColor;
+                    return icon === run;
+                }, icon);
+            await expect.poll(fills, { timeout: 1500 }).toBe(true);
+            await expectPaintedInPlace(page, target, `${icon} ha-icon`, "the spinner");
+            await shot(page, `card-feedback-icon-busy-390-${browserName}`);
+
+            // Home Assistant answers: a check on the success fill, then the icon returns to rest.
+            await expect
+                .poll(iconState, { timeout: 5000, intervals: [50] })
+                .toEqual({ busy: false, success: true, glyph: "mdi:check", ariaBusy: "false" });
+            await expectPaintedInPlace(page, target, `${icon} ha-icon`, "the check");
+            await shot(page, `card-feedback-icon-success-390-${browserName}`);
+            expect(await haNotification(page)).toBe("");
+            await expect
+                .poll(iconState, { timeout: 4000 })
+                .toEqual({ busy: false, success: false, glyph: "mdi:map-marker", ariaBusy: "false" });
+
+            // With the vacuum unavailable Home Assistant accepts the call and does nothing: the
+            // card says so instead of a check.
+            await configure({ answer_seconds: 0, available: false });
+            await expect.poll(() => shownState(page)).toBe("unavailable");
+            await clickCentre(page, (await boxOf(target, icon))!);
+            // Named as Home Assistant's own UI names the entity (its friendly_name here repeats the
+            // device's name).
+            const name = await page.evaluate(entity => {
+                const hass = (document.querySelector("home-assistant") as any).hass;
+                return hass.formatEntityName(hass.states[entity], undefined);
+            }, VACUUM);
+            expect(name).toBe("Fake Vacuum");
+            await expect
+                .poll(() => cardMessage(target))
+                .toMatchObject({ place: "control", title: `${name} unavailable, nothing changed` });
+            expect((await iconState()).success).toBe(false);
+            await shot(page, `card-feedback-icon-unchanged-390-${browserName}`);
+        } finally {
+            await saveDashboardConfig("e2e-run", saved);
+        }
     });
 });

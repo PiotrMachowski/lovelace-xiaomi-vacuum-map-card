@@ -25,13 +25,6 @@ reviewed before release. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local wo
   section would give owners of a compact dashboard a smaller card, at the cost of a taller,
   scrolling one.
 
-- **Busy and success states for icons, tiles and map taps.** Their failures are said on the
-  control since the card stopped using window toasts, but a tap on an icon or tile, a
-  `run_immediately` map tap and a `state_entity` toggle still show nothing while the call is out or
-  when it succeeds, which AGENTS.md "Feedback on the card" asks of every control. `ControlFeedback`'s
-  busy and success tones and `showActionFeedback` already take any place, so each control needs its
-  state wired and proven in both engines.
-
 ## Later
 
 - **Templated predefined selections.** Dynamic selections currently come from an entity's state or
@@ -66,6 +59,11 @@ reviewed before release. See [CONTRIBUTING.md](CONTRIBUTING.md) for the local wo
 
 Accepted in the 1.0 line, each with what would fix it:
 
+- An icon or tile whose action is an integration's own service (`xiaomi_miio.vacuum_clean_segment`,
+  `roborock.*`, `dreame_vacuum.*`) shows the check when Home Assistant accepts the call, even if the
+  vacuum it names is `unavailable` and was skipped: the card only says "nothing changed" for an
+  entity service of the targets' own domain, where the skip is certain. Checking the preset's vacuum,
+  as the run button does, when the call targets it would close this.
 - Two same-coloured rooms whose fills touch with no wall or gap between them cannot be split from
   the pixels: the map has to draw the boundary. This is the plain per-room trace's behaviour; the
   card does not guess.

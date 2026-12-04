@@ -2,8 +2,10 @@ import { forwardHaptic } from "custom-card-helpers";
 import { html, nothing, TemplateResult } from "lit";
 
 import type { ActionableObjectConfig } from "../types/types";
+import { activityAt, activityVariantAt } from "./control-activity";
 import type { XiaomiVacuumMapCard } from "../xiaomi-vacuum-map-card";
 import {
+    busyGlyph,
     ControlFeedback,
     CONTROL_SURFACE,
     feedbackClasses,
@@ -82,6 +84,9 @@ function samePlace(a: FeedbackPlace | undefined, b: FeedbackPlace): boolean {
 /** Shows a message at a place, replacing whatever message the card showed. */
 export function showActionFeedback(card: XiaomiVacuumMapCard, place: FeedbackPlace, message: FeedbackMessage): void {
     card.actionFeedbackPlace = place;
+    // The message's words take over the live region; an older activity's words must not come back
+    // when it goes.
+    card.activityAnnouncement = "";
     card.actionFeedback.show(message);
 }
 
@@ -173,6 +178,15 @@ export function feedbackKey(config: ActionableObjectConfig | undefined): string 
 /** The key of the icon or tile that shows a failure, for the components to mark it. */
 export function failedControlKey(card: XiaomiVacuumMapCard): string | undefined {
     const place = card.actionFeedbackPlace;
+    return place?.kind === "control" && card.actionFeedback.message?.tone === "failure" ? place.key : undefined;
+}
+
+/**
+ * The key of the icon or tile whose message has words (a failure, or a neutral "nothing changed"):
+ * its bubble is anchored to it. Only a failure also turns it the failure colour.
+ */
+export function anchoredControlKey(card: XiaomiVacuumMapCard): string | undefined {
+    const place = card.actionFeedbackPlace;
     return place?.kind === "control" && hasWords(card.actionFeedback.message) ? place.key : undefined;
 }
 
@@ -183,7 +197,7 @@ export function failedControlKey(card: XiaomiVacuumMapCard): string | undefined 
 export function renderFloatingFeedback(card: XiaomiVacuumMapCard): TemplateResult {
     const place = card.actionFeedbackPlace;
     const message = card.actionFeedback.message;
-    const floating = hasWords(message) && !!place && floats(place);
+    const floating = hasWords(message) && !!place && floats(place) && !message.inline;
     if (!floating) return html`<div class="floating-feedback-layer"></div>`;
     const expanded = card.actionFeedback.expanded;
     const run = place.kind === "run";
@@ -210,6 +224,30 @@ export function renderFloatingFeedback(card: XiaomiVacuumMapCard): TemplateResul
 }
 
 /**
+ * A message that does not float (`FeedbackMessage.inline`), as a line in the card's flow right under
+ * the row of `controls` (the icons or the tiles) when its control is one of them: it pushes the rows
+ * below down instead of covering them, wherever the row is, and goes with the message.
+ */
+export function renderInlineFeedback(
+    card: XiaomiVacuumMapCard,
+    controls: readonly ActionableObjectConfig[] | undefined,
+): TemplateResult | typeof nothing {
+    const place = card.actionFeedbackPlace;
+    const message = card.actionFeedback.message;
+    if (!hasWords(message) || !message.inline || place?.kind !== "control") return nothing;
+    if (!controls?.some(control => feedbackKey(control) === place.key)) return nothing;
+    return html`<div class="inline-feedback-row">
+        <div
+            class="inline-feedback feedback-hit clickable ${feedbackClasses(message, card.actionFeedback.expanded)}"
+            style="${feedbackColours(card.shadowRoot?.querySelector("ha-card"), message.tone, CONTROL_SURFACE)}"
+            aria-hidden="true"
+            @click="${() => card.actionFeedback.activate()}">
+            ${renderFeedbackContent(message, message.icon, card.actionFeedback.expanded)}
+        </div>
+    </div>`;
+}
+
+/**
  * Whether a place's words float against its control. The map's taps and the preset (it switches
  * the map, and above the map there is only its own row) answer in the map's pill instead.
  */
@@ -217,11 +255,15 @@ function floats(place: FeedbackPlace): boolean {
     return place.kind === "run" || (place.kind === "control" && place.key !== PRESET_KEY);
 }
 
-/** The map's pill for a tap on the map or the preset, in the map overlay's bottom-left corner. */
+/**
+ * The map's pill for a tap on the map or the preset, in the map overlay's bottom-left corner: a
+ * message with words, or else the activity of a map tap (`control-activity.ts`): a `run_immediately`
+ * run says "Sending…" and "Sent" as the run button does, a `state_entity` toggle only spins.
+ */
 export function renderMapFeedback(card: XiaomiVacuumMapCard): TemplateResult | typeof nothing {
     const place = card.actionFeedbackPlace;
     const message = card.actionFeedback.message;
-    if (!place || floats(place) || !hasWords(message)) return nothing;
+    if (!place || floats(place) || !hasWords(message)) return renderMapActivity(card);
     const expanded = card.actionFeedback.expanded;
     return html`<div
         class="map-feedback feedback-hit standalone-icon-on-map clickable ${feedbackClasses(message, expanded)}"
@@ -234,11 +276,30 @@ export function renderMapFeedback(card: XiaomiVacuumMapCard): TemplateResult | t
     </div>`;
 }
 
+function renderMapActivity(card: XiaomiVacuumMapCard): TemplateResult | typeof nothing {
+    const state = activityAt(card, MAP_PLACE);
+    const variant = activityVariantAt(card, MAP_PLACE);
+    if (!state || state === "held") return nothing;
+    const run = variant === "run";
+    const message: FeedbackMessage =
+        state === "busy"
+            ? { tone: "busy", icon: busyGlyph(), title: run ? card._localize("feedback.sending") : "" }
+            : { tone: "success", icon: "mdi:check", title: run ? card._localize("feedback.sent") : "" };
+    return html`<div
+        class="map-feedback map-activity standalone-icon-on-map ${feedbackClasses(message, false)}"
+        style="${feedbackColours(card.shadowRoot?.querySelector("ha-card"), message.tone)}"
+        aria-hidden="true">
+        ${renderFeedbackContent(message, message.icon)}
+    </div>`;
+}
+
 /** The card's polite live region for its action messages. */
 export function renderActionFeedbackStatus(card: XiaomiVacuumMapCard): TemplateResult {
     const message = card.actionFeedback.message;
+    // A message with words says itself; otherwise a control's activity ("Start: working…", "done").
+    const words = hasWords(message) ? ControlFeedback.spoken(message) : card.activityAnnouncement;
     return html`<span class="feedback-status action-feedback-status" role="status" aria-live="polite"
-        >${ControlFeedback.spoken(hasWords(message) ? message : undefined)}</span
+        >${words}</span
     >`;
 }
 
@@ -421,6 +482,8 @@ export function positionFloatingFeedback(card: XiaomiVacuumMapCard): void {
  * so a tap that reaches for something else both dismisses it and acts.
  */
 export function lightDismiss(card: XiaomiVacuumMapCard, event: Event): void {
+    // Any use of the card: a late success no longer pops up out of nowhere (`control-activity.ts`).
+    card.lastInteraction = Date.now();
     if (!hasWords(card.actionFeedback.message)) return;
     const hit = event
         .composedPath()
@@ -445,7 +508,9 @@ export function dismissOnEscape(card: XiaomiVacuumMapCard, event: KeyboardEvent)
  */
 export function dismissFloatingOnScroll(card: XiaomiVacuumMapCard, event: Event): void {
     const place = card.actionFeedbackPlace;
-    if (!place || !floats(place) || !hasWords(card.actionFeedback.message)) return;
+    const message = card.actionFeedback.message;
+    // A line in the card's flow scrolls with its row: a scroll cannot leave it misplaced.
+    if (!place || !floats(place) || !hasWords(message) || message.inline) return;
     if (isInsideMessage(event)) return;
     card.actionFeedback.dismiss();
 }
@@ -459,6 +524,7 @@ function isInsideMessage(event: Event): boolean {
  * after the card) are drawn, and keeps it placed while the card is resized.
  */
 export function scheduleFloatingFeedback(card: XiaomiVacuumMapCard): void {
+    revealInlineFeedback(card);
     const haCard = card.shadowRoot?.querySelector("ha-card");
     if (!haCard || !card.shadowRoot?.querySelector(".floating-feedback")) {
         card.floatingFeedbackObserver?.disconnect();
@@ -470,4 +536,26 @@ export function scheduleFloatingFeedback(card: XiaomiVacuumMapCard): void {
         card.floatingFeedbackObserver = new ResizeObserver(() => positionFloatingFeedback(card));
         card.floatingFeedbackObserver.observe(haCard);
     }
+}
+
+/** The inline messages already brought into view, so a later render never fights the user's scroll. */
+const revealed = new WeakSet<FeedbackMessage>();
+
+/**
+ * Brings a new inline message into view once, inside the horizontal layout's scrolling controls
+ * column only (never the page): there its row can sit at the column's bottom edge, and the line
+ * under it below the fold.
+ */
+function revealInlineFeedback(card: XiaomiVacuumMapCard): void {
+    const message = card.actionFeedback.message;
+    if (!message?.inline || revealed.has(message)) return;
+    const line = card.shadowRoot?.querySelector<HTMLElement>(".inline-feedback");
+    if (!line) return;
+    revealed.add(message);
+    requestAnimationFrame(() => {
+        const column = line.closest<HTMLElement>(".controls-wrapper");
+        if (!column || column.scrollHeight <= column.clientHeight) return;
+        const below = line.getBoundingClientRect().bottom + FLOAT_MARGIN - column.getBoundingClientRect().bottom;
+        if (below > 0) column.scrollTop += below;
+    });
 }

@@ -221,7 +221,19 @@
         "action_failed": "Kunde inte köra {0}",
         "action_failed_unnamed": "Kunde inte köra",
         "activation_failed": "Kunde inte aktivera {0}",
-        "toggle_failed": "Kunde inte ändra valet"
+        "toggle_failed": "Kunde inte ändra valet",
+        "working": "Arbetar…",
+        "working_named": "{0}: arbetar…",
+        "done": "Klart",
+        "done_named": "{0}: klart",
+        "sent": "Skickat",
+        "still_waiting": "Väntar fortfarande på Home Assistant",
+        "still_waiting_named": "{0}: väntar fortfarande på Home Assistant",
+        "still_running": "Körs fortfarande i Home Assistant",
+        "still_running_named": "{0}: körs fortfarande i Home Assistant",
+        "unavailable_unchanged": "{0} otillgänglig, inget ändrades",
+        "not_found_unchanged": "{0} hittades inte, inget ändrades",
+        "still_reports": "Home Assistant rapporterar fortfarande {0}"
     },
     "editor": {
         "description": {

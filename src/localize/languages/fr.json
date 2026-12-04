@@ -268,7 +268,19 @@
         "action_failed": "Impossible d'exécuter {0}",
         "action_failed_unnamed": "Impossible d'exécuter",
         "activation_failed": "Impossible d'activer {0}",
-        "toggle_failed": "Impossible de modifier la sélection"
+        "toggle_failed": "Impossible de modifier la sélection",
+        "working": "En cours…",
+        "working_named": "{0} : en cours…",
+        "done": "Terminé",
+        "done_named": "{0} : terminé",
+        "sent": "Envoyé",
+        "still_waiting": "En attente de Home Assistant",
+        "still_waiting_named": "{0} : en attente de Home Assistant",
+        "still_running": "Toujours en cours dans Home Assistant",
+        "still_running_named": "{0} : toujours en cours dans Home Assistant",
+        "unavailable_unchanged": "{0} indisponible, rien n'a changé",
+        "not_found_unchanged": "{0} introuvable, rien n'a changé",
+        "still_reports": "Home Assistant indique toujours {0}"
     },
     "editor": {
         "description": {

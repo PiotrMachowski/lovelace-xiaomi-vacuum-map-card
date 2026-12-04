@@ -1,8 +1,10 @@
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import { css, CSSResultGroup, html, nothing, TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import { CardPresetConfig } from "../types/types";
 import { RootlessLitElement } from "./rootless-lit-element";
+import type { ActivityState } from "../card/control-activity";
+import { busyGlyph } from "../card/control-feedback";
 
 @customElement("better-xvmc-preset-selector")
 export class PresetSelector extends RootlessLitElement {
@@ -37,11 +39,19 @@ export class PresetSelector extends RootlessLitElement {
     @property({ attribute: false })
     private activationFailed = false;
 
+    /**
+     * Its activation is out (a 16 px spinner after the name) or was just accepted (a check there),
+     * `control-activity.ts`. Placed beside the name without moving it.
+     */
+    @property({ attribute: false })
+    private activity?: ActivityState;
+
     public override render(): TemplateResult | void {
         if (this.availablePresets.length < 2) {
             return;
         }
         const rtl = getComputedStyle(this)?.getPropertyValue("direction") === "rtl";
+        const activity = this.activity === "busy" || this.activity === "success" ? this.activity : undefined;
         return html`
             <div class="preset-selector-wrapper">
                 <div class="preset-selector-icon-wrapper" @click="${this.openPreviousPreset}">
@@ -53,9 +63,19 @@ export class PresetSelector extends RootlessLitElement {
                 <div
                     class="preset-label-wrapper ${this.presetActivable ? "clickable" : ""} ${
                         this.activationFailed ? "feedback-failure feedback-anchor" : ""
-                    }"
+                    } ${activity ? `activity-${activity}` : ""}"
+                    aria-busy="${activity === "busy" ? "true" : "false"}"
                     @click="${(): void => this.executePresetsActivation()}">
-                    <div class="preset-label">${this.presetName}</div>
+                    <div class="preset-name-row">
+                        <div class="preset-label">${this.presetName}</div>
+                        ${
+                            activity
+                                ? html`<span class="preset-activity"
+                                      ><ha-icon icon="${activity === "busy" ? busyGlyph() : "mdi:check"}"></ha-icon
+                                  ></span>`
+                                : nothing
+                        }
+                    </div>
                     <div class="preset-indicator">
                         ${new Array(this.availablePresets.length).fill(0).map((_, i) => (i === this.availablePresetIndex ? "●" : "○"))}
                     </div>
@@ -100,6 +120,23 @@ export class PresetSelector extends RootlessLitElement {
             display: flex;
             flex-direction: column;
             align-items: center;
+          }
+
+          /* A gutter on each side keeps the name centred and holds the activity glyph after it, so
+             a long name never pushes the glyph onto the arrows. */
+          .preset-name-row {
+            position: relative;
+            padding-inline: 24px;
+          }
+
+          .preset-activity {
+            position: absolute;
+            inset-inline-end: 4px;
+            top: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            --mdc-icon-size: 16px;
           }
 
           .preset-indicator {

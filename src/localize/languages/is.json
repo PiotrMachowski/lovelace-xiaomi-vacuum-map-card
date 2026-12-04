@@ -221,7 +221,19 @@
         "action_failed": "Ekki tókst að keyra {0}",
         "action_failed_unnamed": "Ekki tókst að keyra",
         "activation_failed": "Ekki tókst að virkja {0}",
-        "toggle_failed": "Ekki tókst að breyta valinu"
+        "toggle_failed": "Ekki tókst að breyta valinu",
+        "working": "Í vinnslu…",
+        "working_named": "{0}: í vinnslu…",
+        "done": "Lokið",
+        "done_named": "{0}: lokið",
+        "sent": "Sent",
+        "still_waiting": "Enn beðið eftir Home Assistant",
+        "still_waiting_named": "{0}: enn beðið eftir Home Assistant",
+        "still_running": "Enn í gangi í Home Assistant",
+        "still_running_named": "{0}: enn í gangi í Home Assistant",
+        "unavailable_unchanged": "{0} ekki tiltækt, ekkert breyttist",
+        "not_found_unchanged": "{0} fannst ekki, ekkert breyttist",
+        "still_reports": "Home Assistant sýnir enn {0}"
     },
     "editor": {
         "description": {

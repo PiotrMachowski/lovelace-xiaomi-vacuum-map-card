@@ -25,8 +25,10 @@ export abstract class PredefinedMapObject extends MapObject {
 
     protected _toggleSelected(): void {
         if (this._common_config.state_entity) {
-            this._selected = this._context.getState(this._common_config.state_entity) !== "on";
-            this._context.toggleEntity(this._common_config.state_entity);
+            const selected = this._context.getState(this._common_config.state_entity) !== "on";
+            // Refused (the entity is unavailable): nothing is sent, so the object does not flip.
+            if (this._context.toggleEntity(this._common_config.state_entity) === false) return;
+            this._selected = selected;
         } else {
             this._selected = !this._selected;
         }

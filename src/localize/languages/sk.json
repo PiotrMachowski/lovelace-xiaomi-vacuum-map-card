@@ -221,7 +221,19 @@
         "action_failed": "Nepodarilo sa spustiť {0}",
         "action_failed_unnamed": "Nepodarilo sa spustiť",
         "activation_failed": "Nepodarilo sa aktivovať {0}",
-        "toggle_failed": "Nepodarilo sa zmeniť výber"
+        "toggle_failed": "Nepodarilo sa zmeniť výber",
+        "working": "Prebieha…",
+        "working_named": "{0}: prebieha…",
+        "done": "Hotovo",
+        "done_named": "{0}: hotovo",
+        "sent": "Odoslané",
+        "still_waiting": "Stále sa čaká na Home Assistant",
+        "still_waiting_named": "{0}: stále sa čaká na Home Assistant",
+        "still_running": "Stále beží v Home Assistante",
+        "still_running_named": "{0}: stále beží v Home Assistante",
+        "unavailable_unchanged": "{0} je nedostupné, nič sa nezmenilo",
+        "not_found_unchanged": "{0} sa nenašlo, nič sa nezmenilo",
+        "still_reports": "Home Assistant stále hlási {0}"
     },
     "editor": {
         "description": {
