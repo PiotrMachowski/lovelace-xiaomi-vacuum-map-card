@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.20.0
+
+### Added
+
+- Icons, tiles, dropdown buttons, the preset name and map taps that run straight away now show
+  that they are working. If Home Assistant takes longer than a moment, the control shows a
+  spinner, and when the command is accepted it shows a check mark for two seconds.
+- If Home Assistant has not answered after 15 seconds, a line under the control says
+  "<name>: still waiting for Home Assistant".
+- If every device the control acts on is unavailable, it says "<name> unavailable, nothing
+  changed" instead of seemingly doing nothing.
+- In the card editor, "Copied!" and "Config set!" now show on the button you pressed instead of
+  in a notification. If something goes wrong, the reason appears under the buttons, and when the
+  browser blocks copying, the text is shown in a field so you can copy it by hand.
+
 ## 1.19.0
 
 ### Changed
