@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.20.1
+
+### Fixed
+
+- Rooms where the map shows the outside colour inside them (such as the area under a bed on
+  roborock_custom_map) are outlined and selected by their real floor again.
+
 ## 1.20.0
 
 ### Added
