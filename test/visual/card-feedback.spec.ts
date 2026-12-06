@@ -133,7 +133,34 @@ function config(options: Partial<XiaomiVacuumMapCardConfig> = {}): XiaomiVacuumM
     } as XiaomiVacuumMapCardConfig;
 }
 
+/**
+ * Frame callbacks run late, as headless WebKit runs them on a busy CI runner: there they came 36 to
+ * 600 ms after they were asked for, against a few ms in Chromium. The card places a floating message
+ * in a frame callback, so every wait for its placement must wait for that frame, not for a fixed
+ * time. With late frames a missing wait fails on every run, not only on a slow runner.
+ */
+const LATE_FRAME_MS = 500;
+
+async function useLateFrames(page: Page): Promise<void> {
+    await page.addInitScript((delay: number) => {
+        const request = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = callback => {
+            window.setTimeout(() => request(callback), delay);
+            return 0;
+        };
+    }, LATE_FRAME_MS);
+}
+
+/**
+ * Waits until the frame callbacks the card asked for so far have run: they run in the order they
+ * were asked for, so a frame asked for now comes after the card's placement.
+ */
+async function afterNextFrame(page: Page): Promise<void> {
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+}
+
 async function mount(page: Page, variant: Variant): Promise<void> {
+    await useLateFrames(page);
     await page.setViewportSize({ width: Math.max(800, variant.width + 40), height: 1400 });
     await page.goto("/");
     await page.waitForFunction(() => (window as unknown as HarnessWindow).visualHarness?.ready);
@@ -217,6 +244,9 @@ async function showState(page: Page, state: State, zone = false): Promise<void> 
             .poll(() => boxOf(page, ".floating-feedback .feedback-reason"), { message: `${state}: the reason opens` })
             .not.toBeNull();
     }
+    // The message is placed in a frame callback after each render. Until then an opened reason sits
+    // where the closed message was, already visible, so its visibility alone does not say it is placed.
+    await afterNextFrame(page);
     await expect
         .poll(() =>
             page

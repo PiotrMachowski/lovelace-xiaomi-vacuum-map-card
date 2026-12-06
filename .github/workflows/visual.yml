@@ -23,12 +23,20 @@ permissions:
 
 jobs:
   visual:
-    name: Visual (Playwright)
+    name: Visual (Playwright ${{ matrix.shard }}/4)
     if: >-
       github.event_name == 'workflow_dispatch' ||
       contains(github.event.pull_request.labels.*.name, 'visual')
     runs-on: ubuntu-24.04
+    # The suite is split into shards that run side by side, each on one worker as before. On one
+    # worker the whole suite (477 tests, two engines) takes about 25 minutes on a hosted runner, more
+    # than one job's timeout; a quarter of it takes about 7. A second worker in one job would make
+    # WebKit's frame timing, already irregular there, depend on the other worker's load.
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     container:
       # The committed baselines in test/visual/__screenshots__/ were generated in this exact image.
       # Do not replace it with a runner-installed browser: Chromium build and fonts must match.
@@ -63,15 +71,35 @@ jobs:
       - name: Build bundle
         run: npm run build
 
+      # `--fully-parallel` lets a shard split a spec file (card-feedback alone runs about 14 minutes);
+      # with one worker the tests of a shard still run one at a time, in file order.
       - name: Run visual tests
-        run: npm run test:visual
+        run: npm run test:visual -- --fully-parallel --shard=${{ matrix.shard }}/4
 
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
           retention-days: 7
+
+  # One check that is green only when every shard is, under the name the single job had.
+  result:
+    name: Visual (Playwright)
+    if: >-
+      always() &&
+      (github.event_name == 'workflow_dispatch' ||
+      contains(github.event.pull_request.labels.*.name, 'visual'))
+    needs: visual
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Every shard passed
+        run: |
+          if [ "${{ needs.visual.result }}" != "success" ]; then
+            echo "::error::A visual shard ended as ${{ needs.visual.result }}."
+            exit 1
+          fi

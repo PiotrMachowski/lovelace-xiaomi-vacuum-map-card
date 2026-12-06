@@ -8,6 +8,9 @@ is involved: `index.html` plus `harness.js` mount the card element with a mock `
 `npm test` (Vitest) does not run this suite. It runs in `.github/workflows/visual.yml` on
 `workflow_dispatch` and on every push to a pull request that carries the `visual` label
 (`opened`, `synchronize`, `reopened` and `labeled` events). Unlabelled pull requests skip the job.
+CI splits the suite into four shards (`--fully-parallel --shard=N/4`), each on one worker; on one
+worker the whole suite takes about 25 minutes on a hosted runner. The `Visual (Playwright)` check is
+green only when every shard is.
 
 ## Scenarios
 
@@ -101,6 +104,13 @@ changes their pixels. It covers 320 and 390 px, rotated, right to left, with a t
 the narrow horizontal layout (also with a warning, which stays uncovered), 800 px, zone mode at 320
 and 390 px (also right to left and with no icons or tiles) and path mode. A failed preset activation
 is said in the map's pill, clear of the zoom group and the lock, with the preset name marked.
+
+The card places a floating message in a frame callback after each render, and headless WebKit on a
+busy CI runner runs frame callbacks late (36 to 600 ms measured, a few ms in Chromium). These tests
+delay every frame callback by 500 ms, and each check waits for the frame after the card's
+placement instead of for a fixed time, so a check that reads the message before it is placed fails
+on every run in both engines, not only on a slow runner. Without the wait, every opened state read
+the reason where the closed message had been.
 
 Its busy and success block drives each control's call through a `callService` that stays out until
 the test answers it, with a stub `ha-icon` that draws the spinner and the check: an icon, a dropdown
