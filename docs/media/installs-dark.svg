@@ -10,35 +10,31 @@
     <text x="18" y="24" fill="#f0f6fc" font-size="13.5" font-weight="600">Installs per release</text>
     <text x="18" y="40" fill="#8b949e" font-size="11">Stable releases live ≥ 24h · updated daily</text>
     <rect x="507.2" y="13" width="164.8" height="22" rx="11" fill="#161b22" stroke="#30363d" />
-    <text x="589.6" y="27.5" text-anchor="middle" fill="#58a6ff" font-size="11" font-weight="600">1,525 total downloads</text>
+    <text x="589.6" y="27.5" text-anchor="middle" fill="#58a6ff" font-size="11" font-weight="600">1,607 total downloads</text>
     <line x1="46" y1="178.0" x2="662" y2="178.0" stroke="#21262d" stroke-width="1" />
     <text x="38" y="181.5" text-anchor="end" fill="#8b949e" font-size="10.5">0</text>
-    <line x1="46" y1="157.3" x2="662" y2="157.3" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="160.8" text-anchor="end" fill="#8b949e" font-size="10.5">50</text>
-    <line x1="46" y1="136.7" x2="662" y2="136.7" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="140.2" text-anchor="end" fill="#8b949e" font-size="10.5">100</text>
+    <line x1="46" y1="147.0" x2="662" y2="147.0" stroke="#21262d" stroke-width="1" />
+    <text x="38" y="150.5" text-anchor="end" fill="#8b949e" font-size="10.5">100</text>
     <line x1="46" y1="116.0" x2="662" y2="116.0" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="119.5" text-anchor="end" fill="#8b949e" font-size="10.5">150</text>
-    <line x1="46" y1="95.3" x2="662" y2="95.3" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="98.8" text-anchor="end" fill="#8b949e" font-size="10.5">200</text>
-    <line x1="46" y1="74.7" x2="662" y2="74.7" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="78.2" text-anchor="end" fill="#8b949e" font-size="10.5">250</text>
+    <text x="38" y="119.5" text-anchor="end" fill="#8b949e" font-size="10.5">200</text>
+    <line x1="46" y1="85.0" x2="662" y2="85.0" stroke="#21262d" stroke-width="1" />
+    <text x="38" y="88.5" text-anchor="end" fill="#8b949e" font-size="10.5">300</text>
     <line x1="46" y1="54.0" x2="662" y2="54.0" stroke="#21262d" stroke-width="1" />
-    <text x="38" y="57.5" text-anchor="end" fill="#8b949e" font-size="10.5">300</text>
-    <path d="M66.0,166.0 C85.2,162.9 142.8,154.9 181.2,147.4 C219.6,140.0 258.0,130.0 296.4,121.4 C334.8,112.8 373.2,103.1 411.6,95.7 C450.0,88.4 488.4,79.3 526.8,77.1 C565.2,75.0 622.8,82.0 642.0,82.9 L642.0,178.0 L66.0,178.0 Z" fill="url(#installs-grad-dark)" />
-    <path d="M66.0,166.0 C85.2,162.9 142.8,154.9 181.2,147.4 C219.6,140.0 258.0,130.0 296.4,121.4 C334.8,112.8 373.2,103.1 411.6,95.7 C450.0,88.4 488.4,79.3 526.8,77.1 C565.2,75.0 622.8,82.0 642.0,82.9" fill="none" stroke="#41bdf5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
-    <circle cx="66.0" cy="166.0" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="66.0" y="157.0" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">29</text>
-    <circle cx="181.2" cy="147.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="181.2" y="138.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">74</text>
-    <circle cx="296.4" cy="121.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="296.4" y="112.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">137</text>
-    <circle cx="411.6" cy="95.7" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="411.6" y="86.7" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">199</text>
-    <circle cx="526.8" cy="77.1" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="526.8" y="68.1" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">244</text>
-    <circle cx="642.0" cy="82.9" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="642.0" y="73.9" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">230</text>
+    <text x="38" y="57.5" text-anchor="end" fill="#8b949e" font-size="10.5">400</text>
+    <path d="M66.0,169.0 C85.2,166.7 142.8,160.6 181.2,155.1 C219.6,149.5 258.0,142.0 296.4,135.5 C334.8,129.1 373.2,121.8 411.6,116.3 C450.0,110.8 488.4,107.7 526.8,102.4 C565.2,97.0 622.8,87.4 642.0,84.4 L642.0,178.0 L66.0,178.0 Z" fill="url(#installs-grad-dark)" />
+    <path d="M66.0,169.0 C85.2,166.7 142.8,160.6 181.2,155.1 C219.6,149.5 258.0,142.0 296.4,135.5 C334.8,129.1 373.2,121.8 411.6,116.3 C450.0,110.8 488.4,107.7 526.8,102.4 C565.2,97.0 622.8,87.4 642.0,84.4" fill="none" stroke="#41bdf5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+    <circle cx="66.0" cy="169.0" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="66.0" y="160.0" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">29</text>
+    <circle cx="181.2" cy="155.1" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="181.2" y="146.1" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">74</text>
+    <circle cx="296.4" cy="135.5" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="296.4" y="126.5" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">137</text>
+    <circle cx="411.6" cy="116.3" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="411.6" y="107.3" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">199</text>
+    <circle cx="526.8" cy="102.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="526.8" y="93.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">244</text>
+    <circle cx="642.0" cy="84.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="642.0" y="75.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">302</text>
     <text x="66.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.10.0</text>
     <text x="66.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-16</text>
     <text x="181.2" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.14.0</text>
