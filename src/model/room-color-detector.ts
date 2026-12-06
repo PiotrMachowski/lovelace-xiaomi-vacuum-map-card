@@ -25,6 +25,12 @@ interface RoomEntry {
     readonly ownOutline: boolean;
     /** Colours that cover enough of the room's bounds to be its fill, most frequent first. */
     readonly colorKeys: number[];
+    /**
+     * The subset of `colorKeys` that is the image background (`_backgroundTest`). An enclosed patch
+     * of it inside the room is the outside showing through, such as an unreachable area under a
+     * bed that roborock_custom_map paints in its outside colour.
+     */
+    readonly backgroundKeys: ReadonlySet<number>;
 }
 
 interface RoomCandidate {
@@ -32,6 +38,8 @@ interface RoomCandidate {
     readonly bounds: PixelBounds;
     /** Colours that cover enough of the room's bounds to be its fill, most frequent first. */
     readonly colorKeys: number[];
+    /** The subset of `colorKeys` that is the image background. */
+    readonly backgroundKeys: ReadonlySet<number>;
     /** Every other metadata room. */
     readonly others: RoomEntry[];
 }
@@ -214,6 +222,8 @@ interface ColorComponent {
     readonly inside: number;
     /** The patch reaches the window margin, so it continues outside the room's bounds. */
     readonly clipped: boolean;
+    /** The patch reaches the image's own edge. */
+    readonly edge: boolean;
     /** The patch holds a solid 5 x 5 block: a fill, not a wall or a path line. */
     readonly solid: boolean;
 }
@@ -413,8 +423,9 @@ export class RoomColorDetector {
               runsOn: Set<string>;
           }
         | undefined {
+        const isBackground = this._backgroundTest(imageData);
         const entries = cameraRooms
-            .map(room => this._getEntry(room, imageData, converter, keptOutlines))
+            .map(room => this._getEntry(room, imageData, converter, keptOutlines, isBackground))
             .filter((entry): entry is RoomEntry => entry !== undefined);
         const candidates: RoomCandidate[] = entries
             .filter(entry => entry.detectable && entry.colorKeys.length > 0)
@@ -422,6 +433,7 @@ export class RoomColorDetector {
                 id: entry.id,
                 bounds: entry.bounds,
                 colorKeys: entry.colorKeys,
+                backgroundKeys: entry.backgroundKeys,
                 others: entries.filter(other => other !== entry),
             }));
         const allKeys = new Set(candidates.flatMap(candidate => candidate.colorKeys));
@@ -459,7 +471,7 @@ export class RoomColorDetector {
                 barriers.map(other => other.bounds),
                 imageData,
             );
-            const components = this._components(area, candidate.bounds);
+            const components = this._components(area, candidate.bounds, imageData);
             const barrierIds = barriers
                 .map(other => other.id)
                 .sort()
@@ -477,13 +489,28 @@ export class RoomColorDetector {
                 .filter(option => option.score > 0);
         };
 
+        // A patch of the image background enclosed inside a room's bounds (the outside colour
+        // showing through, such as an unreachable block under a bed) can fit those bounds better
+        // than the room's real floor when that floor runs on past them. Such patches wait for the
+        // last round. A background-coloured patch that reaches the image edge or runs past the
+        // window competes as usual: on a tightly cropped map a room's own fill is a border colour.
+        const deferred: RoomOption[] = [];
+        const scored = (candidate: RoomCandidate, colorKey: number): RoomOption[] => {
+            const options = optionsFor(candidate, colorKey);
+            if (!candidate.backgroundKeys.has(colorKey)) return options;
+            return options.filter(option => {
+                const enclosed = !option.component.clipped && !option.component.edge;
+                if (enclosed) deferred.push(option);
+                return !enclosed;
+            });
+        };
         // First round: each room's colours in order of frequency, stopping at a good fit.
         const firstRound: RoomOption[] = [];
         const nextKey = new Map<string, number>();
         candidates.forEach(candidate => {
             let index = 0;
             while (index < candidate.colorKeys.length) {
-                const options = optionsFor(candidate, candidate.colorKeys[index++]);
+                const options = scored(candidate, candidate.colorKeys[index++]);
                 firstRound.push(...options);
                 if (options.some(option => option.score >= GOOD_FIT)) break;
             }
@@ -496,9 +523,13 @@ export class RoomColorDetector {
             if (assignedRooms.has(candidate.id)) return;
             candidate.colorKeys
                 .slice(nextKey.get(candidate.id))
-                .forEach(colorKey => secondRound.push(...optionsFor(candidate, colorKey)));
+                .forEach(colorKey => secondRound.push(...scored(candidate, colorKey)));
         });
         if (secondRound.length > 0) assign(secondRound);
+        // Last round: a room no other patch revealed takes an enclosed background-coloured one after
+        // all (a same-coloured room elsewhere touches the edge of a tightly cropped map).
+        const lastRound = deferred.filter(option => !assignedRooms.has(option.candidate.id));
+        if (lastRound.length > 0) assign(lastRound);
         if (chosen.length === 0) return undefined;
 
         // Label with the colours rooms actually use, so the closing may claim anything else that is
@@ -540,7 +571,7 @@ export class RoomColorDetector {
                       barriers.map(other => other.bounds),
                       imageData,
                   );
-            const components = reuse ? option.components : this._components(area, option.candidate.bounds);
+            const components = reuse ? option.components : this._components(area, option.candidate.bounds, imageData);
             const label = labelRoomIds.push(option.candidate.id) - 1;
             labelBounds.push(option.candidate.bounds);
             finalAreas.push(area);
@@ -585,7 +616,7 @@ export class RoomColorDetector {
         };
         this._fillEnclosedAreas(labels, imageData.width, imageData.height, grow);
         const outlineLabels = labels.slice();
-        this._extendTapReach(labels, imageData, grow);
+        this._extendTapReach(labels, imageData, grow, isBackground);
 
         const regions: DetectedRoomColor[] = [];
         const roomIdByColor = new Map<number, string>();
@@ -684,39 +715,56 @@ export class RoomColorDetector {
         imageData: ImageDataLike,
         converter: CoordinatesConverter,
         keptOutlines: ReadonlySet<string>,
+        isBackground: (offset: number) => boolean,
     ): RoomEntry | undefined {
         const polygon = room.outline.map(point => converter.vacuumToMap(point[0], point[1]));
         if (polygon.some(point => !Number.isFinite(point[0]) || !Number.isFinite(point[1]))) return undefined;
         const bounds = this._getBounds(polygon, imageData.width, imageData.height);
         if (!bounds) return undefined;
+        const { colorKeys, backgroundKeys } = this._colorKeysIn(bounds, imageData, isBackground);
         return {
             id: room.id,
             bounds,
             polygon,
             detectable: room.fromBounds || !keptOutlines.has(room.id),
             ownOutline: !room.fromBounds,
-            colorKeys: this._colorKeysIn(bounds, imageData),
+            colorKeys,
+            backgroundKeys,
         };
     }
 
-    /** The colours that cover at least 8% of a room's bounds, most frequent first. */
-    private static _colorKeysIn(bounds: PixelBounds, imageData: ImageDataLike): number[] {
+    /**
+     * The colours that cover at least 8% of a room's bounds, most frequent first, and which of them
+     * are the image background (most of their pixels pass `isBackground`).
+     */
+    private static _colorKeysIn(
+        bounds: PixelBounds,
+        imageData: ImageDataLike,
+        isBackground: (offset: number) => boolean,
+    ): { colorKeys: number[]; backgroundKeys: Set<number> } {
         const counts = new Uint32Array(32768);
+        const backgroundCounts = new Uint32Array(32768);
         const seen: number[] = [];
         let coloredPixels = 0;
         for (let y = bounds.top; y <= bounds.bottom; y++) {
             for (let x = bounds.left; x <= bounds.right; x++) {
-                const key = this._roomColorKey(imageData, (y * imageData.width + x) * 4);
+                const offset = (y * imageData.width + x) * 4;
+                const key = this._roomColorKey(imageData, offset);
                 if (key === undefined) continue;
                 if (counts[key]++ === 0) seen.push(key);
+                if (isBackground(offset)) backgroundCounts[key]++;
                 coloredPixels++;
             }
         }
 
-        if (coloredPixels < 8) return [];
-        return seen
+        if (coloredPixels < 8) return { colorKeys: [], backgroundKeys: new Set() };
+        const colorKeys = seen
             .filter(key => counts[key] >= 8 && counts[key] >= coloredPixels * 0.08)
             .sort((left, right) => counts[right] - counts[left]);
+        return {
+            colorKeys,
+            backgroundKeys: new Set(colorKeys.filter(key => backgroundCounts[key] * 2 > counts[key])),
+        };
     }
 
     /** The colour key of a pixel that can be a room fill: opaque, saturated and not too dark. */
@@ -856,8 +904,12 @@ export class RoomColorDetector {
     }
 
     /** 8-connected patches of an area's mask, with how much of each lies inside `roomBounds`. */
-    private static _components(area: RoomArea, roomBounds: PixelBounds): ColorComponent[] {
+    private static _components(area: RoomArea, roomBounds: PixelBounds, imageData: ImageDataLike): ColorComponent[] {
         const { width, height, mask, bounds } = area;
+        const edgeLeft = bounds.left === 0;
+        const edgeTop = bounds.top === 0;
+        const edgeRight = bounds.right === imageData.width - 1;
+        const edgeBottom = bounds.bottom === imageData.height - 1;
         const visited = new Uint8Array(mask.length);
         const queue = new Int32Array(mask.length);
         const solidAt = this._solidBlocks(area.near, width, height);
@@ -872,6 +924,7 @@ export class RoomColorDetector {
             const tail = this._floodFill8(mask, visited, width, height, start, queue);
             let inside = 0;
             let clipped = false;
+            let edge = false;
             let solid = false;
             for (let position = 0; position < tail; position++) {
                 const index = queue[position];
@@ -896,8 +949,16 @@ export class RoomColorDetector {
                 ) {
                     clipped = true;
                 }
+                if (
+                    (edgeLeft && x === 0) ||
+                    (edgeTop && y === 0) ||
+                    (edgeRight && x === width - 1) ||
+                    (edgeBottom && y === height - 1)
+                ) {
+                    edge = true;
+                }
             }
-            components.push({ pixels: queue.slice(0, tail), inside, clipped, solid });
+            components.push({ pixels: queue.slice(0, tail), inside, clipped, edge, solid });
         }
         return components;
     }
@@ -1541,9 +1602,13 @@ export class RoomColorDetector {
      * bounds. The background is the colour that dominates the image border (or transparency),
      * matched with a tolerance so a lossy image's noise is still background.
      */
-    private static _extendTapReach(labels: Int16Array, imageData: ImageDataLike, grow: GrowLimits): void {
+    private static _extendTapReach(
+        labels: Int16Array,
+        imageData: ImageDataLike,
+        grow: GrowLimits,
+        isBackground: (offset: number) => boolean,
+    ): void {
         const { width, height } = imageData;
-        const isBackground = this._backgroundTest(imageData);
         const targets: number[] = [];
         for (let index = 0; index < labels.length; index++) {
             if (labels[index] < 0 && !isBackground(index * 4)) targets.push(index);

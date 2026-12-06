@@ -149,6 +149,96 @@ describe("Xiaomi Cloud Map Extractor style", () => {
         expectTap(detection, 255, 40, undefined);
         expectTap(detection, 230, 30, undefined); // outside, right of room 17
     });
+
+    describe("background colour showing through inside a room (#151)", () => {
+        // roborock_custom_map paints areas the robot cannot reach (under a bed) in the map's
+        // saturated outside blue. Here the bed is an enclosed block of the outside colour inside a
+        // bounds-only bedroom whose real floor runs on below its bounds into a corridor: the floor
+        // patch is clipped and penalised, while the bed block sits wholly inside the bounds.
+        const BEDROOM: Rect = [100, 20, 199, 99];
+        const CORRIDOR: Rect = [130, 100, 169, 189];
+        const BED: Rect = [115, 35, 175, 80];
+        const LIVING: Rect = [12, 20, 93, 189];
+        const SALMON: Rgb = [240, 178, 122];
+        const GREEN: Rgb = [88, 214, 141];
+
+        function bedroomMap(): SyntheticMap {
+            const map = new SyntheticMap(260, 200, OUTSIDE);
+            map.rect([97, 17, 202, 102], WALL).rect([127, 100, 172, 192], WALL);
+            map.rect(BEDROOM, SALMON).rect(CORRIDOR, SALMON);
+            map.rect(BED, OUTSIDE);
+            map.frame([9, 17, 96, 192], WALL, 3).rect(LIVING, GREEN);
+            map.lanes([104, 84, 195, 96], 4, PATH, 1);
+            return map;
+        }
+
+        function bedroomRooms(): Record<string, MapExtractorRoom> {
+            return { "16": roomBounds(LIVING, "Living room"), "19": roomBounds(BEDROOM, "Bedroom") };
+        }
+
+        it("detects the bedroom from its floor colour, not from the background-coloured bed", () => {
+            const detection = detect(bedroomMap(), bedroomRooms());
+            expect(region(detection, "19").colorKey).toBe(RoomColorDetector.getColorKey(...SALMON));
+            // The outline is the whole bedroom with the bed inside it, like any furniture, not the
+            // bed alone. Where the floor runs on into the corridor the trace stops at the window
+            // margin past the bounds, as for any open doorway.
+            const [left, top, right, bottom] = boundsOf(region(detection, "19").outline);
+            expect([left, top, right]).toEqual([BEDROOM[0], BEDROOM[1], BEDROOM[2]]);
+            expect(bottom).toBeGreaterThanOrEqual(BEDROOM[3]);
+            expect(bottom).toBeLessThanOrEqual(BEDROOM[3] + 10);
+            expectLabelInside(detection, "19");
+            expectOutline(detection, "16", LIVING);
+        });
+
+        it("selects the bedroom anywhere on its floor", () => {
+            const detection = detect(bedroomMap(), bedroomRooms());
+            expectTap(detection, 105, 25, "19");
+            expectTap(detection, 195, 25, "19");
+            expectTap(detection, 105, 95, "19");
+            expectTap(detection, 195, 95, "19");
+            expectTap(detection, 145, 90, "19"); // below the bed, on a path lane
+            expectTap(detection, 50, 100, "16");
+            expectTap(detection, 230, 100, undefined); // the real outside
+        });
+
+        // On a tightly cropped map the rooms run to the image edge, so a room's own fill is one of
+        // the border colours the background test picks up. That fill must still win.
+        const TEAL: Rgb = [25, 161, 161];
+        const ORANGE: Rgb = [223, 86, 24];
+        const RUG: Rgb = [247, 200, 65];
+
+        it("keeps a cropped room's fill over a rug inside it, although the fill is a border colour", () => {
+            const map = new SyntheticMap(120, 60, [...TEAL, 255]);
+            map.rect([0, 0, 58, 59], TEAL).rect([59, 0, 60, 59], WALL).rect([61, 0, 119, 59], ORANGE);
+            map.rect([15, 18, 40, 40], RUG); // an enclosed, saturated rug: a fifth of the room
+            const detection = detect(map, { "1": roomBounds([0, 0, 58, 59]), "2": roomBounds([61, 0, 119, 59]) });
+            expect(region(detection, "1").colorKey).toBe(RoomColorDetector.getColorKey(...TEAL));
+            expect(region(detection, "2").colorKey).toBe(RoomColorDetector.getColorKey(...ORANGE));
+            expectOutline(detection, "1", [0, 0, 58, 59]);
+            expectOutline(detection, "2", [61, 0, 119, 59]);
+            expectTap(detection, 5, 5, "1");
+            expectTap(detection, 27, 29, "1"); // on the rug
+            expectTap(detection, 100, 30, "2");
+        });
+
+        it("still detects an inner room painted in a border colour when nothing else fills it", () => {
+            // The palette repeats: room 3 in the middle shares the teal of room 1, which runs to the
+            // image edge. Room 3's patch is enclosed and background-coloured, yet it is its floor.
+            const map = new SyntheticMap(150, 60, [...TEAL, 255]);
+            map.rect([0, 0, 49, 59], TEAL).rect([50, 0, 51, 59], WALL);
+            map.rect([52, 0, 149, 59], ORANGE).frame([70, 15, 110, 45], WALL, 2).rect([72, 17, 108, 43], TEAL);
+            const detection = detect(map, {
+                "1": roomBounds([0, 0, 49, 59]),
+                "2": roomBounds([52, 0, 149, 59]),
+                "3": roomBounds([72, 17, 108, 43]),
+            });
+            expect(region(detection, "3").colorKey).toBe(RoomColorDetector.getColorKey(...TEAL));
+            expectOutline(detection, "3", [72, 17, 108, 43]);
+            expectTap(detection, 90, 30, "3");
+            expectTap(detection, 25, 30, "1");
+            expectTap(detection, 130, 30, "2");
+        });
+    });
 });
 
 describe("Valetudo style", () => {
