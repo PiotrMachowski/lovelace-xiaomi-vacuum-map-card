@@ -43,6 +43,9 @@ maintainer.
   with a beta, provide requested data, or ask for a concrete non-breaking follow-up on a closed
   issue, route the summary (in your own words) to the existing `Build #<number>` thread or to
   `Chief of staff` so it is acted on without involving the maintainer.
+- **Fresh beta requests:** open pre-release PRs are not rebuilt after each stable release. When a
+  tester asks for a fresh beta build, route the request to `Chief of staff`, which delegates the
+  rebuild (the PR rebased onto the latest stable, published as the next free beta).
 - **Escalate only the ~1%:** leave a decision for the maintainer only when a change is breaking,
   drastically changes UX for everyone, or risks degrading overall quality/experience. Otherwise,
   settle the triage thread (`t3_thread_organize` `settle`) once your work and hand-off are done.
