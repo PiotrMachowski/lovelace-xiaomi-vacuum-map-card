@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.20.2
+
+### Fixed
+
+- Maps that paint rooms in pale pastel colours (such as roomba_v4) outline and select the right
+  room again. Before, a tap could pick the wrong room or no room at all.
+- A no-go zone drawn over a room's wall no longer cuts the room short: the room is outlined and
+  selected by its whole floor, including the part under the zone.
+
 ## 1.20.1
 
 ### Fixed
