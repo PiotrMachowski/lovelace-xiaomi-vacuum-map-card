@@ -37,8 +37,9 @@ maintainer.
   maintainer approval.
 - **Hardware/integrations we do not own:** if the change genuinely cannot be verified without the
   reporter's vacuum or integration, the build thread ships a `vX.Y.Z-beta.N` pre-release on the
-  pull request head ("GitHub releases" in `AGENTS.md`) and comments on the issue asking the
-  reporter's AI agent to install, test and report back.
+  pull request head ("GitHub releases" in `AGENTS.md`) and asks the reporter's AI agent to
+  install, test and report back in the issue's one agent status comment. A newer beta or build
+  edits that comment instead of adding another.
 - **Follow-ups and beta replies:** when a user replies to confirm a pre-release, report a problem
   with a beta, provide requested data, or ask for a concrete non-breaking follow-up on a closed
   issue, route the summary (in your own words) to the existing `Build #<number>` thread or to
@@ -53,8 +54,12 @@ maintainer.
 ## Comments
 
 Follow "GitHub comments" in `AGENTS.md`: every comment an agent posts starts with the
-`<!-- triage-agent -->` AI-agent marker, moves the issue forward (no passive acknowledgements),
-and a shipped issue is closed as `completed` with a comment naming the release, never silently.
+`<!-- triage-agent -->` AI-agent marker and moves the issue forward (no passive acknowledgements).
+An issue or PR gets at most one agent status comment (beta, build, release or progress); later
+updates edit it, and a new comment is posted only to answer a user's new question. Keep it short
+and state what changed and why, never how it was decided. A shipped issue is closed as `completed`
+after its status comment is edited to name the release, never silently and never with a separate
+closing comment.
 Don't wait on a silent reporter when the cause can be reproduced in the fixtures: start a build.
 
 ## Project-specific rules
