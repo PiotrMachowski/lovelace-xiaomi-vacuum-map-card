@@ -23,3 +23,9 @@ generator also writes `map_apartment_valetudo_rooms.json` for the end-to-end cam
 corridor's leg, the bedroom, the unnamed room), away from the centre the card gives each room's label,
 in image pixels and vacuum coordinates: where a user would pin the room's icon (`icon.pinned`, #136).
 Every other fixture gives a room's icon and label the same point, so no test could tell them apart.
+
+`generate.cjs` also exports `renderApartment()`, which paints the same flat in memory, optionally with
+no-go zones drawn over it the way the map extractors draw them (a translucent fill composited over
+the floor, the walls and the outside, with or without a solid outline), an opaque outside and solid
+blocks over the floor. `test/room-detection-no-go-zones.test.ts` uses it to put zones over room
+walls (issue #154); the committed `map.png` has none.

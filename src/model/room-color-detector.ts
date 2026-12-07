@@ -202,6 +202,16 @@ const KEPT_AREA_SHARE = 0.6;
  */
 const OUTLINE_AGREEMENT = 0.75;
 
+/**
+ * Tolerances of the translucent-overlay test (`_claimTintedFloor`): per-channel residual of the
+ * blend model, the least contrast between a room's fill and what borders it, the least visible
+ * tint, and how far the solved overlay colour may fall outside the RGB cube (rounding).
+ */
+const TINT_RESIDUAL = 6;
+const TINT_MIN_CONTRAST = 24;
+const TINT_MIN_SHIFT = 6;
+const TINT_GAMUT_SLACK = 8;
+
 /** Smallest patch that can be a room's floor rather than noise from an anti-aliased edge. */
 const MIN_PATCH = 8;
 
@@ -214,6 +224,16 @@ const BACKGROUND_TOLERANCE = 24;
 /** Saturated-colour test shared by the room colour histogram. */
 const MIN_SATURATION = 24;
 const MIN_BRIGHTNESS = 55;
+
+/**
+ * A pastel fill is a room colour too: a light tint, every channel at least `PASTEL_MIN_CHANNEL`,
+ * with a spread of at least `PASTEL_MIN_SATURATION`. roomba_v4 paints every room in such a tint on
+ * a near-white background (spread 4), and its opaque pink no-go zone was the only fill saturated
+ * enough to count, so the Living Room was traced as the zone (#154). White, light greys and the
+ * near-white background stay below the spread.
+ */
+const PASTEL_MIN_SATURATION = 8;
+const PASTEL_MIN_CHANNEL = 200;
 
 interface ColorComponent {
     /** Indexes into the room's window. */
@@ -607,6 +627,10 @@ export class RoomColorDetector {
             this._attributeSharedFloor(chosen, labels, reserved, imageData);
         }
 
+        // A translucent overlay (a no-go zone) drawn over a room's edge leaves part of its floor in a
+        // blended colour that no room uses and that the room does not enclose (#154).
+        chosen.forEach((option, label) => this._claimTintedFloor(option, label, labels, reserved, usedKeys, imageData));
+
         const grow: GrowLimits = {
             labelBounds,
             reserved,
@@ -767,7 +791,7 @@ export class RoomColorDetector {
         };
     }
 
-    /** The colour key of a pixel that can be a room fill: opaque, saturated and not too dark. */
+    /** The colour key of a pixel that can be a room fill: opaque, and saturated and not too dark or a pastel. */
     private static _roomColorKey(imageData: ImageDataLike, offset: number): number | undefined {
         if (imageData.data[offset + 3] < 128) return undefined;
         const red = imageData.data[offset];
@@ -775,7 +799,8 @@ export class RoomColorDetector {
         const blue = imageData.data[offset + 2];
         const maximum = Math.max(red, green, blue);
         const minimum = Math.min(red, green, blue);
-        if (maximum - minimum < MIN_SATURATION || maximum < MIN_BRIGHTNESS) return undefined;
+        if (!this._isPastel(red, green, blue) && (maximum - minimum < MIN_SATURATION || maximum < MIN_BRIGHTNESS))
+            return undefined;
         return this.getColorKey(red, green, blue);
     }
 
@@ -1552,6 +1577,223 @@ export class RoomColorDetector {
     }
 
     /**
+     * Gives a room the part of its floor a translucent overlay covers where the overlay reaches over
+     * the room's edge (a no-go zone across a wall, #154). Map sources draw such a zone last, as a fill
+     * blended over whatever is below it, often with a solid outline: the room's fill `C` becomes one
+     * colour `P = a F + (1 - a) C`, the wall or neighbour `W` beside it becomes `W' = a F + (1 - a) W`.
+     * Enclosed-area filling cannot take it, because the zone's part over the wall joins the outside.
+     *
+     * A patch of one colour that no room uses, inside the room's bounds and beside its fill, is the
+     * room's floor under an overlay only when the blend model holds for a colour pair seen across
+     * the zone's edge: `P - W'` is `C - W` scaled by `1 - a`, with `W'` not `W` (an anti-aliased
+     * edge is a blend of `C` and `W`, but nothing tints the wall), and the overlay colour `F` it
+     * solves to is a real colour. The zone's outline and anything else drawn over the floor inside
+     * the zone (a path) is bridged as the room's gap closing bridges it. A map with no such overlay
+     * labels nothing here.
+     */
+    private static _claimTintedFloor(
+        option: RoomOption,
+        label: number,
+        labels: Int16Array,
+        reserved: Uint8Array,
+        usedKeys: Set<number>,
+        imageData: ImageDataLike,
+    ): void {
+        const { data, width: imageWidth } = imageData;
+        const roomBounds = option.candidate.bounds;
+        // The window reaches past the bounds to see the walls around the room; only pixels inside
+        // the bounds are taken.
+        const bounds: PixelBounds = {
+            left: Math.max(0, roomBounds.left - BOUNDS_MARGIN),
+            top: Math.max(0, roomBounds.top - BOUNDS_MARGIN),
+            right: Math.min(imageWidth - 1, roomBounds.right + BOUNDS_MARGIN),
+            bottom: Math.min(imageData.height - 1, roomBounds.bottom + BOUNDS_MARGIN),
+        };
+        const width = bounds.right - bounds.left + 1;
+        const height = bounds.bottom - bounds.top + 1;
+        const toImage = (index: number): number => {
+            const x = index % width;
+            return (bounds.top + (index - x) / width) * imageWidth + bounds.left + x;
+        };
+        const keyAt = (imageIndex: number): number | undefined => {
+            const offset = imageIndex * 4;
+            if (data[offset + 3] < 128) return undefined;
+            return this.getColorKey(data[offset], data[offset + 1], data[offset + 2]);
+        };
+        const insideRoom = (index: number): boolean => {
+            const x = bounds.left + (index % width);
+            const y = bounds.top + Math.floor(index / width);
+            return x >= roomBounds.left && x <= roomBounds.right && y >= roomBounds.top && y <= roomBounds.bottom;
+        };
+        /** Unlabelled pixels of no room's colour inside the room's bounds that it may take. */
+        const free = new Uint8Array(width * height);
+        const own = new Uint8Array(width * height);
+        for (let index = 0; index < free.length; index++) {
+            const imageIndex = toImage(index);
+            const key = keyAt(imageIndex);
+            if (labels[imageIndex] === label) {
+                if (key === option.colorKey) own[index] = 1;
+                continue;
+            }
+            if (labels[imageIndex] >= 0 || reserved[imageIndex] || key === undefined || usedKeys.has(key)) continue;
+            if (insideRoom(index)) free[index] = 1;
+        }
+        const nearOwn = this._chebyshevDistance(own, width, height, 4);
+        const seeds = new Map<number, number>();
+        for (let index = 0; index < free.length; index++) {
+            if (!free[index] || nearOwn[index] > 3) continue;
+            const key = keyAt(toImage(index))!;
+            seeds.set(key, (seeds.get(key) ?? 0) + 1);
+        }
+        if (seeds.size === 0) return;
+
+        /** The mean colour and count of the image pixels `indexes` per colour key. */
+        const meanColors = (indexes: Iterable<number>): Map<number, { rgb: number[]; count: number }> => {
+            const sums = new Map<number, { rgb: number[]; count: number }>();
+            for (const imageIndex of indexes) {
+                const key = keyAt(imageIndex);
+                if (key === undefined) continue;
+                const entry = sums.get(key) ?? { rgb: [0, 0, 0], count: 0 };
+                for (let channel = 0; channel < 3; channel++) entry.rgb[channel] += data[imageIndex * 4 + channel];
+                entry.count++;
+                sums.set(key, entry);
+            }
+            sums.forEach(entry => (entry.rgb = entry.rgb.map(sum => sum / entry.count)));
+            return sums;
+        };
+        const neighbours = (index: number): number[] => {
+            const x = index % width;
+            const y = (index - x) / width;
+            const result: number[] = [];
+            if (x > 0) result.push(index - 1);
+            if (x < width - 1) result.push(index + 1);
+            if (y > 0) result.push(index - width);
+            if (y < height - 1) result.push(index + width);
+            return result;
+        };
+        const ownPixels: number[] = [];
+        const besideOwn: number[] = [];
+        for (let index = 0; index < own.length; index++) {
+            if (!own[index]) continue;
+            ownPixels.push(toImage(index));
+            neighbours(index).forEach(next => {
+                if (!own[next]) besideOwn.push(toImage(next));
+            });
+        }
+        const fill = meanColors(ownPixels).get(option.colorKey);
+        if (!fill) return;
+        const walls = [...meanColors(besideOwn)].filter(([, entry]) => entry.count >= 3);
+
+        const claimed = new Uint8Array(width * height);
+        const queue = new Int32Array(width * height);
+        [...seeds]
+            .filter(([, count]) => count >= 3)
+            .sort((left, right) => right[1] - left[1])
+            .forEach(([tintKey]) => {
+                const visited = new Uint8Array(width * height);
+                const mask = new Uint8Array(width * height);
+                for (let index = 0; index < free.length; index++)
+                    if (free[index] && !claimed[index] && this._nearKey(keyAt(toImage(index))!, tintKey))
+                        mask[index] = 1;
+                // The tint's patches beside the room. One solid patch proves the overlay; then every
+                // patch of the tint beside the room is its floor (a strip a path cuts off at the wall).
+                const patches: Int32Array[] = [];
+                let overlay = false;
+                for (let start = 0; start < mask.length; start++) {
+                    if (!mask[start] || visited[start] || nearOwn[start] > 3) continue;
+                    const size = this._floodFill8(mask, visited, width, height, start, queue);
+                    const patch = queue.slice(0, size);
+                    patches.push(patch);
+                    if (overlay || size < MIN_PATCH) continue;
+                    const patchMask = new Uint8Array(width * height);
+                    patch.forEach(index => (patchMask[index] = 1));
+                    if (!this._solidBlocks(patchMask, width, height).some(Boolean)) continue;
+                    const tint = meanColors(Array.from(patch, toImage)).get(tintKey);
+                    if (!tint) continue;
+                    const besidePatch: number[] = [];
+                    patch.forEach(index =>
+                        neighbours(index).forEach(next => {
+                            if (!patchMask[next]) besidePatch.push(toImage(next));
+                        }),
+                    );
+                    const tinted = [...meanColors(besidePatch)].filter(
+                        ([key, entry]) => entry.count >= 3 && key !== option.colorKey,
+                    );
+                    const beside = walls.filter(([key]) => !this._nearKey(key, tintKey));
+                    overlay = this._isOverlay(fill.rgb, tint.rgb, beside, tinted);
+                }
+                if (overlay) patches.forEach(patch => patch.forEach(index => (claimed[index] = 1)));
+            });
+        if (!claimed.some(Boolean)) return;
+
+        // Bridge what is drawn over the floor inside the zone (its outline, a path) the way the
+        // closing bridges it elsewhere: a free pixel near the claimed floor with this room's floor on
+        // both sides within the closing radius, along a row or a column.
+        const nearClaimed = this._chebyshevDistance(claimed, width, height, GAP_CLOSING_RADIUS + 1);
+        const room = new Uint8Array(width * height);
+        for (let index = 0; index < room.length; index++)
+            room[index] = claimed[index] || labels[toImage(index)] === label ? 1 : 0;
+        const reach = GAP_CLOSING_RADIUS * 2;
+        const bridged: number[] = [];
+        for (let index = 0; index < room.length; index++) {
+            if (room[index] || nearClaimed[index] > GAP_CLOSING_RADIUS || !insideRoom(index)) continue;
+            const imageIndex = toImage(index);
+            if (labels[imageIndex] >= 0 || reserved[imageIndex]) continue;
+            const key = keyAt(imageIndex);
+            if (key !== undefined && usedKeys.has(key)) continue;
+            const x = index % width;
+            const y = (index - x) / width;
+            const hit = (dx: number, dy: number): boolean => {
+                for (let step = 1; step <= reach; step++) {
+                    const nx = x + dx * step;
+                    const ny = y + dy * step;
+                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) return false;
+                    if (room[ny * width + nx]) return true;
+                }
+                return false;
+            };
+            if ((hit(-1, 0) && hit(1, 0)) || (hit(0, -1) && hit(0, 1))) bridged.push(index);
+        }
+        claimed.forEach((value, index) => {
+            if (value) labels[toImage(index)] = label;
+        });
+        bridged.forEach(index => (labels[toImage(index)] = label));
+    }
+
+    /**
+     * Whether `tint` is the room's `fill` under a translucent overlay: for some colour `wall` beside
+     * the fill and `tintedWall` beside the tint, `tint - tintedWall = k (fill - wall)` with the
+     * overlay's opacity `1 - k` strictly between 0 and 1, `tintedWall` visibly not `wall`, and the
+     * overlay colour `(tint - k fill) / (1 - k)` inside the RGB cube.
+     */
+    private static _isOverlay(
+        fill: number[],
+        tint: number[],
+        walls: Array<[number, { rgb: number[] }]>,
+        tintedWalls: Array<[number, { rgb: number[] }]>,
+    ): boolean {
+        const shift = Math.max(...tint.map((value, channel) => Math.abs(value - fill[channel])));
+        if (shift < TINT_MIN_SHIFT) return false;
+        return walls.some(([, { rgb: wall }]) => {
+            const before = fill.map((value, channel) => value - wall[channel]);
+            if (Math.max(...before.map(Math.abs)) < TINT_MIN_CONTRAST) return false;
+            const squared = before.reduce((sum, value) => sum + value * value, 0);
+            return tintedWalls.some(([, { rgb: tintedWall }]) => {
+                if (Math.max(...tintedWall.map((value, channel) => Math.abs(value - wall[channel]))) < TINT_MIN_SHIFT)
+                    return false;
+                const after = tint.map((value, channel) => value - tintedWall[channel]);
+                const k = after.reduce((sum, value, channel) => sum + value * before[channel], 0) / squared;
+                if (!(k > 0.05 && k < 0.95)) return false;
+                if (after.some((value, channel) => Math.abs(value - k * before[channel]) > TINT_RESIDUAL)) return false;
+                return tint.every((value, channel) => {
+                    const overlay = (value - k * fill[channel]) / (1 - k);
+                    return overlay >= -TINT_GAMUT_SLACK && overlay <= 255 + TINT_GAMUT_SLACK;
+                });
+            });
+        });
+    }
+
+    /**
      * Gives an unlabelled area that rooms enclose on every side (it does not reach the image edge)
      * to the nearest enclosing room whose bounds contain it: the robot, a room icon or name,
      * furniture, a no-go zone. Floor outside every room's bounds (an unsegmented hallway) stays
@@ -1650,14 +1892,27 @@ export class RoomColorDetector {
             if (group.count * 10 >= total)
                 colors.push([group.red / group.count, group.green / group.count, group.blue / group.count]);
         });
-        return (offset: number): boolean =>
-            data[offset + 3] < 128 ||
-            colors.some(
-                color =>
+        // A pastel room fill is near a white or light grey background, but it is a colour and the
+        // background is not: it is background only beside a background that is a pastel itself (#154).
+        const pastelColors = colors.map(color => this._isPastel(color[0], color[1], color[2]));
+        return (offset: number): boolean => {
+            if (data[offset + 3] < 128) return true;
+            const pastel = this._isPastel(data[offset], data[offset + 1], data[offset + 2]);
+            return colors.some(
+                (color, index) =>
+                    (!pastel || pastelColors[index]) &&
                     Math.abs(data[offset] - color[0]) <= BACKGROUND_TOLERANCE &&
                     Math.abs(data[offset + 1] - color[1]) <= BACKGROUND_TOLERANCE &&
                     Math.abs(data[offset + 2] - color[2]) <= BACKGROUND_TOLERANCE,
             );
+        };
+    }
+
+    /** A light tint that can be a room fill although it is not saturated (`PASTEL_MIN_SATURATION`). */
+    private static _isPastel(red: number, green: number, blue: number): boolean {
+        const maximum = Math.max(red, green, blue);
+        const minimum = Math.min(red, green, blue);
+        return maximum - minimum >= PASTEL_MIN_SATURATION && minimum >= PASTEL_MIN_CHANNEL;
     }
 
     /**

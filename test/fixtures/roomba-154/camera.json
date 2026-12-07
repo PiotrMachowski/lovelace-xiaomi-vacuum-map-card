@@ -1,0 +1,138 @@
+{
+    "entity_id": "camera.roomba_map",
+    "state": "idle",
+    "attributes": {
+        "friendly_name": "Map",
+        "entity_picture": "/api/camera_proxy/camera.roomba_map?token=REDACTED_TOKEN",
+        "access_token": "REDACTED_TOKEN",
+        "map_png_ready": true,
+        "rooms": {
+            "1": {
+                "room_id": "1",
+                "name": "Living Room",
+                "custom_name": "Living Room",
+                "icon": "mdi:home-outline",
+                "color_index": 0,
+                "unique_id": "1",
+                "visibility": "Visible",
+                "x0": 150,
+                "y0": -1450,
+                "x1": 6550,
+                "y1": 2550,
+                "x": 3350,
+                "y": 550
+            },
+            "2": {
+                "room_id": "2",
+                "name": "Ari's Room",
+                "custom_name": "Ari's Room",
+                "icon": "mdi:home-outline",
+                "color_index": 1,
+                "unique_id": "2",
+                "visibility": "Visible",
+                "x0": 2950,
+                "y0": -6500,
+                "x1": 6300,
+                "y1": -1650,
+                "x": 4625,
+                "y": -4075
+            },
+            "3": {
+                "room_id": "3",
+                "name": "Dining Room",
+                "custom_name": "Dining Room",
+                "icon": "mdi:home-outline",
+                "color_index": 2,
+                "unique_id": "3",
+                "visibility": "Visible",
+                "x0": -3550,
+                "y0": -3450,
+                "x1": -625,
+                "y1": -300,
+                "x": -2088,
+                "y": -1875
+            },
+            "4": {
+                "room_id": "4",
+                "name": "Kitchen",
+                "custom_name": "Kitchen",
+                "icon": "mdi:home-outline",
+                "color_index": 3,
+                "unique_id": "4",
+                "visibility": "Visible",
+                "x0": -2900,
+                "y0": -300,
+                "x1": -850,
+                "y1": 2300,
+                "x": -1875,
+                "y": 1000
+            },
+            "5": {
+                "room_id": "5",
+                "name": "Entryway",
+                "custom_name": "Entryway",
+                "icon": "mdi:home-outline",
+                "color_index": 0,
+                "unique_id": "5",
+                "visibility": "Visible",
+                "x0": -850,
+                "y0": -1500,
+                "x1": 300,
+                "y1": 2550,
+                "x": -275,
+                "y": 525
+            },
+            "6": {
+                "room_id": "6",
+                "name": "Hallway",
+                "custom_name": "Hallway",
+                "icon": "mdi:home-outline",
+                "color_index": 1,
+                "unique_id": "6",
+                "visibility": "Visible",
+                "x0": -150,
+                "y0": -3550,
+                "x1": 2950,
+                "y1": -1450,
+                "x": 1400,
+                "y": -2500
+            }
+        },
+        "calibration_points": [
+            {
+                "map": {
+                    "x": 0,
+                    "y": 1354
+                },
+                "vacuum": {
+                    "x": -4090,
+                    "y": -7100
+                }
+            },
+            {
+                "map": {
+                    "x": 1499,
+                    "y": 1354
+                },
+                "vacuum": {
+                    "x": 7249,
+                    "y": -7100
+                }
+            },
+            {
+                "map": {
+                    "x": 0,
+                    "y": 0
+                },
+                "vacuum": {
+                    "x": -4090,
+                    "y": 3140
+                }
+            }
+        ],
+        "charger_position": {
+            "x": -500,
+            "y": 3
+        }
+    }
+}

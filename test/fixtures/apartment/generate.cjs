@@ -225,45 +225,98 @@ function drawLine(setPixel, [x0, y0], [x1, y1], color) {
     }
 }
 
-const png = new PNG({ width: WIDTH, height: HEIGHT });
-const setPixel = (x, y, rgba) => {
-    if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return;
-    const o = (y * WIDTH + x) * 4;
-    png.data[o] = rgba[0];
-    png.data[o + 1] = rgba[1];
-    png.data[o + 2] = rgba[2];
-    png.data[o + 3] = rgba[3];
-};
-for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) setPixel(x, y, TRANSPARENT);
-for (const room of ROOMS) fillPolygon(setPixel, room.points, room.color);
-// The walls: every empty pixel within 2 px of a room, so they follow the rooms' shapes (a notch or
-// a chamfer stays outside the flat) and fill the 2 px gaps between neighbours.
-const isFloor = (x, y) => x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && png.data[(y * WIDTH + x) * 4 + 3] > 0;
-const walls = [];
-for (let y = 0; y < HEIGHT; y++) {
-    for (let x = 0; x < WIDTH; x++) {
-        if (isFloor(x, y)) continue;
-        let near = false;
-        for (let dy = -2; dy <= 2 && !near; dy++)
-            for (let dx = -2; dx <= 2 && !near; dx++) near = isFloor(x + dx, y + dy);
-        if (near) walls.push([x, y]);
+/**
+ * A no-go zone the way the map extractors render one: a translucent fill composited over whatever
+ * is below it (floor, walls or the transparent outside), and, unless `border` is false, a solid
+ * 1 px outline. The Xiaomi cloud map extractor's defaults are a (255, 33, 55) fill at alpha 127 and
+ * a solid (255, 0, 0) outline.
+ */
+const NO_GO_FILL = [255, 33, 55];
+const NO_GO_ALPHA = 127 / 255;
+const NO_GO_BORDER = [255, 0, 0, 255];
+
+function drawNoGoZone(png, setPixel, [x0, y0, x1, y1], { fill = NO_GO_FILL, alpha = NO_GO_ALPHA, border = true } = {}) {
+    for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+            if (x < 0 || y < 0 || x >= png.width || y >= png.height) continue;
+            const o = (y * png.width + x) * 4;
+            const below = png.data[o + 3] / 255;
+            const out = alpha + below * (1 - alpha);
+            const mix = c => Math.round((fill[c] * alpha + png.data[o + c] * below * (1 - alpha)) / out);
+            setPixel(x, y, [mix(0), mix(1), mix(2), Math.round(out * 255)]);
+        }
+    }
+    if (border === false) return;
+    const color = Array.isArray(border) ? border : NO_GO_BORDER;
+    for (let x = x0; x <= x1; x++) {
+        setPixel(x, y0, color);
+        setPixel(x, y1, color);
+    }
+    for (let y = y0; y <= y1; y++) {
+        setPixel(x0, y, color);
+        setPixel(x1, y, color);
     }
 }
-for (const [x, y] of walls) setPixel(x, y, WALL);
-for (const [x0, y0, x1, y1] of FURNITURE_BLOCKS)
-    fillPolygon(
-        setPixel,
-        [
-            [x0, y0],
-            [x1, y0],
-            [x1, y1],
-            [x0, y1],
-        ],
-        FURNITURE,
-    );
-for (const run of PATH_RUNS) for (let i = 0; i + 1 < run.length; i++) drawLine(setPixel, run[i], run[i + 1], PATH);
-for (let y = 196; y <= 199; y++) for (let x = 12; x <= 15; x++) setPixel(x, y, CHARGER);
 
+/**
+ * Paints the flat. `noGoZones` (image-pixel rectangles `[x0, y0, x1, y1]`, each with optional
+ * `fill`, `alpha` and `border`) are drawn last, over the floor, the walls and the outside, as the
+ * extractors draw them. `outside` paints the outside opaque, and `rects` (`{ rect, color }`) are
+ * solid blocks drawn over the floor. The committed `map.png` uses none of them; tests add them
+ * (issue #154).
+ */
+function renderApartment({ noGoZones = [], outside = TRANSPARENT, rects = [] } = {}) {
+    const png = new PNG({ width: WIDTH, height: HEIGHT });
+    const setPixel = (x, y, rgba) => {
+        if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) return;
+        const o = (y * WIDTH + x) * 4;
+        png.data[o] = rgba[0];
+        png.data[o + 1] = rgba[1];
+        png.data[o + 2] = rgba[2];
+        png.data[o + 3] = rgba[3];
+    };
+    for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) setPixel(x, y, TRANSPARENT);
+    for (const room of ROOMS) fillPolygon(setPixel, room.points, room.color);
+    // The walls: every empty pixel within 2 px of a room, so they follow the rooms' shapes (a notch or
+    // a chamfer stays outside the flat) and fill the 2 px gaps between neighbours.
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < WIDTH && y < HEIGHT && png.data[(y * WIDTH + x) * 4 + 3] > 0;
+    const walls = [];
+    for (let y = 0; y < HEIGHT; y++) {
+        for (let x = 0; x < WIDTH; x++) {
+            if (isFloor(x, y)) continue;
+            let near = false;
+            for (let dy = -2; dy <= 2 && !near; dy++)
+                for (let dx = -2; dx <= 2 && !near; dx++) near = isFloor(x + dx, y + dy);
+            if (near) walls.push([x, y]);
+        }
+    }
+    for (const [x, y] of walls) setPixel(x, y, WALL);
+    for (const [x0, y0, x1, y1] of FURNITURE_BLOCKS)
+        fillPolygon(
+            setPixel,
+            [
+                [x0, y0],
+                [x1, y0],
+                [x1, y1],
+                [x0, y1],
+            ],
+            FURNITURE,
+        );
+    for (const run of PATH_RUNS) for (let i = 0; i + 1 < run.length; i++) drawLine(setPixel, run[i], run[i + 1], PATH);
+    for (let y = 196; y <= 199; y++) for (let x = 12; x <= 15; x++) setPixel(x, y, CHARGER);
+    for (const { rect, color } of rects)
+        for (let y = rect[1]; y <= rect[3]; y++) for (let x = rect[0]; x <= rect[2]; x++) setPixel(x, y, color);
+    // An opaque outside, as the cloud map extractor paints it (its default is a dark blue).
+    if (outside !== TRANSPARENT)
+        for (let o = 0; o < png.data.length; o += 4) if (png.data[o + 3] === 0) png.data.set(outside, o);
+    for (const zone of noGoZones) drawNoGoZone(png, setPixel, zone.rect, zone);
+    return png;
+}
+
+module.exports = { ROOMS, WIDTH, HEIGHT, PX_PER_M, renderApartment };
+if (require.main !== module) return;
+
+const png = renderApartment();
 const encoded = PNG.sync.write(png);
 // The visual harness serves the first; the end-to-end instance can only read its config directory.
 const E2E_CONFIG = path.join(__dirname, "..", "..", "e2e", "ha", "config");
