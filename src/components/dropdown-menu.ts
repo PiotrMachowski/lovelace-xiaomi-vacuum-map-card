@@ -1,4 +1,4 @@
-import { css, CSSResultGroup, html, TemplateResult } from "lit";
+import { css, CSSResultGroup, html, nothing, TemplateResult } from "lit";
 import { conditional } from "../utils";
 import { customElement, property, query } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
@@ -8,6 +8,8 @@ interface DropdownEntry {
     icon: string;
     name: string;
     tooltip?: string;
+    /** Exposed as `data-icon-id` on its list item, a documented styling hook. */
+    id?: string;
 }
 
 @customElement("better-xvmc-dropdown-menu")
@@ -31,6 +33,10 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
     @property({ attribute: false })
     private triggerIcon?: string;
 
+    /** Exposed as `data-menu-id` on the trigger, a documented styling hook. */
+    @property({ attribute: false })
+    private menuId?: string;
+
     /** Whether the trigger is busy, for a screen reader (`aria-busy`). */
     @property({ attribute: false })
     private busy = false;
@@ -43,7 +49,10 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
         return html`
             <ha-dropdown distance="-50" class="dropdown-menu ${this.additionalClasses.join(" ")}" fixed="true" activatable>
                 <div class="dropdown-menu-button clickable" slot="trigger" alt="bottom align">
-                    <paper-button class="dropdown-menu-button-button" aria-busy="${this.busy ? "true" : "false"}">
+                    <paper-button
+                        class="dropdown-menu-button-button"
+                        data-menu-id=${this.menuId ?? nothing}
+                        aria-busy="${this.busy ? "true" : "false"}">
                         <ha-icon icon="${this.triggerIcon ?? currentValue.icon}" class="dropdown-icon"></ha-icon>
                     </paper-button>
                     ${conditional(
@@ -59,6 +68,7 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
                              ?activated="${this.currentIndex === index}"
                              @click="${(): void => this.internalClick(index)}"
                              title="${mode.tooltip ?? ""}"
+                             data-icon-id=${mode.id ?? nothing}
                         >
                             <div
                                 class="dropdown-menu-entry clickable ${this.currentIndex === index ? "selected" : ""}">

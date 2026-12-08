@@ -107,7 +107,7 @@ Its own card type, upstream-compatible YAML: [switching takes a minute](#coming-
 - **Rooms stay correct after a re-map.** Rooms that no longer exist are marked and left out of
   cleaning, so an old selection never sends the robot to the wrong place. A selection that would
   reach the vacuum with no room ids at all is reported and refused, not sent.
-- **Styling** through CSS variables, and translations in 28 languages.
+- **Styling** through CSS variables, down to a single tile or icon, and translations in 28 languages.
 
 ## What you need
 

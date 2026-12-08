@@ -101,6 +101,13 @@
 --map-card-toast-successful-icon-color
 --map-card-toast-unsuccessful-icon-color
 --map-card-transitions-duration
+--map-card-tile-background-color
+--map-card-tile-color
+--map-card-tile-title-color
+--map-card-tile-icon-color
+--map-card-tile-value-color
+--map-card-icon-color
+--map-card-icon-background-color
 ```
 
 A drawn zone is outlined and tinted in the theme's primary colour, over a halo in the card's background
@@ -134,3 +141,79 @@ when you want a visible frame around the map instead.
 The `--map-card-room-pill-*` variables colour every label on the map; see
 [Map labels](configuration.md#selected-room-label). The card keeps their text readable
 whatever they are set to.
+
+## Styling individual tiles and icons
+
+Every tile and icon carries a stable attribute that names it, so a style can target one of them, for
+example to colour the battery tile green while the vacuum charges. Use these attributes, not the
+card's internal class names, which may change between versions.
+
+| Attribute | On | Value |
+|---|---|---|
+| `data-tile-id` | a tile | its [`tile_id`](configuration.md#tile-list-entry-options) |
+| `data-entity` | a tile | its `entity` |
+| `data-icon-id` | an icon, and each entry of an icon menu | its [`icon_id`](configuration.md#icon-list-entry-options); a menu's entries get the menu's `icon_id`, `_` and the lower-cased value (`fan_speed_turbo`) |
+| `data-menu-id` | an icon menu's button | its `menu_id` |
+
+An attribute is left out when the tile or icon has no such id.
+
+To find the ids, open the card in the dashboard editor and hover a tile or icon in the preview: its
+tooltip shows its `tile_id`, `icon_id` or `menu_id`. Generated tiles and icons have ids too (the
+generated battery tile is `battery_level`, the start icon `start_cleanup`).
+
+Set these variables on one tile or icon, or on the whole card:
+
+| Variable | Default | Colours |
+|---|---|---|
+| `--map-card-tile-background-color` | `--map-card-tertiary-color` | a tile's background |
+| `--map-card-tile-color` | `--map-card-tertiary-text-color` | a tile's text and icon |
+| `--map-card-tile-title-color` | the tile's colour | a tile's title |
+| `--map-card-tile-icon-color` | the tile's colour | a tile's icon |
+| `--map-card-tile-value-color` | the tile's colour | a tile's value |
+| `--map-card-icon-color` | the icon bar's colour | an icon or a menu's button |
+| `--map-card-icon-background-color` | transparent | an icon or a menu's button |
+
+A control that is working, done or failed still shows its busy, success or failure colours over
+these.
+
+The card has no YAML option for this: use [card-mod](https://github.com/thomasloven/lovelace-card-mod),
+a separate install, which also lets the style follow an entity with a template. A battery tile
+that turns green while the vacuum charges:
+
+```yaml
+card_mod:
+  style: |
+    {% if state_attr('sensor.roomba_battery', 'charging') %}
+    [data-tile-id="battery"] {
+      --map-card-tile-icon-color: green;
+      --map-card-tile-value-color: green;
+    }
+    {% endif %}
+```
+
+The same tile coloured by its level, red below 20 %:
+
+```yaml
+card_mod:
+  style: |
+    {% if states('sensor.roomba_battery') | int(100) < 20 %}
+    [data-tile-id="battery"] {
+      --map-card-tile-icon-color: var(--error-color);
+      --map-card-tile-value-color: var(--error-color);
+    }
+    {% endif %}
+```
+
+A theme can set these variables too, but a theme applies them to every tile and icon on every
+card, with no conditions.
+
+A start icon on a red background:
+
+```yaml
+card_mod:
+  style: |
+    [data-icon-id="start_cleanup"] {
+      --map-card-icon-background-color: var(--error-color);
+      --map-card-icon-color: white;
+    }
+```

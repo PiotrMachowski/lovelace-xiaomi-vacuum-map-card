@@ -5,7 +5,7 @@ import { computeStateDomain, hasAction } from "custom-card-helpers";
 import { HassEntity } from "home-assistant-js-websocket";
 
 import { actionHandler } from "../action-handler-directive";
-import { conditional } from "../utils";
+import { conditional, editorTitle, setDataAttribute } from "../utils";
 import { computeEntityName } from "../entity-name";
 import { ActionHandlerFunctionCreator, EntityConfig, ReplacedKey, TileConfig, VariablesStorage } from "../types/types";
 import { HomeAssistantFixed } from "../types/fixes";
@@ -57,6 +57,9 @@ export class Tile extends RootlessLitElement {
         this.className = `tile-wrapper clickable ripple ${this.config.tile_id ? `tile-${this.config.tile_id}-wrapper` : ""}${
             this.failed ? " feedback-failure" : ""
         }${this.failed || this.anchored ? " feedback-anchor" : ""}${activity ? ` activity-${activity}` : ""}`;
+        // The documented styling hooks (docs/css_variables.md): absent when not configured.
+        setDataAttribute(this, "data-tile-id", this.config.tile_id);
+        setDataAttribute(this, "data-entity", this.config.entity);
         const activityIcon = activity === "busy" ? busyGlyph() : "mdi:check";
         const stateObj = this.config.entity ? this.hass.states[this.config.entity] : undefined;
         const title = this.getTileLabel(stateObj);
@@ -66,7 +69,7 @@ export class Tile extends RootlessLitElement {
 
         return html`
             <div
-                .title="${this.isInEditor ? `tile_id: ${this.config.tile_id}` : (this.config.tooltip ?? "")}"
+                .title="${editorTitle(this.isInEditor, "tile_id", this.config.tile_id, this.config.tooltip)}"
                 aria-busy="${activity === "busy" ? "true" : "false"}"
                 @action="${this.onAction(this.config)}"
                 .actionHandler="${actionHandler({
@@ -226,14 +229,15 @@ export class Tile extends RootlessLitElement {
             width: 80px;
             padding: 10px;
             border-radius: var(--map-card-internal-small-radius);
-            background-color: var(--map-card-internal-tertiary-color);
+            background-color: var(--map-card-tile-background-color, var(--map-card-internal-tertiary-color));
             flex-grow: 1;
             overflow: hidden;
-            color: var(--map-card-internal-tertiary-text-color);
+            color: var(--map-card-tile-color, var(--map-card-internal-tertiary-text-color));
           }
 
           .tile-title {
             font-size: smaller;
+            color: var(--map-card-tile-title-color, currentColor);
           }
 
           .tile-value-wrapper {
@@ -244,9 +248,11 @@ export class Tile extends RootlessLitElement {
 
           .tile-icon {
             padding-right: 5px;
+            color: var(--map-card-tile-icon-color, currentColor);
           }
 
           .tile-value {
+            color: var(--map-card-tile-value-color, currentColor);
           }
         `;
     }

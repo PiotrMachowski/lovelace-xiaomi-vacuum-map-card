@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Single tiles and icons can be styled, for example a battery tile that turns green while the
+  vacuum charges. Each tile and icon now has a stable attribute with its id (`data-tile-id`,
+  `data-icon-id`, `data-menu-id`, `data-entity`) and new CSS variables set its colours
+  (`--map-card-tile-*`, `--map-card-icon-*`). See
+  [Styling individual tiles and icons](docs/css_variables.md#styling-individual-tiles-and-icons).
+
+### Fixed
+
+- In the card editor's preview, hovering a tile or icon without an id no longer shows
+  "tile_id: undefined" or "icon_id: undefined".
+
 ## 1.20.2
 
 ### Fixed

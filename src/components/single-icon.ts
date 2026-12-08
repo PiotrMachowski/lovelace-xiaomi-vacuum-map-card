@@ -7,6 +7,7 @@ import { customElement, property } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
 import { busyGlyph } from "../card/control-feedback";
+import { editorTitle } from "../utils";
 
 @customElement("better-xvmc-single-icon")
 export class SingleIcon extends RootlessLitElement {
@@ -51,7 +52,8 @@ export class SingleIcon extends RootlessLitElement {
                 tabindex="0"
                 aria-label="${name || nothing}"
                 aria-busy="${this.activity === "busy" ? "true" : "false"}"
-                .title=${this.isInEditor ? `icon_id: ${this.config.icon_id}` : (this.config.tooltip ?? "")}
+                .title=${editorTitle(this.isInEditor, "icon_id", this.config.icon_id, this.config.tooltip)}
+                data-icon-id=${this.config.icon_id ?? nothing}
                 @action=${this.onAction(this.config)}
                 .actionHandler=${actionHandler({
                     hasHold: hasAction(this.config?.hold_action),
@@ -71,7 +73,8 @@ export class SingleIcon extends RootlessLitElement {
             display: flex;
             justify-content: center;
             align-items: center;
-            background-color: transparent;
+            background-color: var(--map-card-icon-background-color, transparent);
+            color: var(--map-card-icon-color, currentColor);
             border-radius: var(--map-card-internal-big-radius);
           }
         `;

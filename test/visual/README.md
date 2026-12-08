@@ -93,6 +93,15 @@ one at 360 and 800 px, and on a locked map. With the button disabled (an admin v
 painted left of the lock: the pixels there match `refresh_button: false` and differ from the ready
 control.
 
+`control-styling.spec.ts` runs in Chromium and WebKit, with no baselines (issue #156). A style added
+to the card's shadow root, as card-mod adds it, sets the per-control variables on one tile's
+`data-tile-id` (or `data-entity`), one icon's `data-icon-id` or one menu's `data-menu-id`: that
+control's background, title, icon and value take the colours, and every other control's pixels stay
+exactly as they were. Set on `ha-card`, the variables recolour every tile and icon. With a user's
+colour on them, an icon's and a menu's busy, success and failure fills and a tile's busy and failure
+rings are still painted in the card's state colours, with none of the user's colour left. A stub
+paints Home Assistant's icon elements as solid squares in their `color`.
+
 `card-feedback.spec.ts` runs in Chromium and WebKit, with no baselines. Through the controls
 themselves (Run with nothing selected, and Run or the Start icon with a rejected service call, then a
 tap on the message to open its reason), each message must lie inside the card and never on the map, so

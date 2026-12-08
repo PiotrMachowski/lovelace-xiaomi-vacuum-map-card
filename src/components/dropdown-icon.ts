@@ -6,6 +6,7 @@ import { RootlessLitElement } from "./rootless-lit-element";
 import { feedbackKey } from "../card/action-feedback";
 import type { ActivityState } from "../card/control-activity";
 import { busyGlyph } from "../card/control-feedback";
+import { editorTitle } from "../utils";
 
 @customElement("better-xvmc-dropdown-icon")
 export class DropdownIcon extends RootlessLitElement {
@@ -35,7 +36,8 @@ export class DropdownIcon extends RootlessLitElement {
             return {
                 icon: i.icon,
                 name: i.label ?? "",
-                tooltip: this.isInEditor ? `icon_id: ${i.icon_id}` : i.tooltip,
+                tooltip: this.isInEditor ? editorTitle(true, "icon_id", i.icon_id, i.tooltip) : i.tooltip,
+                id: i.icon_id,
             };
         });
         // The entry whose call is out or just answered: the value the user chose. It never shows a
@@ -48,7 +50,8 @@ export class DropdownIcon extends RootlessLitElement {
         const itemClass = `icon-menu-${this.config[0].menu_id}`;
         return html`
             <better-xvmc-dropdown-menu
-                .title="${this.isInEditor ? `menu_id: ${this.config[0].menu_id}` : (this.config[currentIndex].tooltip ?? "")}"
+                .title="${editorTitle(this.isInEditor, "menu_id", this.config[0].menu_id, this.config[currentIndex].tooltip)}"
+                .menuId=${this.config[0].menu_id}
                 .values=${items}
                 .currentIndex=${currentIndex}
                 .setValue=${(selected: number) => {
@@ -71,7 +74,8 @@ export class DropdownIcon extends RootlessLitElement {
     public static override get styles(): CSSResultGroup {
         return css`
             .dropdown-icon * .dropdown-menu-button-button {
-              background-color: transparent;
+              background-color: var(--map-card-icon-background-color, transparent);
+              color: var(--map-card-icon-color, currentColor);
             }
         `;
     }

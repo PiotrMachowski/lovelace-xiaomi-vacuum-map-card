@@ -582,6 +582,8 @@ map: # coordinates of a point in a map coordinate system (can be read using e.g.
 | `variables`         | object  | no       | -           | Variables that should be passed to to service calls                                                                                                                       |
 | `remove`            | boolean | no       | `false`     | Allows to remove specific pre-defined icon (when combined with `icon_id` and `replace_config: true`                                                                       |
 
+To style one icon or menu, see [Styling individual tiles and icons](css_variables.md#styling-individual-tiles-and-icons).
+
 ### Menu icon additional options
 
 | Key                          | Type   | Required | Default | Description                                                                   |
@@ -644,6 +646,9 @@ Examples:
 | `replace_config`    | boolean | no       | `false`     | Marks that this tile should override the config of an already existing tile with the same `tile_id`                                                                      |
 | `variables`         | object  | no       | -           | Variables that should be passed to to service calls                                                                                                                      |
 | `remove`            | boolean | no       | `false`     | Allows to remove specific pre-defined tile (when combined with `icon_id` and `replace_config: true`                                                                      |
+
+To style one tile (for example a battery tile that turns green while charging), see
+[Styling individual tiles and icons](css_variables.md#styling-individual-tiles-and-icons).
 
 <sup>1</sup> With `multiplier` or `precision` the value is formatted as a number in the user's
 number format (for example `1,5 h` with a decimal comma). A value that is not a number

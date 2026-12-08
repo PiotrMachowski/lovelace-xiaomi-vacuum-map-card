@@ -179,6 +179,20 @@ export function conditional<T>(condition: boolean, content: () => T): T | null {
 }
 
 /** The message of an `Error` or of the `{ code, message }` object Home Assistant rejects with. */
+/**
+ * A control's hover title: in the card editor's preview it names the control's id (`tile_id: battery`)
+ * so a user can find it for card-mod; a control without an id keeps its tooltip, never "undefined".
+ */
+export function editorTitle(isInEditor: boolean, key: string, id: string | undefined, tooltip?: string): string {
+    return isInEditor && id !== undefined ? `${key}: ${id}` : (tooltip ?? "");
+}
+
+/** Sets a documented styling hook (`data-tile-id`, ...) on an element, or removes it when there is no value. */
+export function setDataAttribute(element: Element, name: string, value: string | undefined): void {
+    if (value === undefined || value === "") element.removeAttribute(name);
+    else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+}
+
 export function errorMessage(e: unknown): string {
     if (e instanceof Error) return e.message;
     if (e && typeof e === "object" && typeof (e as { message?: unknown }).message === "string") {

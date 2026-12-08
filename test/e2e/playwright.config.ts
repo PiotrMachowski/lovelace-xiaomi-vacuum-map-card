@@ -52,6 +52,7 @@ export default defineConfig({
                 "map-refresh.spec.ts",
                 "harness.spec.ts",
                 "card-feedback.spec.ts",
+                "control-styling.spec.ts",
             ],
         },
     ],

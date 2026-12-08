@@ -189,7 +189,9 @@ export class IconsWrapper extends RootlessLitElement {
                     icon.value_translation_keys?.[v] ??
                     IconsWrapper.getLabel(hass, entity, v, icon.current_value_attribute),
                 icon: icon.icon_mapping?.[v] ?? icon.icon,
-                icon_id: `${icon.icon_id}_${v.replace(" ", "_").toLowerCase()}`,
+                // A menu without an icon_id gives its entries none: never "undefined_<value>".
+                icon_id:
+                    icon.icon_id === undefined ? undefined : `${icon.icon_id}_${v.replace(" ", "_").toLowerCase()}`,
                 conditions: [
                     ...(icon.conditions ?? []),
                     {

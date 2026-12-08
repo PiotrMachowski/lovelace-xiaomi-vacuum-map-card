@@ -80,6 +80,7 @@ export default defineConfig({
                 "map-refresh-button.spec.ts",
                 "stale-marker.spec.ts",
                 "card-feedback.spec.ts",
+                "control-styling.spec.ts",
             ],
         },
     ],
