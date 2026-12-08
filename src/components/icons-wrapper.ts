@@ -12,6 +12,7 @@ import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
 import { HomeAssistantFixed } from "../types/fixes";
 import { areConditionsMet } from "../utils";
+import { ICON_COLOR_KEYS, resolveColorRules } from "../card/color-rules";
 import { Icon } from "./icon";
 import { HassEntity } from "home-assistant-js-websocket";
 import { localizeAttributeForValue, localizeStateForValue } from "../localize/localize";
@@ -143,10 +144,10 @@ export class IconsWrapper extends RootlessLitElement {
             const isSelected = areConditionsMet(i, internalVariables, hass);
             if (i.menu_id === undefined) {
                 if (isSelected) {
-                    output.push(i);
+                    output.push(IconsWrapper.withColors(i, internalVariables, hass));
                 }
             } else {
-                const icon = { ...i, isSelected: isSelected };
+                const icon = { ...IconsWrapper.withColors(i, internalVariables, hass), isSelected: isSelected };
                 if (menuIndexes.has(i.menu_id) && Array.isArray(output[menuIndexes.get(i.menu_id) as number])) {
                     (output[menuIndexes.get(i.menu_id) as number] as DropdownIconActionConfig).push(icon);
                 } else {
@@ -164,6 +165,19 @@ export class IconsWrapper extends RootlessLitElement {
             }
         }
         return output;
+    }
+
+    /** The icon with the CSS variables of its first matching `color_rules` entry (#156). */
+    private static withColors(
+        icon: IconActionConfig,
+        internalVariables: VariablesStorage,
+        hass: HomeAssistantFixed,
+    ): IconActionConfig {
+        if (icon.color_rules === undefined) return icon;
+        return {
+            ...icon,
+            colorVariables: resolveColorRules(icon.color_rules, ICON_COLOR_KEYS, internalVariables, hass),
+        };
     }
 
     private static expandMenus(

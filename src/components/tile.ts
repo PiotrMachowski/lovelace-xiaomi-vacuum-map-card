@@ -16,6 +16,7 @@ import { formatNumber } from "../localize/hass/format_number";
 import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
 import { busyGlyph } from "../card/control-feedback";
+import { applyColorVariables, resolveColorRules, TILE_COLOR_KEYS } from "../card/color-rules";
 
 @customElement("better-xvmc-tile")
 export class Tile extends RootlessLitElement {
@@ -60,6 +61,12 @@ export class Tile extends RootlessLitElement {
         // The documented styling hooks (docs/css_variables.md): absent when not configured.
         setDataAttribute(this, "data-tile-id", this.config.tile_id);
         setDataAttribute(this, "data-entity", this.config.entity);
+        // Its first matching `color_rules` entry, as inline variables next to the hook (#156).
+        applyColorVariables(
+            this,
+            TILE_COLOR_KEYS,
+            resolveColorRules(this.config.color_rules, TILE_COLOR_KEYS, this.internalVariables, this.hass),
+        );
         const activityIcon = activity === "busy" ? busyGlyph() : "mdi:check";
         const stateObj = this.config.entity ? this.hass.states[this.config.entity] : undefined;
         const title = this.getTileLabel(stateObj);

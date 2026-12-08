@@ -581,8 +581,10 @@ map: # coordinates of a point in a map coordinate system (can be read using e.g.
 | `label`             | string  | no       | -           | Label that should be displayed in the menu                                                                                                                                |
 | `variables`         | object  | no       | -           | Variables that should be passed to to service calls                                                                                                                       |
 | `remove`            | boolean | no       | `false`     | Allows to remove specific pre-defined icon (when combined with `icon_id` and `replace_config: true`                                                                       |
+| `color_rules`       | list    | no       | -           | Colours the icon (or a menu's button) by entity states: `color`, `background_color` ([colour rules](#colour-rules))                                                       |
 
-To style one icon or menu, see [Styling individual tiles and icons](css_variables.md#styling-individual-tiles-and-icons).
+To colour one icon or menu by an entity's state, use [`color_rules`](#colour-rules). For other
+styles, see [Styling individual tiles and icons](css_variables.md#styling-individual-tiles-and-icons).
 
 ### Menu icon additional options
 
@@ -646,8 +648,10 @@ Examples:
 | `replace_config`    | boolean | no       | `false`     | Marks that this tile should override the config of an already existing tile with the same `tile_id`                                                                      |
 | `variables`         | object  | no       | -           | Variables that should be passed to to service calls                                                                                                                      |
 | `remove`            | boolean | no       | `false`     | Allows to remove specific pre-defined tile (when combined with `icon_id` and `replace_config: true`                                                                      |
+| `color_rules`       | list    | no       | -           | Colours the tile by entity states: `color`, `background_color`, `title_color`, `icon_color`, `value_color` ([colour rules](#colour-rules))                               |
 
-To style one tile (for example a battery tile that turns green while charging), see
+To colour one tile by an entity's state (for example a battery tile that turns green while
+charging), use [`color_rules`](#colour-rules). For other styles, see
 [Styling individual tiles and icons](css_variables.md#styling-individual-tiles-and-icons).
 
 <sup>1</sup> With `multiplier` or `precision` the value is formatted as a number in the user's
@@ -665,8 +669,82 @@ sensor whose display unit was changed in Home Assistant still shows the right nu
 | `internal_variable` | string | no             | -       | Name of internal variable to use instead of entity state |
 | `value`             | string | no<sup>1</sup> | -       | Entity state/attribute has to be equal to this value     |
 | `value_not`         | string | no<sup>1</sup> | -       | Entity state/attribute has to be unequal to this value   |
+| `above`             | number | no<sup>1</sup> | -       | Entity state/attribute has to be a number above this one |
+| `below`             | number | no<sup>1</sup> | -       | Entity state/attribute has to be a number below this one |
 
-<sup>1</sup> Exactly one of them has to be provided
+<sup>1</sup> At least one of them has to be provided. When a condition has more than one, all of
+them have to hold, so `above: 20` with `below: 80` is a range.
+
+`above` and `below` work as in Home Assistant's
+[numeric state condition](https://www.home-assistant.io/dashboards/conditional/#numeric-state): they
+compare the raw state or attribute (before a tile's `multiplier`), and a value that is not a number
+(`unavailable`, `unknown`, `true`, an empty value) never meets them. `value: true` and
+`value: false` (unquoted) match a boolean attribute, such as a battery's `charging`.
+
+## Colour rules
+
+`color_rules` colours one tile or icon by entity states, with no card-mod. It is a list of rules;
+the first rule whose [`conditions`](#condition-options) are all met sets its colours, and a rule
+without `conditions` always matches, so it can be the last rule's fallback, or a fixed colour.
+When no rule matches, the control keeps its usual colours.
+
+| Key                | On             | Colours                                             |
+|--------------------|----------------|-----------------------------------------------------|
+| `conditions`       | tiles, icons   | List of [conditions](#condition-options); optional  |
+| `color`            | tiles, icons   | A tile's text and icon; an icon's glyph             |
+| `background_color` | tiles, icons   | A tile's or icon's background                       |
+| `title_color`      | tiles          | A tile's title                                      |
+| `icon_color`       | tiles          | A tile's icon                                       |
+| `value_color`      | tiles          | A tile's value                                      |
+
+A colour is one of Home Assistant's colour names, as its tile card takes them (`primary`, `accent`,
+`disabled`, `red`, `pink`, `purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`,
+`green`, `light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `light-grey`,
+`grey`, `dark-grey`, `blue-grey`, `black`, `white`), which follow your theme, or any CSS colour
+(`"#00c853"`, `rgb(0, 200, 83)`, `var(--error-color)`). On an icon menu, the rules colour the menu's
+button. A control that is working, done or failed still shows its busy, success or failure colours.
+
+A battery tile that is green while the vacuum charges, and red below 20 %:
+
+```yaml
+tiles:
+  - tile_id: battery
+    entity: sensor.roborock_battery
+    label: Battery
+    unit: "%"
+    color_rules:
+      - conditions:
+          - entity: vacuum.roborock
+            attribute: charging
+            value: true
+        icon_color: green
+        value_color: green
+      - conditions:
+          - entity: sensor.roborock_battery
+            below: 20
+        icon_color: var(--error-color)
+        value_color: var(--error-color)
+```
+
+Rules are checked in order, so put the narrower one first: a `below: 50` rule above a `below: 20`
+rule would always win. To colour a generated tile or icon, give its id with `replace_config: true`
+(and `append_tiles: true` or `append_icons: true`):
+
+```yaml
+append_icons: true
+icons:
+  - icon_id: start
+    replace_config: true
+    color_rules:
+      - conditions:
+          - entity: vacuum.roborock
+            value: error
+        background_color: red
+        color: white
+```
+
+The rules set the control's [CSS variables](css_variables.md#styling-individual-tiles-and-icons)
+on it, over a value card-mod or a theme gives the same control.
 
 ## Map modes options
 

@@ -1,4 +1,5 @@
 import { css, CSSResultGroup, html, nothing, TemplateResult } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
 import { hasAction } from "custom-card-helpers";
 
 import { actionHandler } from "../action-handler-directive";
@@ -54,6 +55,7 @@ export class SingleIcon extends RootlessLitElement {
                 aria-busy="${this.activity === "busy" ? "true" : "false"}"
                 .title=${editorTitle(this.isInEditor, "icon_id", this.config.icon_id, this.config.tooltip)}
                 data-icon-id=${this.config.icon_id ?? nothing}
+                style=${styleMap(this.config.colorVariables ?? {})}
                 @action=${this.onAction(this.config)}
                 .actionHandler=${actionHandler({
                     hasHold: hasAction(this.config?.hold_action),

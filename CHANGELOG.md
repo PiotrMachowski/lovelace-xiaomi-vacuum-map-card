@@ -9,9 +9,15 @@
   `data-icon-id`, `data-menu-id`, `data-entity`) and new CSS variables set its colours
   (`--map-card-tile-*`, `--map-card-icon-*`). See
   [Styling individual tiles and icons](docs/css_variables.md#styling-individual-tiles-and-icons).
+- Tiles and icons can change colour with an entity's state, without card-mod: `color_rules` picks
+  colours by conditions, for example a battery tile that is green while charging and red below
+  20 %. See [Colour rules](docs/configuration.md#colour-rules).
+- Conditions can compare numbers with `above` and `below`, as in Home Assistant, for example to
+  show a tile only while the battery is below 20 %.
 
 ### Fixed
 
+- A condition with `value: false` or `value: 0` now matches; before, it was ignored and never met.
 - In the card editor's preview, hovering a tile or icon without an id no longer shows
   "tile_id: undefined" or "icon_id: undefined".
 

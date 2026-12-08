@@ -293,6 +293,9 @@ export interface IconActionConfig extends ActionableObjectConfig, ConditionalObj
     readonly menu_id?: string;
     readonly replace_config?: boolean;
     readonly label?: string;
+    readonly color_rules?: IconColorRuleConfig[];
+    /** The CSS variables of its first matching colour rule, resolved by `IconsWrapper.preprocessIcons`. */
+    readonly colorVariables?: ColorVariables;
 }
 
 export interface MenuIconActionConfig extends IconActionConfig {
@@ -324,7 +327,23 @@ export interface TileConfig extends ActionableObjectConfig, ConditionalObjectCon
     readonly translations?: Record<string, string>;
     readonly replace_config?: boolean;
     readonly order?: number;
+    readonly color_rules?: TileColorRuleConfig[];
 }
+
+/** One entry of `color_rules`: the first whose `conditions` are all met colours the control. */
+export interface IconColorRuleConfig extends ConditionalObjectConfig {
+    readonly color?: string;
+    readonly background_color?: string;
+}
+
+export interface TileColorRuleConfig extends IconColorRuleConfig {
+    readonly title_color?: string;
+    readonly icon_color?: string;
+    readonly value_color?: string;
+}
+
+/** CSS custom property name -> value, applied inline on a control. */
+export type ColorVariables = Readonly<Record<string, string>>;
 
 export interface ActionableObjectConfig {
     readonly tap_action?: ActionConfig;
@@ -344,6 +363,8 @@ export interface ConditionConfig {
     readonly attribute?: string;
     readonly value?: string;
     readonly value_not?: string;
+    readonly above?: number;
+    readonly below?: number;
 }
 
 export interface CalibrationPoint {

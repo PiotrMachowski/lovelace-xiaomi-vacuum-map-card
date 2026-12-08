@@ -52,6 +52,7 @@ export class DropdownIcon extends RootlessLitElement {
             <better-xvmc-dropdown-menu
                 .title="${editorTitle(this.isInEditor, "menu_id", this.config[0].menu_id, this.config[currentIndex].tooltip)}"
                 .menuId=${this.config[0].menu_id}
+                .triggerStyle=${this.config[currentIndex]?.colorVariables}
                 .values=${items}
                 .currentIndex=${currentIndex}
                 .setValue=${(selected: number) => {

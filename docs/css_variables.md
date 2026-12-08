@@ -176,38 +176,16 @@ Set these variables on one tile or icon, or on the whole card:
 A control that is working, done or failed still shows its busy, success or failure colours over
 these.
 
-The card has no YAML option for this: use [card-mod](https://github.com/thomasloven/lovelace-card-mod),
-a separate install, which also lets the style follow an entity with a template. A battery tile
-that turns green while the vacuum charges:
-
-```yaml
-card_mod:
-  style: |
-    {% if state_attr('sensor.roomba_battery', 'charging') %}
-    [data-tile-id="battery"] {
-      --map-card-tile-icon-color: green;
-      --map-card-tile-value-color: green;
-    }
-    {% endif %}
-```
-
-The same tile coloured by its level, red below 20 %:
-
-```yaml
-card_mod:
-  style: |
-    {% if states('sensor.roomba_battery') | int(100) < 20 %}
-    [data-tile-id="battery"] {
-      --map-card-tile-icon-color: var(--error-color);
-      --map-card-tile-value-color: var(--error-color);
-    }
-    {% endif %}
-```
+To colour a tile or icon by an entity's state (a battery tile green while charging, red below
+20 %), use the card's own [`color_rules`](configuration.md#colour-rules): no card-mod needed. A
+rule's colours are set on the control itself, so they win over the same variable set by card-mod or
+a theme without `!important`; when no rule matches, those show again.
 
 A theme can set these variables too, but a theme applies them to every tile and icon on every
 card, with no conditions.
 
-A start icon on a red background:
+For anything else, use [card-mod](https://github.com/thomasloven/lovelace-card-mod), a separate
+install. A start icon on a red background:
 
 ```yaml
 card_mod:

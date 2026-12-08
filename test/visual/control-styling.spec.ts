@@ -120,7 +120,7 @@ async function stubIcons(page: Page): Promise<void> {
     });
 }
 
-async function mount(page: Page): Promise<void> {
+async function mount(page: Page, input: XiaomiVacuumMapCardConfig = config()): Promise<void> {
     await stubIcons(page);
     await page.setViewportSize({ width: 800, height: 1400 });
     await page.goto("/");
@@ -135,7 +135,7 @@ async function mount(page: Page): Promise<void> {
                 w.pendingCalls.push({ resolve: () => resolve(undefined), reject }),
             );
     });
-    await page.evaluate(input => (window as unknown as HarnessWindow).visualHarness.mount(input), config());
+    await page.evaluate(cfg => (window as unknown as HarnessWindow).visualHarness.mount(cfg), input);
     await expect(page.locator(CARD)).toBeVisible();
     await page.locator(CARD).evaluate((card: Element) => {
         (card as unknown as { actionFeedback: { durations: Record<string, number> } }).actionFeedback.durations = {
@@ -418,6 +418,154 @@ test.describe("feedback still wins over a user's colours (#156)", () => {
             );
             expect(share(edge, colour, 4), "the ring is painted over the user's background").toBeGreaterThan(0.9);
             await answer(page, true);
+        });
+    }
+});
+
+/*
+ * `color_rules` (#156): the first matching rule's colours, set inline on the control's hook, paint
+ * that control only; when the entities change another rule (or none) applies, and the theme's or
+ * card-mod's colour shows again; the feedback states still win over a rule's colours.
+ */
+const THEME_GREEN: Rgb = [0, 170, 0];
+
+function ruleConfig(): XiaomiVacuumMapCardConfig {
+    const base = config() as unknown as { icons: Record<string, unknown>[]; tiles: Record<string, unknown>[] };
+    const charging = { entity: "vacuum.roborock_s7", attribute: "status", value: "Charging" };
+    return {
+        ...base,
+        icons: base.icons.map(icon =>
+            icon.icon_id === "start"
+                ? { ...icon, color_rules: [{ conditions: [charging], background_color: css(MAGENTA), color: "green" }] }
+                : icon.menu_id === "fan"
+                  ? {
+                        ...icon,
+                        color_rules: [
+                            {
+                                conditions: [{ entity: "vacuum.roborock_s7", attribute: "fan_speed", value: "Max" }],
+                                color: css(BLUE),
+                            },
+                            { background_color: css(MAGENTA) },
+                        ],
+                    }
+                  : icon,
+        ),
+        tiles: base.tiles.map(tile =>
+            tile.tile_id === "battery"
+                ? {
+                      ...tile,
+                      color_rules: [
+                          { conditions: [charging], icon_color: "green", value_color: "green" },
+                          {
+                              conditions: [{ entity: "sensor.roborock_s7_battery", below: 20 }],
+                              background_color: css(MAGENTA),
+                          },
+                      ],
+                  }
+                : tile,
+        ),
+    } as unknown as XiaomiVacuumMapCardConfig;
+}
+
+/** Changes entity states the way Home Assistant does: a new hass object. */
+async function setStates(page: Page, patch: Record<string, { state?: string; attributes?: Record<string, unknown> }>) {
+    await page.locator(CARD).evaluate((card: Element, changes: typeof patch) => {
+        const element = card as unknown as { hass: { states: Record<string, Record<string, unknown>> } };
+        const states = { ...element.hass.states };
+        for (const [id, change] of Object.entries(changes)) {
+            const previous = states[id];
+            states[id] = {
+                ...previous,
+                ...(change.state === undefined ? {} : { state: change.state }),
+                attributes: { ...(previous.attributes as object), ...(change.attributes ?? {}) },
+            };
+        }
+        element.hass = { ...element.hass, states };
+    }, patch);
+    await page.waitForTimeout(200);
+}
+
+test.describe("color_rules paint one control (#156)", () => {
+    test.beforeEach(async ({ page }) => {
+        await mount(page, ruleConfig());
+        // Home Assistant's theme defines its named colours; the harness has no theme.
+        await cardMod(page, `ha-card { --green-color: ${css(THEME_GREEN)}; }`);
+    });
+
+    test("the matching rule's colours, by Home Assistant's colour name and as CSS", async ({ page }) => {
+        // The fixture's vacuum is charging.
+        expect(share(await shot(page, `${CONTROLS.battery} .tile-icon`), THEME_GREEN), "tile icon").toBeGreaterThan(
+            0.3,
+        );
+        expect(
+            share(await shot(page, `${CONTROLS.battery} .tile-value`), THEME_GREEN, 40),
+            "tile value",
+        ).toBeGreaterThan(0);
+        expect(share(await shot(page, `${CONTROLS.battery} .tile-title`), THEME_GREEN, 40), "not the title").toBe(0);
+        expect(share(await shot(page, `${CONTROLS.area} .tile-icon`), THEME_GREEN), "the other tile").toBe(0);
+        const start = await shot(page, CONTROLS.start);
+        expect(share(start, MAGENTA), "start background").toBeGreaterThan(0.4);
+        expect(share(start, THEME_GREEN), "start glyph").toBeGreaterThan(0.1);
+        expect(share(await shot(page, CONTROLS.stop), MAGENTA), "the other icon").toBe(0);
+        expect(share(await shot(page, CONTROLS.fan), MAGENTA), "the menu's fallback rule").toBeGreaterThan(0.4);
+    });
+
+    test("another rule, or none, applies when the entities change", async ({ page }) => {
+        const before = await shots(page);
+        await setStates(page, {
+            "vacuum.roborock_s7": { state: "cleaning", attributes: { status: "Cleaning", fan_speed: "Max" } },
+            "sensor.roborock_s7_battery": { state: "15" },
+        });
+        const battery = await shot(page, CONTROLS.battery);
+        expect(share(battery, MAGENTA), "the low-battery rule's background").toBeGreaterThan(0.5);
+        expect(share(await shot(page, `${CONTROLS.battery} .tile-icon`), THEME_GREEN), "no charging green").toBe(0);
+        // No start rule matches: the icon is back to its own look, pixel for pixel.
+        expect(differingPixels(before.stop, await shot(page, CONTROLS.stop)), "stop keeps its pixels").toBe(0);
+        expect(share(await shot(page, CONTROLS.start), MAGENTA), "start has no rule colour").toBe(0);
+        const fan = await shot(page, CONTROLS.fan);
+        expect(share(fan, BLUE), "the menu's Max rule").toBeGreaterThan(0.1);
+        expect(share(fan, MAGENTA), "the fallback no longer applies").toBe(0);
+    });
+
+    test("a rule's colour sits over card-mod's, which shows again when no rule matches", async ({ page }) => {
+        await cardMod(page, `[data-icon-id="start"] { --map-card-icon-background-color: ${css(ORANGE)}; }`);
+        expect(share(await shot(page, CONTROLS.start), MAGENTA), "the rule's colour").toBeGreaterThan(0.4);
+        await setStates(page, { "vacuum.roborock_s7": { attributes: { status: "Cleaning" } } });
+        expect(share(await shot(page, CONTROLS.start), ORANGE), "card-mod's colour").toBeGreaterThan(0.4);
+    });
+
+    async function tap(page: Page, selector: string): Promise<void> {
+        await page.locator(CARD).evaluate((card: Element, sel: string) => {
+            card.shadowRoot!.querySelector(sel)!.dispatchEvent(
+                new CustomEvent("action", { detail: { action: "tap" } }),
+            );
+        }, selector);
+    }
+
+    for (const state of ["busy", "failure"] as const) {
+        test(`an icon's ${state} fill wins over its rule's colour`, async ({ page }) => {
+            expect(share(await shot(page, CONTROLS.start), MAGENTA), "the rule's colour at rest").toBeGreaterThan(0.4);
+            await tap(page, CONTROLS.start);
+            if (state === "failure") {
+                await page.evaluate(() => {
+                    for (const call of (window as unknown as HarnessWindow).pendingCalls.splice(0))
+                        call.reject({ code: "home_assistant_error", message: "The vacuum is busy" });
+                });
+            }
+            const className = state === "failure" ? "feedback-failure" : "activity-busy";
+            await expect
+                .poll(() =>
+                    page
+                        .locator(CARD)
+                        .evaluate(
+                            (card: Element, input: { sel: string; name: string }) =>
+                                card.shadowRoot!.querySelector(input.sel)?.classList.contains(input.name) ?? false,
+                            { sel: CONTROLS.start, name: className },
+                        ),
+                )
+                .toBe(true);
+            await page.waitForTimeout(400);
+            expect(share(await shot(page, CONTROLS.start), MAGENTA), "no rule colour left").toBe(0);
         });
     }
 });

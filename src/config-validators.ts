@@ -28,6 +28,7 @@ import { SelectionType } from "./model/map_mode/selection-type";
 import { PlatformGenerator } from "./model/generators/platform-generator";
 import { HomeAssistantFixed } from "./types/fixes";
 import { RepeatsType } from "./model/map_mode/repeats-type";
+import { ICON_COLOR_KEYS, TILE_COLOR_KEYS } from "./card/color-rules";
 
 /*
  * Every value below comes from YAML a user typed, so a field can hold any JSON-like value: a scalar
@@ -72,7 +73,38 @@ function validateEnumName(value: unknown, values: Record<string, unknown>): stri
 }
 
 function validateConditions(conditions: unknown, field: string): TranslatableString[] {
-    return validateList<unknown>(conditions, field, condition => (isMapping(condition) ? [] : [notMapping(field)]));
+    return validateList<unknown>(conditions, field, condition => {
+        if (!isMapping(condition)) return [notMapping(field)];
+        // `above` / `below` (#156) are new keys, so a number is required from the start.
+        return (["above", "below"] as const)
+            .filter(key => {
+                const value = (condition as Record<string, unknown>)[key];
+                return value !== undefined && (typeof value !== "number" || !Number.isFinite(value));
+            })
+            .map(key => ["validation.condition.not_a_number", "{0}", `${field}.${key}`] as TranslatableString);
+    });
+}
+
+/**
+ * `color_rules` (#156) on a tile or an icon: a list of mappings, each taking `conditions` and the
+ * colour keys of its kind. Its keys are new, so a typo or a tile's key on an icon is reported
+ * instead of silently colouring nothing.
+ */
+function validateColorRules(rules: unknown, field: string, colorKeys: readonly string[]): TranslatableString[] {
+    return validateList<unknown>(rules, field, rule => {
+        if (!isMapping(rule)) return [notMapping(field)];
+        const errors: TranslatableString[] = [];
+        for (const [key, value] of Object.entries(rule as Record<string, unknown>)) {
+            if (key === "conditions") {
+                errors.push(...validateConditions(value, `${field}.conditions`));
+            } else if (!colorKeys.includes(key)) {
+                errors.push([`validation.preset.${field}.unknown_key`, "{0}", `${field}.${key}`]);
+            } else if (value !== undefined && (typeof value !== "string" || value.trim() === "")) {
+                errors.push(["validation.color_rules.invalid_color", "{0}", `${field}.${key}`]);
+            }
+        }
+        return errors;
+    });
 }
 
 function validateMapSource(mapSource: MapSourceConfig): TranslatableString[] {
@@ -162,7 +194,10 @@ function validateIconConfig(config: IconActionConfig): TranslatableString[] {
     if (!isMapping(config)) {
         return ["validation.preset.icons.invalid"];
     }
-    const errors: TranslatableString[] = [...validateConditions(config.conditions, "icons.conditions")];
+    const errors: TranslatableString[] = [
+        ...validateConditions(config.conditions, "icons.conditions"),
+        ...validateColorRules(config.color_rules, "icons.color_rules", Object.keys(ICON_COLOR_KEYS)),
+    ];
     if (!config.icon && config.type !== "menu" && !config.replace_config) {
         errors.push("validation.preset.icons.icon.missing");
     }
@@ -173,7 +208,10 @@ function validateTileConfig(config: TileConfig): TranslatableString[] {
     if (!isMapping(config)) {
         return ["validation.preset.tiles.invalid"];
     }
-    const errors: TranslatableString[] = [...validateConditions(config.conditions, "tiles.conditions")];
+    const errors: TranslatableString[] = [
+        ...validateConditions(config.conditions, "tiles.conditions"),
+        ...validateColorRules(config.color_rules, "tiles.color_rules", Object.keys(TILE_COLOR_KEYS)),
+    ];
     if (config.replace_config) {
         return errors;
     }

@@ -1,5 +1,7 @@
 import { css, CSSResultGroup, html, nothing, TemplateResult } from "lit";
+import { styleMap } from "lit/directives/style-map.js";
 import { conditional } from "../utils";
+import type { ColorVariables } from "../types/types";
 import { customElement, property, query } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
 import { HaDropdown } from "../types/fixes";
@@ -37,6 +39,10 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
     @property({ attribute: false })
     private menuId?: string;
 
+    /** The colours of its active entry's `color_rules` (#156), inline on the trigger. */
+    @property({ attribute: false })
+    private triggerStyle?: ColorVariables;
+
     /** Whether the trigger is busy, for a screen reader (`aria-busy`). */
     @property({ attribute: false })
     private busy = false;
@@ -52,6 +58,7 @@ export class DropdownMenu<T extends DropdownEntry> extends RootlessLitElement {
                     <paper-button
                         class="dropdown-menu-button-button"
                         data-menu-id=${this.menuId ?? nothing}
+                        style=${styleMap(this.triggerStyle ?? {})}
                         aria-busy="${this.busy ? "true" : "false"}">
                         <ha-icon icon="${this.triggerIcon ?? currentValue.icon}" class="dropdown-icon"></ha-icon>
                     </paper-button>
