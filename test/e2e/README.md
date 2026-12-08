@@ -237,4 +237,8 @@ command it received, so a spec can tell "sent nothing" from "sent an empty room 
 
 `connect-github.cjs` writes the token into the ignored Home Assistant state file
 (`test/e2e/ha/config/.storage`), because the Marketplace device flow cannot run headless. Nothing
-under `.storage`, `.auth` or `artifacts` is committed.
+under `.storage`, `.auth` or `artifacts` is committed. Marketplace creates its config entry from a
+system flow only once Home Assistant has finished starting (`RUNNING`), which can be 10 s or more
+after `/api/` answers and `setup.cjs` is done. The script therefore waits for the entry on the live
+instance (`/api/config/config_entries/entry?domain=marketplace`) before it stops it; stopping
+earlier left a store without the entry, and the old file wait timed out after 60 s.
