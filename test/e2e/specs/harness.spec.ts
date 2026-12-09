@@ -25,3 +25,34 @@ test("the frontend runs without its service worker in every page of the context"
     await page.waitForTimeout(2_000);
     expect(errors).toEqual([]);
 });
+
+/**
+ * The harness, not the card: the session `login()` restores survives navigation the way a user's does.
+ *
+ * `login()` seeds the frontend's token store with the saved refresh token and an expired access
+ * token, so the frontend refreshes it. It used to seed that on every navigation of the page, over
+ * the tokens the frontend had just refreshed and stored: every dashboard a spec opened threw away a
+ * working session and had to refresh again before it could connect, and in a full WebKit run one
+ * dashboard landed on Home Assistant's login page instead (tile-icon). A user's
+ * browser keeps what the frontend stored, so the harness must too: after the first page, opening
+ * dashboards needs no token refresh, the stored tokens are the frontend's own, and no page is the
+ * login page.
+ */
+test("the session the frontend refreshed survives navigation across dashboards", async ({ loggedIn: page }) => {
+    const stored = () => page.evaluate(() => JSON.parse(window.localStorage.getItem("hassTokens") ?? "null"));
+    const first = await stored();
+    expect(first?.expires, "the frontend stored the session it refreshed at login").toBeGreaterThan(Date.now());
+
+    const refreshes: string[] = [];
+    page.on("request", request => {
+        const pathname = new URL(request.url()).pathname;
+        if (pathname === "/auth/token" || pathname.startsWith("/auth/authorize")) refreshes.push(pathname);
+    });
+    for (const pathname of ["/e2e-renames/renames", "/e2e-apartment/rooms", "/e2e-renames/renames"]) {
+        await openDashboard(page, pathname);
+        expect(new URL(page.url()).pathname, `${pathname} opened, not the login page`).toBe(pathname);
+        const tokens = await stored();
+        expect(tokens?.access_token, `${pathname} kept the access token the frontend stored`).toBe(first.access_token);
+    }
+    expect(refreshes, "dashboards opened with the stored session, without a token refresh").toEqual([]);
+});

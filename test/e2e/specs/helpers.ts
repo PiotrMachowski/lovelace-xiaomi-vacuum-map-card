@@ -95,13 +95,27 @@ export async function withoutServiceWorker(page: Page): Promise<void> {
  * Restores the session the setup script created by seeding the frontend's own token store, then
  * waits for the real frontend to boot. This keeps the login out of the timing-sensitive auth form
  * while still exercising the real session, router and component bootstrap.
+ *
+ * The seed is written only while the context has no stored session, so it lands on the first page
+ * load and never again. The frontend refreshes the seeded (expired) access token and stores the new
+ * tokens, and every later navigation boots from those, as a user's browser does. An init script that
+ * wrote the seed on every navigation threw that refreshed session away on each dashboard a spec
+ * opened and made each one refresh again before it could connect; in a full WebKit run one of them
+ * showed Home Assistant's login page instead (tile-icon). Anything the frontend
+ * stored itself, including no session after Home Assistant refused one, is left as it is.
  */
 export async function login(page: Page): Promise<void> {
     await assertSession();
     await withoutServiceWorker(page);
     const tokens = hassTokens();
     await page.addInitScript(value => {
-        window.localStorage.setItem("hassTokens", JSON.stringify(value));
+        try {
+            if (window.localStorage.getItem("hassTokens") === null) {
+                window.localStorage.setItem("hassTokens", JSON.stringify(value));
+            }
+        } catch {
+            // Blocked storage: the frontend then shows its login page, and the spec fails there.
+        }
     }, tokens);
     await page.goto("/");
     await page.waitForSelector("home-assistant", { timeout: 120_000 });
@@ -134,6 +148,12 @@ export async function waitForHaReady(page: Page): Promise<void> {
 
 export async function openDashboard(page: Page, pathname: string): Promise<void> {
     await page.goto(pathname);
+    // Home Assistant's login page (`ha-authorize`) never shows `home-assistant-main`: say the session
+    // was lost at once instead of waiting out the timeout.
+    await page.waitForSelector("home-assistant-main, ha-authorize", { timeout: 120_000 });
+    if (new URL(page.url()).pathname.startsWith("/auth/")) {
+        throw new Error(`${pathname} opened Home Assistant's login page (${page.url()}): the session was lost`);
+    }
     await page.waitForSelector("home-assistant-main", { timeout: 120_000 });
     await waitForHaReady(page);
 }
