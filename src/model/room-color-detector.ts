@@ -1625,106 +1625,168 @@ export class RoomColorDetector {
             const y = bounds.top + Math.floor(index / width);
             return x >= roomBounds.left && x <= roomBounds.right && y >= roomBounds.top && y <= roomBounds.bottom;
         };
-        /** Unlabelled pixels of no room's colour inside the room's bounds that it may take. */
-        const free = new Uint8Array(width * height);
         const own = new Uint8Array(width * height);
-        for (let index = 0; index < free.length; index++) {
-            const imageIndex = toImage(index);
-            const key = keyAt(imageIndex);
-            if (labels[imageIndex] === label) {
-                if (key === option.colorKey) own[index] = 1;
-                continue;
+        // The free pixels (unlabelled, of no room's colour, inside the room's bounds: what the room
+        // may take) in window order with their colour keys: the passes below walk these
+        // instead of the whole window (a room's window is mostly its own floor).
+        const freeIndexes: number[] = [];
+        const freeKeys: number[] = [];
+        let ownCount = 0;
+        const fillSums = [0, 0, 0];
+        for (let y = 0; y < height; y++) {
+            const imageY = bounds.top + y;
+            const rowInside = imageY >= roomBounds.top && imageY <= roomBounds.bottom;
+            for (let x = 0; x < width; x++) {
+                const index = y * width + x;
+                const imageIndex = imageY * imageWidth + bounds.left + x;
+                const pixelLabel = labels[imageIndex];
+                if (pixelLabel === label) {
+                    if (keyAt(imageIndex) === option.colorKey) {
+                        own[index] = 1;
+                        ownCount++;
+                        fillSums[0] += data[imageIndex * 4];
+                        fillSums[1] += data[imageIndex * 4 + 1];
+                        fillSums[2] += data[imageIndex * 4 + 2];
+                    }
+                    continue;
+                }
+                if (pixelLabel >= 0 || reserved[imageIndex] || !rowInside) continue;
+                const imageX = bounds.left + x;
+                if (imageX < roomBounds.left || imageX > roomBounds.right) continue;
+                const key = keyAt(imageIndex);
+                if (key === undefined || usedKeys.has(key)) continue;
+                freeIndexes.push(index);
+                freeKeys.push(key);
             }
-            if (labels[imageIndex] >= 0 || reserved[imageIndex] || key === undefined || usedKeys.has(key)) continue;
-            if (insideRoom(index)) free[index] = 1;
         }
+        if (freeIndexes.length === 0 || ownCount === 0) return;
+        const freeByKey = new Map<number, number[]>();
+        freeIndexes.forEach((index, at) => {
+            const indexes = freeByKey.get(freeKeys[at]);
+            if (indexes) indexes.push(index);
+            else freeByKey.set(freeKeys[at], [index]);
+        });
         const nearOwn = this._chebyshevDistance(own, width, height, 4);
         const seeds = new Map<number, number>();
-        for (let index = 0; index < free.length; index++) {
-            if (!free[index] || nearOwn[index] > 3) continue;
-            const key = keyAt(toImage(index))!;
+        freeIndexes.forEach((index, at) => {
+            if (nearOwn[index] > 3) return;
+            const key = freeKeys[at];
             seeds.set(key, (seeds.get(key) ?? 0) + 1);
-        }
-        if (seeds.size === 0) return;
+        });
+        const tintKeys = [...seeds]
+            .filter(([, count]) => count >= 3)
+            .sort((left, right) => right[1] - left[1])
+            .map(([tintKey]) => tintKey);
+        if (tintKeys.length === 0) return;
 
-        /** The mean colour and count of the image pixels `indexes` per colour key. */
-        const meanColors = (indexes: Iterable<number>): Map<number, { rgb: number[]; count: number }> => {
-            const sums = new Map<number, { rgb: number[]; count: number }>();
-            for (const imageIndex of indexes) {
-                const key = keyAt(imageIndex);
-                if (key === undefined) continue;
-                const entry = sums.get(key) ?? { rgb: [0, 0, 0], count: 0 };
-                for (let channel = 0; channel < 3; channel++) entry.rgb[channel] += data[imageIndex * 4 + channel];
-                entry.count++;
-                sums.set(key, entry);
-            }
+        type ColorSums = Map<number, { rgb: number[]; count: number }>;
+        // Neighbouring pixels mostly share a colour: the last entry saves a map lookup.
+        let lastSums: ColorSums | undefined;
+        let lastKey = -1;
+        let lastEntry: { rgb: number[]; count: number } | undefined;
+        /** Adds the image pixel to its colour's sums `times` times (`onlyKey`: only that colour). */
+        const addColor = (sums: ColorSums, imageIndex: number, onlyKey?: number, times = 1): void => {
+            const key = keyAt(imageIndex);
+            if (key === undefined || (onlyKey !== undefined && key !== onlyKey)) return;
+            let entry = sums === lastSums && key === lastKey ? lastEntry : sums.get(key);
+            if (!entry) sums.set(key, (entry = { rgb: [0, 0, 0], count: 0 }));
+            lastSums = sums;
+            lastKey = key;
+            lastEntry = entry;
+            const offset = imageIndex * 4;
+            entry.rgb[0] += data[offset] * times;
+            entry.rgb[1] += data[offset + 1] * times;
+            entry.rgb[2] += data[offset + 2] * times;
+            entry.count += times;
+        };
+        /** The mean colour and count per colour key of what `sums` collected. */
+        const means = (sums: ColorSums): ColorSums => {
+            lastSums = undefined;
             sums.forEach(entry => (entry.rgb = entry.rgb.map(sum => sum / entry.count)));
             return sums;
         };
-        const neighbours = (index: number): number[] => {
-            const x = index % width;
-            const y = (index - x) / width;
-            const result: number[] = [];
-            if (x > 0) result.push(index - 1);
-            if (x < width - 1) result.push(index + 1);
-            if (y > 0) result.push(index - width);
-            if (y < height - 1) result.push(index + width);
-            return result;
+        // The colours beside the room's fill (its walls) are needed only once a tint forms a solid
+        // patch, so they are measured then, once per room.
+        const fill = fillSums.map(sum => sum / ownCount);
+        let ownWalls: Array<[number, { rgb: number[]; count: number }]> | undefined;
+        const roomWalls = (): Array<[number, { rgb: number[]; count: number }]> => {
+            if (ownWalls) return ownWalls;
+            // The pixels beside the room's fill, each counted once per fill pixel it touches: the
+            // ones a step from the fill.
+            const besideOwn: ColorSums = new Map();
+            for (let index = 0; index < own.length; index++) {
+                if (nearOwn[index] !== 1) continue;
+                const x = index % width;
+                const touching =
+                    (x > 0 ? own[index - 1] : 0) +
+                    (x < width - 1 ? own[index + 1] : 0) +
+                    (index >= width ? own[index - width] : 0) +
+                    (index + width < own.length ? own[index + width] : 0);
+                if (touching) addColor(besideOwn, toImage(index), undefined, touching);
+            }
+            ownWalls = [...means(besideOwn)].filter(([, entry]) => entry.count >= 3);
+            return ownWalls;
         };
-        const ownPixels: number[] = [];
-        const besideOwn: number[] = [];
-        for (let index = 0; index < own.length; index++) {
-            if (!own[index]) continue;
-            ownPixels.push(toImage(index));
-            neighbours(index).forEach(next => {
-                if (!own[next]) besideOwn.push(toImage(next));
-            });
-        }
-        const fill = meanColors(ownPixels).get(option.colorKey);
-        if (!fill) return;
-        const walls = [...meanColors(besideOwn)].filter(([, entry]) => entry.count >= 3);
 
         const claimed = new Uint8Array(width * height);
+        let anyClaimed = false;
         const queue = new Int32Array(width * height);
-        [...seeds]
-            .filter(([, count]) => count >= 3)
-            .sort((left, right) => right[1] - left[1])
-            .forEach(([tintKey]) => {
-                const visited = new Uint8Array(width * height);
-                const mask = new Uint8Array(width * height);
-                for (let index = 0; index < free.length; index++)
-                    if (free[index] && !claimed[index] && this._nearKey(keyAt(toImage(index))!, tintKey))
-                        mask[index] = 1;
-                // The tint's patches beside the room. One solid patch proves the overlay; then every
-                // patch of the tint beside the room is its floor (a strip a path cuts off at the wall).
-                const patches: Int32Array[] = [];
-                let overlay = false;
-                for (let start = 0; start < mask.length; start++) {
-                    if (!mask[start] || visited[start] || nearOwn[start] > 3) continue;
-                    const size = this._floodFill8(mask, visited, width, height, start, queue);
-                    const patch = queue.slice(0, size);
-                    patches.push(patch);
-                    if (overlay || size < MIN_PATCH) continue;
-                    const patchMask = new Uint8Array(width * height);
-                    patch.forEach(index => (patchMask[index] = 1));
-                    if (!this._solidBlocks(patchMask, width, height).some(Boolean)) continue;
-                    const tint = meanColors(Array.from(patch, toImage)).get(tintKey);
-                    if (!tint) continue;
-                    const besidePatch: number[] = [];
-                    patch.forEach(index =>
-                        neighbours(index).forEach(next => {
-                            if (!patchMask[next]) besidePatch.push(toImage(next));
-                        }),
-                    );
-                    const tinted = [...meanColors(besidePatch)].filter(
-                        ([key, entry]) => entry.count >= 3 && key !== option.colorKey,
-                    );
-                    const beside = walls.filter(([key]) => !this._nearKey(key, tintKey));
-                    overlay = this._isOverlay(fill.rgb, tint.rgb, beside, tinted);
-                }
-                if (overlay) patches.forEach(patch => patch.forEach(index => (claimed[index] = 1)));
+        const mask = new Uint8Array(width * height);
+        const visited = new Uint8Array(width * height);
+        tintKeys.forEach(tintKey => {
+            const maskIndexes: number[] = [];
+            freeByKey.forEach((indexes, key) => {
+                if (!this._nearKey(key, tintKey)) return;
+                indexes.forEach(index => {
+                    if (claimed[index]) return;
+                    mask[index] = 1;
+                    maskIndexes.push(index);
+                });
             });
-        if (!claimed.some(Boolean)) return;
+            // The tint's patches beside the room. One solid patch proves the overlay; then every
+            // patch of the tint beside the room is its floor (a strip a path cuts off at the wall).
+            // The patches are what the fill visits; which patch is tested first does not change the
+            // result.
+            let overlay = false;
+            for (const start of maskIndexes) {
+                if (visited[start] || nearOwn[start] > 3) continue;
+                const size = this._floodFill8(mask, visited, width, height, start, queue);
+                if (overlay || size < MIN_PATCH) continue;
+                const patch = queue.subarray(0, size);
+                if (!this._hasSolidBlock(patch, mask, width, height)) continue;
+                const tintSums: ColorSums = new Map();
+                patch.forEach(index => addColor(tintSums, toImage(index), tintKey));
+                const tint = means(tintSums).get(tintKey);
+                if (!tint) continue;
+                // A neighbour in the mask is in the same 8-connected patch.
+                const besidePatch: ColorSums = new Map();
+                patch.forEach(index => {
+                    const x = index % width;
+                    if (x > 0 && !mask[index - 1]) addColor(besidePatch, toImage(index - 1));
+                    if (x < width - 1 && !mask[index + 1]) addColor(besidePatch, toImage(index + 1));
+                    if (index >= width && !mask[index - width]) addColor(besidePatch, toImage(index - width));
+                    if (index + width < mask.length && !mask[index + width])
+                        addColor(besidePatch, toImage(index + width));
+                });
+                const tinted = [...means(besidePatch)].filter(
+                    ([key, entry]) => entry.count >= 3 && key !== option.colorKey,
+                );
+                // `_isOverlay` needs a coloured pair across the patch's edge and a visible tint
+                // before it looks at the room's walls.
+                if (tinted.length === 0 || !this._isTinted(fill, tint.rgb)) continue;
+                const beside = roomWalls().filter(([key]) => !this._nearKey(key, tintKey));
+                overlay = this._isOverlay(fill, tint.rgb, beside, tinted);
+            }
+            maskIndexes.forEach(index => {
+                if (overlay && visited[index]) {
+                    claimed[index] = 1;
+                    anyClaimed = true;
+                }
+                mask[index] = 0;
+                visited[index] = 0;
+            });
+        });
+        if (!anyClaimed) return;
 
         // Bridge what is drawn over the floor inside the zone (its outline, a path) the way the
         // closing bridges it elsewhere: a free pixel near the claimed floor with this room's floor on
@@ -1761,6 +1823,28 @@ export class RoomColorDetector {
     }
 
     /**
+     * Whether a 5 x 5 block lies wholly in the 8-connected `patch` of `mask`: a block wholly in the
+     * mask is connected, so it is in the patch of any of its pixels (`_solidBlocks` over the patch
+     * without a mask of its own).
+     */
+    private static _hasSolidBlock(patch: Int32Array, mask: Uint8Array, width: number, height: number): boolean {
+        if (patch.length < 25) return false;
+        return patch.some(index => {
+            const x = index % width;
+            const y = (index - x) / width;
+            if (x + 4 >= width || y + 4 >= height) return false;
+            for (let dy = 0; dy < 5; dy++)
+                for (let dx = 0; dx < 5; dx++) if (!mask[index + dy * width + dx]) return false;
+            return true;
+        });
+    }
+
+    /** Whether `tint` differs visibly from the room's `fill` (the first test of `_isOverlay`). */
+    private static _isTinted(fill: number[], tint: number[]): boolean {
+        return Math.max(...tint.map((value, channel) => Math.abs(value - fill[channel]))) >= TINT_MIN_SHIFT;
+    }
+
+    /**
      * Whether `tint` is the room's `fill` under a translucent overlay: for some colour `wall` beside
      * the fill and `tintedWall` beside the tint, `tint - tintedWall = k (fill - wall)` with the
      * overlay's opacity `1 - k` strictly between 0 and 1, `tintedWall` visibly not `wall`, and the
@@ -1772,8 +1856,7 @@ export class RoomColorDetector {
         walls: Array<[number, { rgb: number[] }]>,
         tintedWalls: Array<[number, { rgb: number[] }]>,
     ): boolean {
-        const shift = Math.max(...tint.map((value, channel) => Math.abs(value - fill[channel])));
-        if (shift < TINT_MIN_SHIFT) return false;
+        if (!this._isTinted(fill, tint)) return false;
         return walls.some(([, { rgb: wall }]) => {
             const before = fill.map((value, channel) => value - wall[channel]);
             if (Math.max(...before.map(Math.abs)) < TINT_MIN_CONTRAST) return false;
