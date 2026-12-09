@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.21.0
 
 ### Added
 
@@ -18,6 +18,8 @@
 ### Fixed
 
 - A condition with `value: false` or `value: 0` now matches; before, it was ignored and never met.
+- Tiles without a configured icon show Home Assistant's default icon for their entity instead of an
+  empty space.
 - In the card editor's preview, hovering a tile or icon without an id no longer shows
   "tile_id: undefined" or "icon_id: undefined".
 
