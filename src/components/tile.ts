@@ -97,8 +97,9 @@ export class Tile extends RootlessLitElement {
                             html`
                             <div class="tile-icon">
                                 <ha-state-icon
+                                    .hass=${this.hass}
                                     .icon=${icon}
-                                    .state=${stateObj}
+                                    .stateObj=${stateObj}
                                     data-domain=${ifDefined(domain)}
                                     data-state=${stateObj?.state}>
                                 </ha-state-icon>

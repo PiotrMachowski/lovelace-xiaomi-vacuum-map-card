@@ -53,6 +53,7 @@ export default defineConfig({
                 "harness.spec.ts",
                 "card-feedback.spec.ts",
                 "control-styling.spec.ts",
+                "tile-icon.spec.ts",
             ],
         },
     ],

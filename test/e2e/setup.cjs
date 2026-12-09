@@ -246,7 +246,12 @@ function floorsCard() {
 function renamesCard() {
     return card({
         entity: "vacuum.fake_vacuum",
-        tiles: [{ tile_id: "renamed", entity: "vacuum.fake_vacuum" }],
+        tiles: [
+            { tile_id: "renamed", entity: "vacuum.fake_vacuum" },
+            // tile-icon.spec.ts: a configured icon must look exactly as it did before the card
+            // handed Home Assistant's state icon the entity.
+            { tile_id: "configured_icon", entity: "vacuum.fake_vacuum", icon: "mdi:robot-vacuum-variant" },
+        ],
         append_tiles: true,
     });
 }
