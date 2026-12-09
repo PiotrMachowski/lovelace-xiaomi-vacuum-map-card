@@ -10,7 +10,7 @@
     <text x="18" y="24" fill="#f0f6fc" font-size="13.5" font-weight="600">Installs per release</text>
     <text x="18" y="40" fill="#8b949e" font-size="11">Stable releases live ≥ 24h · updated daily</text>
     <rect x="507.2" y="13" width="164.8" height="22" rx="11" fill="#161b22" stroke="#30363d" />
-    <text x="589.6" y="27.5" text-anchor="middle" fill="#58a6ff" font-size="11" font-weight="600">2,113 total downloads</text>
+    <text x="589.6" y="27.5" text-anchor="middle" fill="#58a6ff" font-size="11" font-weight="600">2,438 total downloads</text>
     <line x1="46" y1="178.0" x2="662" y2="178.0" stroke="#21262d" stroke-width="1" />
     <text x="38" y="181.5" text-anchor="end" fill="#8b949e" font-size="10.5">0</text>
     <line x1="46" y1="147.0" x2="662" y2="147.0" stroke="#21262d" stroke-width="1" />
@@ -21,35 +21,39 @@
     <text x="38" y="88.5" text-anchor="end" fill="#8b949e" font-size="10.5">300</text>
     <line x1="46" y1="54.0" x2="662" y2="54.0" stroke="#21262d" stroke-width="1" />
     <text x="38" y="57.5" text-anchor="end" fill="#8b949e" font-size="10.5">400</text>
-    <path d="M66.0,169.0 C82.0,166.7 130.0,160.6 162.0,155.1 C194.0,149.5 226.0,142.0 258.0,135.5 C290.0,129.1 322.0,121.8 354.0,116.3 C386.0,110.8 418.0,107.8 450.0,102.4 C482.0,96.9 514.0,85.7 546.0,83.5 C578.0,81.2 626.0,87.8 642.0,88.7 L642.0,178.0 L66.0,178.0 Z" fill="url(#installs-grad-dark)" />
-    <path d="M66.0,169.0 C82.0,166.7 130.0,160.6 162.0,155.1 C194.0,149.5 226.0,142.0 258.0,135.5 C290.0,129.1 322.0,121.8 354.0,116.3 C386.0,110.8 418.0,107.8 450.0,102.4 C482.0,96.9 514.0,85.7 546.0,83.5 C578.0,81.2 626.0,87.8 642.0,88.7" fill="none" stroke="#41bdf5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+    <path d="M66.0,169.0 C79.7,166.7 120.9,160.6 148.3,155.1 C175.7,149.5 203.1,142.0 230.6,135.5 C258.0,129.1 285.4,121.8 312.9,116.3 C340.3,110.8 367.7,107.8 395.1,102.4 C422.6,96.9 450.0,85.7 477.4,83.5 C504.9,81.2 532.3,87.6 559.7,88.7 C587.1,89.8 628.3,89.8 642.0,90.0 L642.0,178.0 L66.0,178.0 Z" fill="url(#installs-grad-dark)" />
+    <path d="M66.0,169.0 C79.7,166.7 120.9,160.6 148.3,155.1 C175.7,149.5 203.1,142.0 230.6,135.5 C258.0,129.1 285.4,121.8 312.9,116.3 C340.3,110.8 367.7,107.8 395.1,102.4 C422.6,96.9 450.0,85.7 477.4,83.5 C504.9,81.2 532.3,87.6 559.7,88.7 C587.1,89.8 628.3,89.8 642.0,90.0" fill="none" stroke="#41bdf5" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
     <circle cx="66.0" cy="169.0" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
     <text x="66.0" y="160.0" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">29</text>
-    <circle cx="162.0" cy="155.1" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="162.0" y="146.1" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">74</text>
-    <circle cx="258.0" cy="135.5" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="258.0" y="126.5" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">137</text>
-    <circle cx="354.0" cy="116.3" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="354.0" y="107.3" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">199</text>
-    <circle cx="450.0" cy="102.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="450.0" y="93.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">244</text>
-    <circle cx="546.0" cy="83.5" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="546.0" y="74.5" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">305</text>
-    <circle cx="642.0" cy="88.7" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
-    <text x="642.0" y="79.7" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">288</text>
+    <circle cx="148.3" cy="155.1" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="148.3" y="146.1" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">74</text>
+    <circle cx="230.6" cy="135.5" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="230.6" y="126.5" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">137</text>
+    <circle cx="312.9" cy="116.3" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="312.9" y="107.3" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">199</text>
+    <circle cx="395.1" cy="102.4" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="395.1" y="93.4" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">244</text>
+    <circle cx="477.4" cy="83.5" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="477.4" y="74.5" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">305</text>
+    <circle cx="559.7" cy="88.7" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="559.7" y="79.7" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">288</text>
+    <circle cx="642.0" cy="90.0" r="4.2" fill="#41bdf5" stroke="#0d1117" stroke-width="1.8" />
+    <text x="642.0" y="81.0" text-anchor="middle" fill="#e6edf3" font-size="11" font-weight="600">284</text>
     <text x="66.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.10.0</text>
     <text x="66.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-16</text>
-    <text x="162.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.14.0</text>
-    <text x="162.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-25</text>
-    <text x="258.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.16.1</text>
-    <text x="258.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-27</text>
-    <text x="354.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.17.0</text>
-    <text x="354.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-29</text>
-    <text x="450.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.18.0</text>
-    <text x="450.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-01</text>
-    <text x="546.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.20.0</text>
-    <text x="546.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-04</text>
-    <text x="642.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.20.1</text>
-    <text x="642.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-06</text>
+    <text x="148.3" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.14.0</text>
+    <text x="148.3" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-25</text>
+    <text x="230.6" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.16.1</text>
+    <text x="230.6" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-27</text>
+    <text x="312.9" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.17.0</text>
+    <text x="312.9" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">11-29</text>
+    <text x="395.1" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.18.0</text>
+    <text x="395.1" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-01</text>
+    <text x="477.4" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.20.0</text>
+    <text x="477.4" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-04</text>
+    <text x="559.7" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.20.1</text>
+    <text x="559.7" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-06</text>
+    <text x="642.0" y="195.0" text-anchor="middle" fill="#8b949e" font-size="10.5">v1.20.2</text>
+    <text x="642.0" y="208.0" text-anchor="middle" fill="#8b949e" font-size="9.5" opacity="0.72">12-07</text>
   </g>
 </svg>
