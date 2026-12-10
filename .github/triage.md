@@ -33,8 +33,12 @@ maintainer.
   (`t3_thread_search` for `Chief of staff`).
 - **Locally proven changes ship autonomously:** a build thread follows `AGENTS.md`, proves the
   change with red-first tests and Chromium + WebKit visual / real-HA checks, opens a pull request,
-  and hands it to `Chief of staff` for review, merge and batched release — without waiting for
-  maintainer approval.
+  and hands it to `Chief of staff` for review and merge — without waiting for maintainer approval.
+  Never promise an immediate stable release: a merged fix goes out as a pre-release built from
+  `master`, and the issue's status comment gives that beta and the date of the next Friday stable
+  release ("Releases ship weekly" in `AGENTS.md`). Something absolutely urgent, breaking or critical
+  (the card does not render, lost configuration, a run cleaning the wrong room, a security problem)
+  is handed to `Chief of staff` as a hotfix.
 - **Hardware/integrations we do not own:** if the change genuinely cannot be verified without the
   reporter's vacuum or integration, the build thread ships a `vX.Y+1.0-beta.N` pre-release (the next
   minor) on the pull request head ("GitHub releases" in `AGENTS.md`) and asks the reporter's AI agent to
