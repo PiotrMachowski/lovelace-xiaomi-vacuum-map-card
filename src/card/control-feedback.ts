@@ -1,6 +1,7 @@
 import { css, html, nothing, TemplateResult } from "lit";
 
 import { cssRgb, deepenForWhite, parseCssColor, readableOn } from "../model/room-pill-palette";
+import type { ActivityState } from "./control-activity";
 
 /**
  * Feedback on a control, where the user tapped (AGENTS.md, "Feedback on the card"): the control says
@@ -27,8 +28,6 @@ export interface FeedbackMessage {
     title: string;
     /** Why it failed: one tap away on the control, and part of its accessible name from the start. */
     reason?: string;
-    /** What a screen reader hears, when it is more than the words ("Start: still waiting…"). */
-    spoken?: string;
     /**
      * Shown in the card's flow, as a line under its control's row, instead of floating over the
      * rows around it: for a message that may stay while Home Assistant keeps the call, which must
@@ -172,8 +171,7 @@ export class ControlFeedback {
 
     /** What a screen reader hears: the words and, for a failure, why. */
     static spoken(message: FeedbackMessage | undefined): string {
-        if (!message) return "";
-        return message.spoken ?? [message.title, message.reason].filter(Boolean).join(": ");
+        return message ? [message.title, message.reason].filter(Boolean).join(": ") : "";
     }
 
     /** How long a message stays: its own duration, or the control's for its tone. */
@@ -295,11 +293,15 @@ export function feedbackColours(
  * gives none.
  */
 export function successFill(themed: Element | null | undefined): string | undefined {
-    if (!themed) return undefined;
-    const fill = parseCssColor(
-        getComputedStyle(themed).getPropertyValue("--map-card-internal-run-success-color").trim(),
-    );
-    return fill ? cssRgb(deepenForWhite(fill)) : undefined;
+    return deepenedThemeColor(themed, "--map-card-internal-run-success-color");
+}
+
+/**
+ * The activity a control draws on itself (`control-activity.ts`): busy or its success. A dropdown's
+ * held value shows as its chosen entry instead, so it draws nothing here.
+ */
+export function drawnActivity(state: ActivityState | undefined): "busy" | "success" | undefined {
+    return state === "busy" || state === "success" ? state : undefined;
 }
 
 /**
@@ -318,11 +320,14 @@ export function busyGlyph(): string {
  * a light card at 4.5:1 and, at that depth, from a dark one at 3:1.
  */
 export function busyRing(themed: Element | null | undefined): string | undefined {
+    return deepenedThemeColor(themed, "--map-card-internal-primary-color");
+}
+
+/** The theme colour `property` of `themed`, deepened so a white glyph reads on it; undefined when unset. */
+function deepenedThemeColor(themed: Element | null | undefined, property: string): string | undefined {
     if (!themed) return undefined;
-    const primary = parseCssColor(
-        getComputedStyle(themed).getPropertyValue("--map-card-internal-primary-color").trim(),
-    );
-    return primary ? cssRgb(deepenForWhite(primary)) : undefined;
+    const color = parseCssColor(getComputedStyle(themed).getPropertyValue(property).trim());
+    return color ? cssRgb(deepenForWhite(color)) : undefined;
 }
 
 /** The theme properties of the surface a busy or neutral message keeps (its control's own). */

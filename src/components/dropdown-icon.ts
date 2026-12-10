@@ -5,7 +5,7 @@ import { customElement, property } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
 import { feedbackKey } from "../card/action-feedback";
 import type { ActivityState } from "../card/control-activity";
-import { busyGlyph } from "../card/control-feedback";
+import { busyGlyph, drawnActivity } from "../card/control-feedback";
 import { editorTitle } from "../utils";
 
 @customElement("better-xvmc-dropdown-icon")
@@ -36,7 +36,7 @@ export class DropdownIcon extends RootlessLitElement {
             return {
                 icon: i.icon,
                 name: i.label ?? "",
-                tooltip: this.isInEditor ? editorTitle(true, "icon_id", i.icon_id, i.tooltip) : i.tooltip,
+                tooltip: editorTitle(this.isInEditor, "icon_id", i.icon_id, i.tooltip),
                 id: i.icon_id,
             };
         });
@@ -66,7 +66,7 @@ export class DropdownIcon extends RootlessLitElement {
                     "dropdown-icon",
                     ...(this.failed ? ["feedback-failure"] : []),
                     ...(this.failed || this.anchored ? ["feedback-anchor"] : []),
-                    ...(activity === "busy" || activity === "success" ? [`activity-${activity}`] : []),
+                    ...(drawnActivity(activity) ? [`activity-${activity}`] : []),
                 ]}>
             </better-xvmc-dropdown-menu>
         `;

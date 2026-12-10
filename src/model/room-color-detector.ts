@@ -235,6 +235,18 @@ const MIN_BRIGHTNESS = 55;
 const PASTEL_MIN_SATURATION = 8;
 const PASTEL_MIN_CHANNEL = 200;
 
+/**
+ * A colour's channel sums and pixel count while `_claimTintedFloor` collects it, its mean channels
+ * once `means` has divided them.
+ */
+interface ColorMean {
+    rgb: number[];
+    count: number;
+}
+
+/** `ColorMean` per colour key. */
+type ColorSums = Map<number, ColorMean>;
+
 interface ColorComponent {
     /** Indexes into the room's window. */
     readonly pixels: Int32Array;
@@ -844,12 +856,7 @@ export class RoomColorDetector {
         imageData: ImageDataLike,
     ): RoomArea {
         const radius = GAP_CLOSING_RADIUS;
-        const bounds: PixelBounds = {
-            left: Math.max(0, roomBounds.left - BOUNDS_MARGIN),
-            top: Math.max(0, roomBounds.top - BOUNDS_MARGIN),
-            right: Math.min(imageData.width - 1, roomBounds.right + BOUNDS_MARGIN),
-            bottom: Math.min(imageData.height - 1, roomBounds.bottom + BOUNDS_MARGIN),
-        };
+        const bounds = this._roomWindow(roomBounds, imageData);
         const width = bounds.right - bounds.left + 1;
         const height = bounds.bottom - bounds.top + 1;
         // The bounds of a room that may share this colour, outside this room's own (or inside it, for
@@ -1413,6 +1420,16 @@ export class RoomColorDetector {
         return true;
     }
 
+    /** A room's bounds grown by `BOUNDS_MARGIN` on every side, clipped to the image. */
+    private static _roomWindow(roomBounds: PixelBounds, imageData: ImageDataLike): PixelBounds {
+        return {
+            left: Math.max(0, roomBounds.left - BOUNDS_MARGIN),
+            top: Math.max(0, roomBounds.top - BOUNDS_MARGIN),
+            right: Math.min(imageData.width - 1, roomBounds.right + BOUNDS_MARGIN),
+            bottom: Math.min(imageData.height - 1, roomBounds.bottom + BOUNDS_MARGIN),
+        };
+    }
+
     /** The window the wall test reads: the contested rooms' bounds plus the closing margin. */
     private static _floorsWindow(rooms: FloorRoom[], imageData: ImageDataLike): PixelBounds {
         const margin = BOUNDS_MARGIN + GAP_CLOSING_RADIUS * 2;
@@ -1603,12 +1620,7 @@ export class RoomColorDetector {
         const roomBounds = option.candidate.bounds;
         // The window reaches past the bounds to see the walls around the room; only pixels inside
         // the bounds are taken.
-        const bounds: PixelBounds = {
-            left: Math.max(0, roomBounds.left - BOUNDS_MARGIN),
-            top: Math.max(0, roomBounds.top - BOUNDS_MARGIN),
-            right: Math.min(imageWidth - 1, roomBounds.right + BOUNDS_MARGIN),
-            bottom: Math.min(imageData.height - 1, roomBounds.bottom + BOUNDS_MARGIN),
-        };
+        const bounds = this._roomWindow(roomBounds, imageData);
         const width = bounds.right - bounds.left + 1;
         const height = bounds.bottom - bounds.top + 1;
         const toImage = (index: number): number => {
@@ -1679,11 +1691,10 @@ export class RoomColorDetector {
             .map(([tintKey]) => tintKey);
         if (tintKeys.length === 0) return;
 
-        type ColorSums = Map<number, { rgb: number[]; count: number }>;
         // Neighbouring pixels mostly share a colour: the last entry saves a map lookup.
         let lastSums: ColorSums | undefined;
         let lastKey = -1;
-        let lastEntry: { rgb: number[]; count: number } | undefined;
+        let lastEntry: ColorMean | undefined;
         /** Adds the image pixel to its colour's sums `times` times (`onlyKey`: only that colour). */
         const addColor = (sums: ColorSums, imageIndex: number, onlyKey?: number, times = 1): void => {
             const key = keyAt(imageIndex);
@@ -1708,8 +1719,8 @@ export class RoomColorDetector {
         // The colours beside the room's fill (its walls) are needed only once a tint forms a solid
         // patch, so they are measured then, once per room.
         const fill = fillSums.map(sum => sum / ownCount);
-        let ownWalls: Array<[number, { rgb: number[]; count: number }]> | undefined;
-        const roomWalls = (): Array<[number, { rgb: number[]; count: number }]> => {
+        let ownWalls: Array<[number, ColorMean]> | undefined;
+        const roomWalls = (): Array<[number, ColorMean]> => {
             if (ownWalls) return ownWalls;
             // The pixels beside the room's fill, each counted once per fill pixel it touches: the
             // ones a step from the fill.

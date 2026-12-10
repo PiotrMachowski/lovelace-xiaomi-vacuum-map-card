@@ -7,7 +7,7 @@ import { ActionHandlerFunctionCreator, IconActionConfig } from "../types/types";
 import { customElement, property } from "lit/decorators.js";
 import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
-import { busyGlyph } from "../card/control-feedback";
+import { busyGlyph, drawnActivity } from "../card/control-feedback";
 import { editorTitle } from "../utils";
 
 @customElement("better-xvmc-single-icon")
@@ -37,11 +37,12 @@ export class SingleIcon extends RootlessLitElement {
     private activity?: ActivityState;
 
     public override render(): TemplateResult {
+        const drawn = drawnActivity(this.activity);
         const classes = [
             "single-icon clickable ripple",
             this.failed ? "feedback-failure" : "",
             this.failed || this.anchored ? "feedback-anchor" : "",
-            this.activity === "busy" || this.activity === "success" ? `activity-${this.activity}` : "",
+            drawn ? `activity-${drawn}` : "",
         ].join(" ");
         const glyph =
             this.activity === "busy" ? busyGlyph() : this.activity === "success" ? "mdi:check" : this.config.icon;

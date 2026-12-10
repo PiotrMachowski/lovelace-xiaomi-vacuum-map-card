@@ -58,7 +58,7 @@ export type FeedbackPlace =
 
 export const RUN_PLACE: FeedbackPlace = { kind: "run" };
 export const MAP_PLACE: FeedbackPlace = { kind: "map" };
-const PRESET_KEY = "preset";
+export const PRESET_KEY = "preset";
 export const PRESET_PLACE: FeedbackPlace = { kind: "control", key: PRESET_KEY };
 
 /** A failure of a service call: where it is shown and what it is called there. */

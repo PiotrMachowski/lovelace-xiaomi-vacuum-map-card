@@ -4,7 +4,7 @@ import { customElement, property } from "lit/decorators.js";
 import { CardPresetConfig } from "../types/types";
 import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
-import { busyGlyph } from "../card/control-feedback";
+import { busyGlyph, drawnActivity } from "../card/control-feedback";
 
 @customElement("better-xvmc-preset-selector")
 export class PresetSelector extends RootlessLitElement {
@@ -51,7 +51,7 @@ export class PresetSelector extends RootlessLitElement {
             return;
         }
         const rtl = getComputedStyle(this)?.getPropertyValue("direction") === "rtl";
-        const activity = this.activity === "busy" || this.activity === "success" ? this.activity : undefined;
+        const activity = drawnActivity(this.activity);
         return html`
             <div class="preset-selector-wrapper">
                 <div class="preset-selector-icon-wrapper" @click="${this.openPreviousPreset}">

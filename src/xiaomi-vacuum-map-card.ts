@@ -142,6 +142,7 @@ import {
     anchoredControlKey,
     FeedbackPlace,
     lightDismiss,
+    PRESET_KEY,
     PRESET_PLACE,
     activateFeedbackAt,
     renderActionFeedbackStatus,
@@ -848,7 +849,7 @@ export class XiaomiVacuumMapCard extends LitElement {
                     () => html`<h1 class="card-header">${this.config.title}</h1>`,
                 )}
                 <better-xvmc-preset-selector
-                    .activationFailed=${failedControlKey(this) === (PRESET_PLACE as { key: string }).key}
+                    .activationFailed=${failedControlKey(this) === PRESET_KEY}
                     .activity=${activityAt(this, PRESET_PLACE)}
                     .availablePresets=${availablePresets}
                     .availablePresetIndex=${availablePresetIndex}

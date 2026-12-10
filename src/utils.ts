@@ -203,7 +203,6 @@ export function conditional<T>(condition: boolean, content: () => T): T | null {
     return condition ? content() : null;
 }
 
-/** The message of an `Error` or of the `{ code, message }` object Home Assistant rejects with. */
 /**
  * A control's hover title: in the card editor's preview it names the control's id (`tile_id: battery`)
  * so a user can find it for card-mod; a control without an id keeps its tooltip, never "undefined".
@@ -218,6 +217,7 @@ export function setDataAttribute(element: Element, name: string, value: string |
     else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
 }
 
+/** The message of an `Error` or of the `{ code, message }` object Home Assistant rejects with. */
 export function errorMessage(e: unknown): string {
     if (e instanceof Error) return e.message;
     if (e && typeof e === "object" && typeof (e as { message?: unknown }).message === "string") {

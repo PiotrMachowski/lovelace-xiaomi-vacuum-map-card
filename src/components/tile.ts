@@ -15,7 +15,7 @@ import { blankBeforePercent } from "../localize/hass/blank_before_percent";
 import { formatNumber } from "../localize/hass/format_number";
 import { RootlessLitElement } from "./rootless-lit-element";
 import type { ActivityState } from "../card/control-activity";
-import { busyGlyph } from "../card/control-feedback";
+import { busyGlyph, drawnActivity } from "../card/control-feedback";
 import { applyColorVariables, resolveColorRules, TILE_COLOR_KEYS } from "../card/color-rules";
 
 @customElement("better-xvmc-tile")
@@ -54,7 +54,7 @@ export class Tile extends RootlessLitElement {
         if (!this.config || !this.hass || !this.onAction || !this.internalVariables) {
             return;
         }
-        const activity = this.activity === "busy" || this.activity === "success" ? this.activity : undefined;
+        const activity = drawnActivity(this.activity);
         this.className = `tile-wrapper clickable ripple ${this.config.tile_id ? `tile-${this.config.tile_id}-wrapper` : ""}${
             this.failed ? " feedback-failure" : ""
         }${this.failed || this.anchored ? " feedback-anchor" : ""}${activity ? ` activity-${activity}` : ""}`;
