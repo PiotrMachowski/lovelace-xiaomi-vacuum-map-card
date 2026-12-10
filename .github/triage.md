@@ -24,13 +24,15 @@ maintainer.
 - **API shapes go through a council first:** before proposing a new or changed option, value or
   event on GitHub or starting a build on it, convene the adversarial Gemini 4 Neon (medium) council described in
   "API changes go through a council" in `AGENTS.md`.
-- **Report in:** as soon as the triage run starts working, message `Chief of staff` (`t3_thread_send`)
-  with this thread's link, the issue and the plan in one line, and again with the outcome. A build
-  thread you start does the same ("Every thread reports to `Chief of staff`" in `AGENTS.md`).
+- **Report only when it matters:** message `Chief of staff` (`t3_thread_send`) only when the triage
+  run finishes, is blocked or needs a decision, with this thread's link, the issue and the result in a
+  few lines; no "started" reports or milestone updates. A build thread you start does the same
+  ("Threads report to `Chief of staff` only when it matters" in `AGENTS.md`).
 - **Build what is safe and sensible:** when a bug reproduces or a feature/follow-up request is real,
   non-breaking, does not drastically change UX and cannot degrade overall quality, start a
-  `Build #<number>` thread and notify the repository's standing `Chief of staff` thread
-  (`t3_thread_search` for `Chief of staff`).
+  `Build #<number>` top-level thread (`thread_launch`, a worktree from `origin/master`); it reports to
+  the repository's standing `Chief of staff` thread (`t3_thread_search` for `Chief of staff`) when
+  it finishes, is blocked or needs a decision.
 - **Locally proven changes ship autonomously:** a build thread follows `AGENTS.md`, proves the
   change with red-first tests and Chromium + WebKit visual / real-HA checks, opens a pull request,
   and hands it to `Chief of staff` for review and merge — without waiting for maintainer approval.
