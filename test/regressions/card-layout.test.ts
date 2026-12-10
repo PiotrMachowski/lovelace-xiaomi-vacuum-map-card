@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { validateConfig } from "../../src/config-validators";
 import { cardStyles, HORIZONTAL_STACK_BREAKPOINT_PX } from "../../src/card/styles";
 import { XiaomiVacuumMapCard } from "../../src/xiaomi-vacuum-map-card";
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle } from "../harness";
+import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle, useHarnessClock } from "../harness";
 import type { CardHandle } from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * The card's layout contract (batch B10).

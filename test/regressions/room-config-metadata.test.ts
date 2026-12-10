@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getRoomsConfig } from "../../src/card/rooms";
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
@@ -10,7 +10,13 @@ import {
     mountCard,
     syntheticCalibrationPoints,
     withState,
+    useHarnessClock,
 } from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * Room metadata as integrations really publish it: string ids, rooms without a name or with an

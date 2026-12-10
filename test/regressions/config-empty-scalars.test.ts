@@ -3,7 +3,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeConfig } from "../../src/config-normalization";
 import { validateConfig } from "../../src/config-validators";
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard } from "../harness";
+import {
+    fixtureConfig,
+    fixtureHass,
+    loadSyntheticFixture,
+    mountCard,
+    realMacrotask,
+    useHarnessClock,
+} from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * An empty YAML key (`id:`, `map:`, `icons:`) parses as `null`, and an editor field cleared to
@@ -371,7 +383,7 @@ describe("the card renders instead of throwing", () => {
         await card.updateHass(hass);
         await card.element.updateComplete;
         // Let a rejected update reach the unhandledRejection handler before asserting.
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await realMacrotask();
         expect(card.shadowRoot.querySelector("ha-card")).not.toBeNull();
         expect(card.shadowRoot.querySelector("hui-error-card, hui-warning")).toBeNull();
         expect(uncaught).toEqual([]);

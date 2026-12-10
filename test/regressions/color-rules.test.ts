@@ -1,10 +1,24 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { validateConfig } from "../../src/config-validators";
 import { normalizeConfig } from "../../src/config-normalization";
 import { getWatchedEntities } from "../../src/utils";
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, withState, type MockHass } from "../harness";
+import {
+    fixtureConfig,
+    fixtureHass,
+    loadSyntheticFixture,
+    mountCard,
+    withState,
+    type MockHass,
+    settle,
+    useHarnessClock,
+} from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * Issue #156: a battery tile green while the vacuum charges, red below 20 %, without card-mod.
@@ -158,7 +172,7 @@ describe("color_rules on a tile (#156)", () => {
             fixtureHass(loadSyntheticFixture()),
         );
         // The generated tiles arrive once the entity registry has answered.
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await settle(undefined, 50);
         await card.updateHass(card.hass);
         expect(variables(tile(card, "battery_level"))).toEqual({ "--map-card-tile-value-color": "var(--green-color)" });
         // The generated tile still shows its value.

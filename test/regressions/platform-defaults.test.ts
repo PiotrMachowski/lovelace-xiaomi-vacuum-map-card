@@ -18,7 +18,13 @@ import {
     syntheticCalibrationPoints,
     type MockEntityRegistryEntry,
     type MockHass,
+    useHarnessClock,
 } from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * Every platform template, driven the way a user meets it: a config with only `entity`,

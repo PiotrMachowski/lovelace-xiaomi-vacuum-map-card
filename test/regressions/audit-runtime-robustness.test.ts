@@ -1,10 +1,23 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ACTION_HANDLER_CUSTOM_ELEMENT_NAME } from "../../src/const";
 import { actionHandlerBind } from "../../src/action-handler-directive";
 import { copyMessage } from "../../src/utils";
 import type { XiaomiVacuumMapCardConfig } from "../../src/types/types";
-import { fixtureConfig, fixtureHass, loadSyntheticFixture, mountCard, settle } from "../harness";
+import {
+    fixtureConfig,
+    fixtureHass,
+    loadSyntheticFixture,
+    mountCard,
+    settle,
+    realMacrotask,
+    useHarnessClock,
+} from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * Findings of the quality and security audit that reached users' browsers: code that trusted
@@ -89,7 +102,7 @@ describe("copyMessage", () => {
         process.on("unhandledRejection", unhandled);
         try {
             copyMessage("text");
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await realMacrotask();
             expect(written).toEqual(["text"]);
             expect(unhandled).not.toHaveBeenCalled();
         } finally {

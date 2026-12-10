@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { HassEntity } from "home-assistant-js-websocket";
 
 import type { HomeAssistantFixed } from "../../src/types/fixes";
@@ -14,7 +14,13 @@ import {
     type CardHandle,
     type MockEntityRegistryEntry,
     type MockHass,
+    useHarnessClock,
 } from "../harness";
+
+// Mount on the harness clock: the mount helpers then advance fake timers instead of sleeping.
+beforeEach(() => {
+    useHarnessClock();
+});
 
 /**
  * Registry-only updates: a rename in the entity, device, area or floor registry, or an icon

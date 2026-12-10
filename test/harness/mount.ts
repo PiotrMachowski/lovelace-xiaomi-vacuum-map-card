@@ -11,6 +11,17 @@ export interface Settleable {
     updateComplete?: Promise<unknown>;
 }
 
+// Captured before any test fakes the timers.
+const realSetTimeout = globalThis.setTimeout;
+
+/**
+ * Waits for one real macrotask, also under `useHarnessClock()`: Node reports an unhandled rejection
+ * only after the microtask queue drains, so a test that checks for one must let a real task pass.
+ */
+export function realMacrotask(): Promise<void> {
+    return new Promise(resolve => realSetTimeout(resolve, 0));
+}
+
 /**
  * Lets queued Lit updates and the card's own delayed work run. Works with real and fake timers,
  * so a test can enable `useHarnessClock()` and still mount without hanging.
