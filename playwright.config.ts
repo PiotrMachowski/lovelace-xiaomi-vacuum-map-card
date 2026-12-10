@@ -13,7 +13,7 @@ import { defineConfig } from "@playwright/test";
  * Silicon because the committed baselines come from CI's amd64 runner:
  *
  *   docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work -e HOME=/tmp \
- *       --user "$(id -u):$(id -g)" mcr.microsoft.com/playwright:v1.65.0-jammy \
+ *       --user "$(id -u):$(id -g)" mcr.microsoft.com/playwright:v1.65.2-jammy \
  *       bash -lc 'npm ci && npm run build && npx playwright test --update-snapshots'
  *
  * Bumping @playwright/test means bumping the image tag and PLAYWRIGHT_VERSION in the workflow, then

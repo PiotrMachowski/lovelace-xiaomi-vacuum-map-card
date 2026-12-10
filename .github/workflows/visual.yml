@@ -46,12 +46,12 @@ jobs:
       # step: if the two versions drift, the guard below fails, and if it were removed the run would
       # fail with "Executable doesn't exist" instead of silently downloading a different Chromium
       # into this image and comparing against baselines from another browser build.
-      image: mcr.microsoft.com/playwright:v1.65.0-jammy
+      image: mcr.microsoft.com/playwright:v1.65.2-jammy
       options: --user 1001
     env:
       HOME: /tmp
       # Must match both `@playwright/test` in package.json and the image tag above.
-      PLAYWRIGHT_VERSION: '1.65.0'
+      PLAYWRIGHT_VERSION: '1.65.2'
     steps:
       - uses: actions/checkout@v7
 

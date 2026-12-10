@@ -218,7 +218,7 @@ already holds the port, or `reuseExistingServer` tests that checkout's bundle in
 
 ## Baselines
 
-The PNGs in `__screenshots__/` were generated in `mcr.microsoft.com/playwright:v1.65.0-jammy`, the
+The PNGs in `__screenshots__/` were generated in `mcr.microsoft.com/playwright:v1.65.2-jammy`, the
 image CI runs in. Everything — dependency install, bundle build and test run — must happen **inside
 that image**. Running the tests on the host uses the host's Chromium, and running only the test step
 in the container against a host `npm ci`/`npm run build` still renders with a different browser and
@@ -232,7 +232,7 @@ docker run --rm --platform linux/amd64 \
     -w /work \
     -e HOME=/tmp \
     --user "$(id -u):$(id -g)" \
-    mcr.microsoft.com/playwright:v1.65.0-jammy \
+    mcr.microsoft.com/playwright:v1.65.2-jammy \
     bash -lc 'npm ci && npm run build && npx playwright test --update-snapshots'
 ```
 
