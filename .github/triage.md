@@ -36,8 +36,8 @@ maintainer.
   and hands it to `Chief of staff` for review, merge and batched release — without waiting for
   maintainer approval.
 - **Hardware/integrations we do not own:** if the change genuinely cannot be verified without the
-  reporter's vacuum or integration, the build thread ships a `vX.Y.Z-beta.N` pre-release on the
-  pull request head ("GitHub releases" in `AGENTS.md`) and asks the reporter's AI agent to
+  reporter's vacuum or integration, the build thread ships a `vX.Y+1.0-beta.N` pre-release (the next
+  minor) on the pull request head ("GitHub releases" in `AGENTS.md`) and asks the reporter's AI agent to
   install, test and report back in the issue's one agent status comment. A newer beta or build
   edits that comment instead of adding another.
 - **Follow-ups and beta replies:** when a user replies to confirm a pre-release, report a problem
