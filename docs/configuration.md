@@ -302,6 +302,50 @@ its content scrolls inside the cell; the map keeps its aspect ratio instead of b
 
 <sup>2</sup> Not mandatory when used with a platform that support a default calibration
 
+### Multiple floors
+
+A vacuum with several saved maps reuses segment ids on every floor, so rooms written into the
+configuration for one floor are wrong on another. Two setups work:
+
+- **One preset on a camera that follows the loaded floor, with rooms from the camera.** Leave
+  `predefined_selections` out of the room mode (or leave `map_modes` out entirely): the card reads
+  the rooms from the camera's `rooms` attribute, so they change with the floor. Rooms generated
+  with **Generate rooms config** are fixed at the floor that was loaded when you pressed it; on
+  another floor the card marks the ones that are gone as [stale](#map-source-options) instead of
+  cleaning a wrong room, but a room whose id exists on both floors is not caught.
+- **One preset per floor**, each with its own map and rooms in `additional_presets`, and a
+  `conditions` entry on the integration's selected-map entity. Only the preset of the loaded floor
+  matches, so the card switches to it on its own when the floor changes, from the card, a select
+  entity or the vendor app. When no preset matches, the first one is shown.
+
+```yaml
+type: custom:better-xiaomi-vacuum-map-card
+entity: vacuum.dreame
+preset_name: Ground floor
+map_source:
+  camera: camera.dreame_map_1
+calibration_source:
+  camera: true
+conditions:
+  - entity: select.dreame_selected_map
+    value: Ground floor
+additional_presets:
+  - preset_name: First floor
+    entity: vacuum.dreame
+    map_source:
+      camera: camera.dreame_map_2
+    calibration_source:
+      camera: true
+    conditions:
+      - entity: select.dreame_selected_map
+        value: First floor
+```
+
+The entity names are examples: use your integration's per-floor map cameras (or images) and its
+selected-map entity, and its exact option names as `value`. To switch floors from the card, add a
+[menu icon](#menu-icon-additional-options) on that select entity. A started run belongs to the
+floor it was started on ([cleaning order](#cleaning-order)).
+
 ### Generated defaults
 
 - **Card picker.** A card added from the card picker or as an entity suggestion picks the
