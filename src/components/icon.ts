@@ -22,6 +22,9 @@ export class Icon extends RootlessLitElement {
     @property({attribute: false})
     private onAction!: ActionHandlerFunctionCreator;
 
+    @property({type: Boolean})
+    private disabled = false;
+
     public render(): TemplateResult {
         if (Array.isArray(this.config)) {
             return html`
@@ -35,6 +38,7 @@ export class Icon extends RootlessLitElement {
         return html`
             <xvmc-single-icon
                 .config=${this.config}
+                .disabled=${this.disabled}
                 .isInEditor=${this.isInEditor}
                 .onAction=${this.onAction}>
             </xvmc-single-icon>

@@ -291,7 +291,9 @@ export class XiaomiVacuumMapCard extends LitElement {
 
         const mapSrc = this._getMapSrc(preset);
         const validCalibration = !!this.coordinatesConverter && this.coordinatesConverter.calibrated;
-        const mapControls = validCalibration ? this._createMapControls() : [];
+        const isVacuumUnavailable = ["unavailable", "unknown"].includes(this.hass.states[preset.entity]?.state);
+        const canControlMap = validCalibration && !isVacuumUnavailable;
+        const mapControls = canControlMap ? this._createMapControls() : [];
 
         const mapZoomerContent = html`
             <div
@@ -317,7 +319,7 @@ export class XiaomiVacuumMapCard extends LitElement {
                         @mousedown="${(e: MouseEvent): void => this._mouseDown(e)}"
                         @mousemove="${(e: MouseEvent): void => this._mouseMove(e)}"
                         @mouseup="${async (e: PointerEvent): Promise<void> => {await this._mouseUp(e)}}">
-                        ${validCalibration ? this._drawSelection() : null}
+                        ${canControlMap ? this._drawSelection() : null}
                     </svg>
                 </div>
             </div>
@@ -377,11 +379,13 @@ export class XiaomiVacuumMapCard extends LitElement {
                 </div>
                 ${conditional(!validCalibration, () => this._showInvalidCalibrationWarning())}
                 ${conditional(
-                    modes.length > 1 || mapControls.length > 0 || (icons?.length??0) !== 0 || (tiles?.length ?? 0) !== 0,
+                    (canControlMap && (modes.length > 1 || mapControls.length > 0)) ||
+                        (icons?.length ?? 0) !== 0 ||
+                        (tiles?.length ?? 0) !== 0,
                     () => html`
                     <div class="controls-wrapper">
                         ${conditional(
-                            validCalibration && (modes.length > 1 || mapControls.length > 0),
+                            canControlMap && (modes.length > 1 || mapControls.length > 0),
                             () => html`
                                 <div class="map-controls-wrapper">
                                     <div class="map-controls">
@@ -404,6 +408,8 @@ export class XiaomiVacuumMapCard extends LitElement {
                         )}
                         <xvmc-icons-wrapper
                             .icons=${icons}
+                            .hass=${this.hass}
+                            .vacuumEntityId=${preset.entity}
                             .isInEditor=${this.isInEditor}
                             .onAction=${(c: ActionableObjectConfig, action?: string) => createActionWithConfigHandler(this, c, action)}>
                         </xvmc-icons-wrapper>

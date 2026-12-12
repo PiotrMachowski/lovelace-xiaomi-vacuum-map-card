@@ -25,6 +25,12 @@ export class IconsWrapper extends RootlessLitElement {
     @property({attribute: false})
     private onAction!: ActionHandlerFunctionCreator;
 
+    @property({attribute: false})
+    private hass!: HomeAssistantFixed;
+
+    @property({attribute: false})
+    private vacuumEntityId!: string;
+
     public render(): TemplateResult | void {
         if ((this.icons?.length ?? 0) === 0){
             return;
@@ -35,6 +41,7 @@ export class IconsWrapper extends RootlessLitElement {
                     ${this.icons?.map((icon ) => html`
                                             <xvmc-icon
                                                 .config=${icon}
+                                                .disabled=${!Array.isArray(icon) && IconsWrapper.isIconTargetUnavailable(icon, this.hass, this.vacuumEntityId)}
                                                 .isInEditor=${this.isInEditor}
                                                 .onAction=${this.onAction}
                                             ></xvmc-icon>
@@ -100,6 +107,24 @@ export class IconsWrapper extends RootlessLitElement {
             }
         }
         return output;
+    }
+
+    private static isIconTargetUnavailable(
+        icon: IconActionConfig,
+        hass: HomeAssistantFixed,
+        vacuumEntityId: string,
+    ): boolean {
+        const tapAction = icon.tap_action;
+        if (!tapAction || tapAction.action !== "call-service") {
+            return false;
+        }
+        const rawTarget = tapAction.service_data?.entity_id ?? tapAction.target?.entity_id;
+        if (typeof rawTarget !== "string") {
+            return false;
+        }
+        const entityId = rawTarget === "[[entity_id]]" ? vacuumEntityId : rawTarget;
+        const state = hass.states[entityId]?.state;
+        return state === "unavailable" || state === "unknown";
     }
 
     private static expandMenus(
