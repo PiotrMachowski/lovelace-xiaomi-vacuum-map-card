@@ -291,6 +291,9 @@ export class XiaomiVacuumMapCard extends LitElement {
 
         const mapSrc = this._getMapSrc(preset);
         const validCalibration = !!this.coordinatesConverter && this.coordinatesConverter.calibrated;
+        const unavailableCalibrationEntity = !validCalibration
+            ? this._getUnavailableCalibrationEntity(preset)
+            : undefined;
         const mapControls = validCalibration ? this._createMapControls() : [];
 
         const mapZoomerContent = html`
@@ -375,7 +378,13 @@ export class XiaomiVacuumMapCard extends LitElement {
                         </div>
                     </div>
                 </div>
-                ${conditional(!validCalibration, () => this._showInvalidCalibrationWarning())}
+                ${conditional(
+                    !validCalibration,
+                    () =>
+                        unavailableCalibrationEntity
+                            ? this._showUnavailableEntityWarning(unavailableCalibrationEntity)
+                            : this._showInvalidCalibrationWarning(),
+                )}
                 ${conditional(
                     modes.length > 1 || mapControls.length > 0 || (icons?.length??0) !== 0 || (tiles?.length ?? 0) !== 0,
                     () => html`
@@ -450,7 +459,11 @@ export class XiaomiVacuumMapCard extends LitElement {
             return undefined;
         }
         if (config.calibration_source?.entity && !config.calibration_source?.attribute) {
-            return JSON.parse(this.hass.states[config.calibration_source.entity]?.state);
+            const state = this.hass.states[config.calibration_source.entity]?.state;
+            if (!state || state === "unavailable" || state === "unknown") {
+                return undefined;
+            }
+            return JSON.parse(state);
         }
         if (config.calibration_source?.entity && config.calibration_source?.attribute) {
             return this.hass.states[config.calibration_source.entity]?.attributes[config.calibration_source.attribute];
@@ -610,14 +623,29 @@ export class XiaomiVacuumMapCard extends LitElement {
         this.coordinatesConverter = new CoordinatesConverter(calibrationPoints);
     }
 
+    private _getUnavailableCalibrationEntity(config: CardPresetConfig): string | undefined {
+        const entityId = config.calibration_source?.entity
+            ? config.calibration_source.entity
+            : config.calibration_source?.camera
+              ? config.map_source?.camera
+              : undefined;
+        if (!entityId) {
+            return undefined;
+        }
+        const state = this.hass.states[entityId]?.state;
+        return state === "unavailable" || state === "unknown" ? entityId : undefined;
+    }
+
     private _getMapSrc(config: CardPresetConfig): string {
         if (config.map_source.camera) {
+            const entityPicture = this.hass.states[config.map_source.camera]?.attributes?.entity_picture;
             if (
+                entityPicture &&
                 this.connected &&
                 this.lastHassUpdate &&
                 this.lastHassUpdate.getTime() + DISCONNECTION_TIME >= new Date().getTime()
             ) {
-                const url = this.hass.hassUrl(this.hass.states[config.map_source.camera].attributes.entity_picture);
+                const url = this.hass.hassUrl(entityPicture);
                 return `${url}&v=${+new Date()}`;
             }
             return DISCONNECTED_IMAGE;
@@ -1352,6 +1380,16 @@ export class XiaomiVacuumMapCard extends LitElement {
 
     private _showInvalidCalibrationWarning(): TemplateResult {
         return html` <hui-warning>${this._localize("validation.invalid_calibration")}</hui-warning> `;
+    }
+
+    private _showUnavailableEntityWarning(entityId: string): TemplateResult {
+        const stateObj = this.hass.states[entityId];
+        const name = stateObj?.attributes?.friendly_name ?? entityId;
+        const state =
+            stateObj?.state === "unknown"
+                ? this.hass.localize("state.default.unknown")
+                : this.hass.localize("state.default.unavailable");
+        return html` <hui-warning>${name}: ${state}</hui-warning> `;
     }
 
     private _localize(ts: TranslatableString): string {
