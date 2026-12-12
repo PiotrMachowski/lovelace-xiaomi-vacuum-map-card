@@ -97,6 +97,12 @@ export class Tile extends RootlessLitElement {
         const unit = this.getUnit();
         const processNumber = this.config.multiplier !== undefined || this.config.precision !== undefined;
         if (this.config.entity && stateObject) {
+            const isUnavailable = stateObject.state === "unavailable" || stateObject.state === "unknown";
+            const isAttributeMissing =
+                this.config.attribute !== undefined && stateObject.attributes[this.config.attribute] === undefined;
+            if ((!this.config.attribute && isUnavailable) || isAttributeMissing) {
+                return localizeEntity(this.hass, this.config as EntityConfig, stateObject);
+            }
             if (processNumber) {
                 value = this.config.attribute
                     ? stateObject.attributes[this.config.attribute]

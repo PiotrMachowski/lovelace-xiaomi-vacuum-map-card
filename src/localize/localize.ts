@@ -123,7 +123,9 @@ export function localizeEntity(hass: HomeAssistantFixed, config: EntityConfig, e
                 entity,
                 config.attribute,
             )
-            : hass.localize("state.default.unknown")
+            : entity.state === "unavailable"
+                ? hass.localize("state.default.unavailable")
+                : hass.localize("state.default.unknown")
         : computeStateDisplay(
             hass.localize,
             entity,
