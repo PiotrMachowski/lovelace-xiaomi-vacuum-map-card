@@ -120,18 +120,18 @@ export function isConditionMet(
     internalVariables: VariablesStorage,
     hass: HomeAssistantFixed,
 ): boolean {
-    let currentValue: ReplacedKey = "";
+    let currentValue: ReplacedKey | undefined = undefined;
     if (condition.internal_variable && condition.internal_variable in internalVariables) {
         currentValue = internalVariables[condition.internal_variable];
     } else if (condition.entity) {
         currentValue = condition.attribute
-            ? hass.states[condition.entity].attributes[condition.attribute]
-            : hass.states[condition.entity].state;
+            ? hass.states[condition.entity]?.attributes[condition.attribute]
+            : hass.states[condition.entity]?.state;
     }
-    if (condition.value) {
+    if (condition.value !== undefined && condition.value !== null) {
         return currentValue == condition.value;
     }
-    if (condition.value_not) {
+    if (condition.value_not !== undefined && condition.value_not !== null) {
         return currentValue != condition.value_not;
     }
     return false;
