@@ -778,6 +778,7 @@ export class XiaomiVacuumMapCard extends LitElement {
         }
         if (this.selectedMode != newModeIndex && manual) forwardHaptic("selection");
         this.selectedMode = newModeIndex;
+        this.repeats = Math.min(this.repeats, newMode?.maxRepeats ?? 1);
         this._selectionChanged();
     }
 
