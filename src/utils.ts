@@ -171,6 +171,19 @@ export function checkIfEntitiesChanged(
     return changedEntities.length > 0;
 }
 
+export function checkIfSourcesChanged(
+    sources: string[],
+    oldHass: HomeAssistantFixed,
+    newHass: HomeAssistantFixed,
+): boolean {
+    const getValue = (hass: HomeAssistantFixed, source: string): string | undefined => {
+        const [entity, attribute] = source.split(".attributes.");
+        const state = hass.states[entity];
+        return JSON.stringify(attribute ? state?.attributes[attribute] : state?.state);
+    };
+    return sources.some(source => getValue(oldHass, source) !== getValue(newHass, source));
+}
+
 export function conditional<T>(condition: boolean, content: () => T): T | null {
     return condition ? content() : null;
 }
