@@ -76,6 +76,7 @@ import { ToastRenderer } from "./renderers/toast-renderer";
 import { CoordinatesConverter } from "./model/map_objects/coordinates-converter";
 import { MapObject } from "./model/map_objects/map-object";
 import { MousePosition } from "./model/map_objects/mouse-position";
+import { ServiceCall } from "./model/map_mode/service-call";
 import { ServiceCallSchema } from "./model/map_mode/service-call-schema";
 import { HomeAssistantFixed } from "./types/fixes";
 import "./polyfills/objectEntries";
@@ -907,13 +908,19 @@ export class XiaomiVacuumMapCard extends LitElement {
             this._showToast("popups.no_selection", "mdi:close", false);
             forwardHaptic("failure");
         } else {
-            const serviceCall = await currentMode.getServiceCall(
-                this.hass,
-                currentPreset.entity,
-                selection,
-                this.repeats,
-                { ...this.internalVariables, ...variables },
-            );
+            let serviceCall: ServiceCall;
+            try {
+                serviceCall = await currentMode.getServiceCall(
+                    this.hass,
+                    currentPreset.entity,
+                    selection,
+                    this.repeats,
+                    { ...this.internalVariables, ...variables },
+                );
+            } catch (e) {
+                this._showServiceCallError(e);
+                return;
+            }
             const event = new Event(EVENT_SERVICE_CALL);
             (event as any).serviceCall = JSON.stringify(serviceCall, null, 2);
             window.dispatchEvent(event);
@@ -1045,10 +1052,16 @@ export class XiaomiVacuumMapCard extends LitElement {
             forwardHaptic("failure");
         } else {
             const repeats = this.repeats;
-            const serviceCall = await currentMode.getServiceCall(this.hass, currentPreset.entity, selection, repeats, {
-                ...this.internalVariables,
-                ...variables,
-            });
+            let serviceCall: ServiceCall;
+            try {
+                serviceCall = await currentMode.getServiceCall(this.hass, currentPreset.entity, selection, repeats, {
+                    ...this.internalVariables,
+                    ...variables,
+                });
+            } catch (e) {
+                this._showServiceCallError(e);
+                return;
+            }
             if (debug || (this.config.debug ?? false)) {
                 const message = JSON.stringify(serviceCall, null, 2);
                 this._showToast("popups.success", "mdi:check", true);
@@ -1074,6 +1087,11 @@ export class XiaomiVacuumMapCard extends LitElement {
             this._setCurrentMode(this.selectedMode);
         }
         this._selectionChanged();
+    }
+
+    private _showServiceCallError(e: unknown): void {
+        this._showToast("popups.failed", "mdi:close", false, (e as Error)?.message);
+        forwardHaptic("failure");
     }
 
     private _updateElements(somethingChanged = false): void {

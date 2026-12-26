@@ -81,8 +81,9 @@ export class MapMode {
                     // noinspection ExceptionCaughtLocallyJS
                     throw e;
                 }
-            } catch {
+            } catch (e) {
                 console.error("Failed to evaluate template", serviceCall.serviceData);
+                throw e;
             }
         }
         return serviceCall;
