@@ -343,7 +343,8 @@ export class XiaomiVacuumMapCardEditor extends LitElement implements Omit<Lovela
         const value = ev.detail?.value ?? ev.target.value;
         if (this._camera === value) return;
         const tmpConfig = { ...this._config };
-        tmpConfig["map_source"] = { camera: value };
+        const crop = tmpConfig.map_source?.crop;
+        tmpConfig["map_source"] = { camera: value, ...(crop ? { crop } : {}) };
         if (!PlatformGenerator.getCalibration(this._config.vacuum_platform)
             && !tmpConfig["calibration_source"]
             && "calibration_points" in this.hass.states[value].attributes
@@ -359,7 +360,7 @@ export class XiaomiVacuumMapCardEditor extends LitElement implements Omit<Lovela
             return;
         }
         const value = ev.detail?.value ?? ev.target.value;
-        if (this._camera === value) return;
+        if (this._entity === value) return;
         const tmpConfig = { ...this._config };
         tmpConfig["entity"] = value;
         this._config = tmpConfig;
