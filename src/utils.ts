@@ -245,12 +245,14 @@ async function _getAllEntitiesFromTheSameDevice(
     hass: HomeAssistantFixed,
     entity: string,
 ): Promise<EntityRegistryEntry[]> {
-    const vacuumDeviceId = (
-        await hass.callWS<EntityRegistryEntry>({
-            type: "config/entity_registry/get",
-            entity_id: entity,
-        })
-    )["device_id"];
+    const vacuumEntry = await hass.callWS<EntityRegistryEntry>({
+        type: "config/entity_registry/get",
+        entity_id: entity,
+    });
+    const vacuumDeviceId = vacuumEntry["device_id"];
+    if (!vacuumDeviceId) {
+        return [vacuumEntry];
+    }
     const vacuumSensors = (
         await hass.callWS<{ device_id: string; entity_id: string }[]>({
             type: "config/entity_registry/list",
