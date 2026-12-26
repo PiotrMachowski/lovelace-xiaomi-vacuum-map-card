@@ -26,6 +26,8 @@ import { ServiceCallSchema } from "./model/map_mode/service-call-schema";
 import { TemplatableItemValue } from "./model/map_mode/templatable-value";
 import { PlatformGenerator } from "./model/generators/platform-generator";
 
+const TEMPLATE_TIMEOUT = 5000;
+
 export function stopEvent(event: MouseEvent | TouchEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -290,12 +292,24 @@ export async function evaluateJinjaTemplate(
     hass: HomeAssistantFixed,
     template: string,
 ): Promise<string | Record<string, unknown>> {
-    return new Promise(resolve => {
-        hass.connection.subscribeMessage((msg: { result: string | Record<string, unknown> }) => resolve(msg.result), {
+    let onResult: (result: string | Record<string, unknown>) => void = () => undefined;
+    const result = new Promise<string | Record<string, unknown>>(resolve => (onResult = resolve));
+    const unsubscribe = await hass.connection.subscribeMessage(
+        (msg: { result: string | Record<string, unknown> }) => onResult(msg.result),
+        {
             type: "render_template",
             template: template,
-        });
+        },
+    );
+    // Home Assistant does not send any message when rendering fails
+    const timeout = delay(TEMPLATE_TIMEOUT).then(() => {
+        throw new Error("Template evaluation timed out");
     });
+    try {
+        return await Promise.race([result, timeout]);
+    } finally {
+        unsubscribe().catch(() => undefined);
+    }
 }
 
 export function replaceInTarget(target: Record<string, unknown>, keyReplacer: KeyReplacer): void {
