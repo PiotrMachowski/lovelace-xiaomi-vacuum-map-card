@@ -53,6 +53,7 @@ import { ManualPath } from "./model/map_objects/manual-path";
 import {
     areConditionsMet,
     checkIfEntitiesChanged,
+    checkIfSourcesChanged,
     conditional,
     createActionWithConfigHandler,
     delay,
@@ -147,6 +148,7 @@ export class XiaomiVacuumMapCard extends LitElement {
     private selectablePredefinedPoints: PredefinedPoint[] = [];
     private coordinatesConverter?: CoordinatesConverter;
     private entitiesToManuallyUpdate: string[] = [];
+    private selectionSources: string[] = [];
     private modes: MapMode[] = [];
     private shouldHandleMouseUp!: boolean;
     private lastHassUpdate!: Date;
@@ -424,7 +426,11 @@ export class XiaomiVacuumMapCard extends LitElement {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     protected updated(changedProperties: PropertyValues): void {
         const oldHass = changedProperties.get("_hass") as HomeAssistantFixed | undefined;
-        const changed = oldHass && this.hass && checkIfEntitiesChanged(this.entitiesToManuallyUpdate, oldHass, this.hass);
+        const changed =
+            oldHass &&
+            this.hass &&
+            (checkIfEntitiesChanged(this.entitiesToManuallyUpdate, oldHass, this.hass) ||
+                checkIfSourcesChanged(this.selectionSources, oldHass, this.hass));
         this._updateElements(changed);
     }
 
@@ -737,6 +743,14 @@ export class XiaomiVacuumMapCard extends LitElement {
         this.selectableRooms = [];
         this.selectablePredefinedPoints = [];
 
+        const predefinedSelections = newMode?.predefinedSelections ?? [];
+        this.entitiesToManuallyUpdate = predefinedSelections
+            .filter(s => s.state_entity)
+            .map(s => s.state_entity as string);
+        this.selectionSources = predefinedSelections
+            .map(s => (s as PredefinedZoneConfig).zones ?? (s as PredefinedPointConfig).position)
+            .filter((s): s is string => typeof s === "string");
+
         switch (newMode?.selectionType) {
             case SelectionType.PREDEFINED_RECTANGLE:
                 const zonesFromEntities = PredefinedMultiRectangle.getFromEntities(newMode, this.hass, () =>
@@ -748,18 +762,12 @@ export class XiaomiVacuumMapCard extends LitElement {
                     .map(pzc => new PredefinedMultiRectangle(pzc, this._getContext()));
                 this.selectablePredefinedRectangles = zonesFromEntities.concat(manualZones);
                 this.selectedPredefinedRectangles = this.selectablePredefinedRectangles.filter(s => s.selected);
-                this.entitiesToManuallyUpdate = newMode.predefinedSelections
-                    .filter(s => s.state_entity)
-                    .map(s => s.state_entity as string);
                 break;
             case SelectionType.ROOM:
                 this.selectableRooms = newMode.predefinedSelections.map(
                     ps => new Room(ps as RoomConfig, this._getContext()),
                 );
                 this.selectedRooms = this.selectableRooms.filter(s => s.selected);
-                this.entitiesToManuallyUpdate = newMode.predefinedSelections
-                    .filter(s => s.state_entity)
-                    .map(s => s.state_entity as string);
                 break;
             case SelectionType.PREDEFINED_POINT:
                 const pointsFromEntities = PredefinedPoint.getFromEntities(newMode, this.hass, () =>
@@ -771,9 +779,6 @@ export class XiaomiVacuumMapCard extends LitElement {
                     .map(ppc => new PredefinedPoint(ppc, this._getContext()));
                 this.selectablePredefinedPoints = pointsFromEntities.concat(manualPoints);
                 this.selectedPredefinedPoints = this.selectablePredefinedPoints.filter(s => s.selected);
-                this.entitiesToManuallyUpdate = newMode.predefinedSelections
-                    .filter(s => s.state_entity)
-                    .map(s => s.state_entity as string);
                 break;
         }
         if (this.selectedMode != newModeIndex && manual) forwardHaptic("selection");
@@ -1087,22 +1092,8 @@ export class XiaomiVacuumMapCard extends LitElement {
             return;
         }
 
-        const update = () => {
-            this._setCurrentMode(this.selectedMode);
-            this.requestUpdate();
-        };
-
-        switch (this._getCurrentMode()?.selectionType) {
-            case SelectionType.PREDEFINED_RECTANGLE:
-                this.selectablePredefinedRectangles.filter(p => p.isDynamic()).length > 0 && update();
-                break;
-            case SelectionType.ROOM:
-                this.selectedRooms.filter(p => p.isDynamic()).length > 0 && update();
-                break;
-            case SelectionType.PREDEFINED_POINT:
-                this.selectablePredefinedPoints.filter(p => p.isDynamic()).length > 0 && update();
-                break;
-        }
+        this._setCurrentMode(this.selectedMode);
+        this.requestUpdate();
     }
 
     private _drawSelection(): SVGTemplateResult | null {
