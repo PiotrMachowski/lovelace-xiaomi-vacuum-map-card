@@ -148,6 +148,7 @@ export class XiaomiVacuumMapCard extends LitElement {
     private coordinatesConverter?: CoordinatesConverter;
     private entitiesToManuallyUpdate: string[] = [];
     private modes: MapMode[] = [];
+    private presetLoadId = 0;
     private shouldHandleMouseUp!: boolean;
     private lastHassUpdate!: Date;
     public isInEditor = false;
@@ -543,15 +544,19 @@ export class XiaomiVacuumMapCard extends LitElement {
         this.mapY = 0;
         if (this.hass) this._updateCalibration(config);
         this.modes = this._getModes(config);
+        this._clearSelection();
 
         this.presetIndex = index;
         this.currentPreset = config;
         this.internalVariables = this._getInternalVariables(config);
 
-        this._getIconsAndTiles(config, this.internalVariables)
-            .then(([icons, tiles]) => this._setPreset({ ...config, tiles: tiles, icons: icons }))
-            .then(() => setTimeout(() => this.requestUpdate(), 100))
-            .then(() => this._setCurrentMode(0, false));
+        const loadId = ++this.presetLoadId;
+        this._getIconsAndTiles(config, this.internalVariables).then(([icons, tiles]) => {
+            if (loadId !== this.presetLoadId) return;
+            this._setPreset({ ...config, tiles: tiles, icons: icons });
+            setTimeout(() => this.requestUpdate(), 100);
+            this._setCurrentMode(0, false);
+        });
 
         if (user && this.currentPreset.activate_on_switch) {
             this._executePresetsActivation();
@@ -725,8 +730,7 @@ export class XiaomiVacuumMapCard extends LitElement {
         return getMousePosition(event, this._getSvgWrapper(), this.mapScale);
     }
 
-    private _setCurrentMode(newModeIndex: number, manual = true): void {
-        const newMode = this.modes[newModeIndex];
+    private _clearSelection(): void {
         this.selectedManualRectangles = [];
         this.selectedManualPoint = undefined;
         this.selectedManualPath.clear();
@@ -736,6 +740,11 @@ export class XiaomiVacuumMapCard extends LitElement {
         this.selectablePredefinedRectangles = [];
         this.selectableRooms = [];
         this.selectablePredefinedPoints = [];
+    }
+
+    private _setCurrentMode(newModeIndex: number, manual = true): void {
+        const newMode = this.modes[newModeIndex];
+        this._clearSelection();
 
         switch (newMode?.selectionType) {
             case SelectionType.PREDEFINED_RECTANGLE:
