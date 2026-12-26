@@ -48,6 +48,8 @@ const languages: Record<string, unknown> = {
     hu: hu,
     is: is,
     it: it,
+    lv: lv,
+    nb: nbNo,
     "nb-NO": nbNo,
     nl: nl,
     pl: pl,
@@ -60,6 +62,7 @@ const languages: Record<string, unknown> = {
     tr: tr,
     uk: uk,
     zh: zh,
+    "zh-Hans": zh,
     "zh-Hant": zhHant,
 };
 
