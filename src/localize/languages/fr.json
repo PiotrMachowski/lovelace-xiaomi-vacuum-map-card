@@ -15,7 +15,10 @@
         "vacuum_clean_point_predefined": "Points",
         "vacuum_clean_zone": "Nettoyage de zone",
         "vacuum_clean_zone_predefined": "Liste des zones",
-        "vacuum_follow_path": "Chemin"
+        "vacuum_follow_path": "Chemin",
+        "setup_zone": "Coordonnées de la zone",
+        "setup_point": "Coordonnées du point",
+        "setup_outline": "Coordonnées du contour"
     },
     "validation": {
         "preset": {
@@ -53,7 +56,7 @@
             "tiles": {
                 "invalid": "Erreur de configuration : tuiles",
                 "entity": {
-                    "missing_outdated_translation": "Chaque élément de la liste de tuiles doit avoir une propriété « entity »"
+                    "missing": "Chaque élément de la liste de tuiles doit avoir une propriété « entity » ou une variable interne"
                 },
                 "label": {
                     "missing": "Chaque élément de la liste de tuiles doit avoir une propriété « label »"
@@ -104,10 +107,10 @@
                     },
                     "icon": {
                         "x": {
-                            "missing": "L'icône doit avoir une propriété x property"
+                            "missing": "L'icône doit avoir une propriété « x »"
                         },
                         "y": {
-                            "missing": "L'icône doit avoir une propriété y property"
+                            "missing": "L'icône doit avoir une propriété « y »"
                         },
                         "name": {
                             "missing": "L'icône doit avoir une propriété « name »"
@@ -150,7 +153,8 @@
                 "segment cleaning": "Nettoyage de pièce",
                 "emptying the bin": "Vidage du réservoir",
                 "charging complete": "Chargement terminé",
-                "device offline": "Hors ligne"
+                "device offline": "Hors ligne",
+                "sleeping": "En veille"
             }
         },
         "battery_level": {
@@ -164,7 +168,8 @@
                 "medium": "Moyen",
                 "turbo": "Turbo",
                 "auto": "Auto",
-                "gentle": "Calme"
+                "gentle": "Calme",
+                "strong": "Fort"
             }
         },
         "cleaning_mode": {
@@ -275,7 +280,20 @@
             "camera": "Entité de la caméra (obligatoire)",
             "vacuum_platform": "Plateforme (obligatoire)",
             "map_locked": "Carte verrouillée (optionnel)",
-            "two_finger_pan": "Déplacement à deux doigts (optionnel)"
+            "two_finger_pan": "Déplacement à deux doigts (optionnel)",
+            "platforms_documentation": "Documentation de la plateforme choisie ({0})",
+            "selection": "Sélection :",
+            "copy": "Copier",
+            "copied": "Copié !",
+            "set_static_config": "Générer une configuration statique",
+            "config_set": "Configuration enregistrée !\nOuvrez l'éditeur de configuration pour l'ajuster.",
+            "config_set_failed": "Échec de la mise à jour de la configuration.",
+            "generate_rooms_config": "Générer la configuration des pièces",
+            "copy_service_call": "Copier l'appel de service",
+            "copy_entity_info": "Copier les informations des entités de l'aspirateur"
+        },
+        "alerts": {
+            "set_static_config": "N'utilisez cette fonctionnalité que si vous voulez ajuster manuellement la configuration générée automatiquement.\nContinuer ?"
         }
     }
 }
